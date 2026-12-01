@@ -281,18 +281,22 @@ async function handleCallbackQuery(callbackQuery, config, env, botToken) {
   }
 
   // =========================================================================
-  // GAME 1: TÀI XỈU (NGẮN GỌN)
+  // GAME 1: TÀI XỈU
   // =========================================================================
   if (data === "game_taixiu") {
     const rate = config.taixiu_payout_rate || 1.95;
     const baoRate = config.taixiu_bao_rate || 3.0;
     const guideText = [
-      "🎲 <b>TÀI XỈU</b>",
+      "🎲 <b>GAME TÀI XỈU - LẮC XÚC XẮC</b> 🎲",
       "",
-      "• Xỉu: 4–10 | Tài: 11–17",
-      `• Thường: <b>x${rate}</b> | Nổ Bão: <b>x${baoRate}</b>`,
+      "📖 <b>Cách chơi:</b>",
+      "• Hệ thống tung ngẫu nhiên <b>3 viên xúc xắc</b> (🎲🎲🎲).",
+      "• Tổng điểm từ <b>4 đến 10</b>: Kết quả là <b>XỈU</b>.",
+      "• Tổng điểm từ <b>11 đến 17</b>: Kết quả là <b>TÀI</b>.",
+      `• Tỷ lệ trả thưởng thường: <b>x${rate}</b> tiền cược.`,
+      `• 💥 <b>NỔ BÃO</b> (3 mặt giống nhau: 1-1-1 đến 6-6-6): Người chơi <b>THẮNG x${baoRate}</b> tiền cược!`,
       "",
-      "👇 Chọn cửa đặt:",
+      "👇 <b>Mời bạn chọn cửa đặt cược bên dưới:</b>",
     ].join("\n");
 
     await callTelegram(
@@ -319,11 +323,13 @@ async function handleCallbackQuery(callbackQuery, config, env, botToken) {
 
   if (data === "tx_side_TAI" || data === "tx_side_XIU") {
     const side = data === "tx_side_TAI" ? "TAI" : "XIU";
-    const sideLabel = side === "TAI" ? "⚫ TÀI" : "⚪ XỈU";
+    const sideLabel = side === "TAI" ? "⚫ ĐẶT TÀI" : "⚪ ĐẶT XỈU";
 
     const betText = [
-      "🎲 <b>TÀI XỈU</b>",
-      `Cửa chọn: <b>${sideLabel}</b> — Chọn mức cược:`,
+      "🎲 <b>TÀI XỈU - CHỌN MỨC CƯỢC</b> 🎲",
+      "",
+      `🎯 Cửa bạn chọn: <b>${sideLabel}</b>`,
+      "💰 Chọn mệnh giá cược bên dưới để hệ thống lắc xúc xắc:",
     ].join("\n");
 
     await callTelegram(
@@ -351,19 +357,22 @@ async function handleCallbackQuery(callbackQuery, config, env, botToken) {
   }
 
   // =========================================================================
-  // GAME 2: XÓC ĐĨA (NGẮN GỌN)
+  // GAME 2: XÓC ĐĨA (CHẴN / LẺ - 4 ĐỒNG XU 🔴⚪️)
   // =========================================================================
   if (data === "game_xocdia") {
     const rate = config.xocdia_payout_rate || 1.95;
     const tuRate = config.xocdia_tu_rate || 3.0;
     const guideText = [
-      "⚪ <b>XÓC ĐĨA</b>",
+      "⚪ <b>GAME XÓC ĐĨA - XÓC 4 ĐỒNG XU 🔴⚪️</b> ⚪",
       "",
-      "• Chẵn: 4 Trắng, 4 Đỏ, 2 Đỏ 2 Trắng",
-      "• Lẻ: 3 Đỏ 1 Trắng, 3 Trắng 1 Đỏ",
-      `• Thường: <b>x${rate}</b> | Tứ Tử: <b>x${tuRate}</b>`,
+      "📖 <b>Cách chơi:</b>",
+      "• Hệ thống xóc ngẫu nhiên <b>4 đồng xu</b> hai mặt <b>Đỏ (🔴)</b> và <b>Trắng (⚪️)</b>.",
+      "• <b>CHẴN:</b> 4 Trắng (⚪️⚪️⚪️⚪️), 4 Đỏ (🔴🔴🔴🔴) hoặc 2 Đỏ 2 Trắng (🔴🔴⚪️⚪️).",
+      "• <b>LẺ:</b> 3 Đỏ 1 Trắng (🔴🔴🔴⚪️) hoặc 3 Trắng 1 Đỏ (⚪️⚪️⚪️🔴).",
+      `• Tỷ lệ trả thưởng thường: <b>x${rate}</b> tiền cược.`,
+      `• 💥 <b>NỔ TỨ TỬ</b> (4 Đỏ 🔴🔴🔴🔴 hoặc 4 Trắng ⚪️⚪️⚪️⚪️): Người chơi <b>THẮNG x${tuRate}</b> tiền cược!`,
       "",
-      "👇 Chọn cửa đặt:",
+      "👇 <b>Mời bạn chọn cửa đặt cược bên dưới:</b>",
     ].join("\n");
 
     await callTelegram(
@@ -390,11 +399,13 @@ async function handleCallbackQuery(callbackQuery, config, env, botToken) {
 
   if (data === "xd_side_CHAN" || data === "xd_side_LE") {
     const side = data === "xd_side_CHAN" ? "CHAN" : "LE";
-    const sideLabel = side === "CHAN" ? "🔴 CHẴN" : "⚪️ LẺ";
+    const sideLabel = side === "CHAN" ? "🔴 ĐẶT CHẴN" : "⚪️ ĐẶT LẺ";
 
     const betText = [
-      "⚪ <b>XÓC ĐĨA</b>",
-      `Cửa chọn: <b>${sideLabel}</b> — Chọn mức cược:`,
+      "⚪ <b>XÓC ĐĨA - CHỌN MỨC CƯỢC</b> ⚪",
+      "",
+      `🎯 Cửa bạn chọn: <b>${sideLabel}</b>`,
+      "💰 Chọn mệnh giá cược bên dưới để hệ thống xóc đĩa:",
     ].join("\n");
 
     await callTelegram(
@@ -430,7 +441,7 @@ async function handleCallbackQuery(callbackQuery, config, env, botToken) {
     "sendMessage",
     {
       chat_id: chatId,
-      text: `<b>${label}</b> — Đang cập nhật...`,
+      text: `Bạn đã chọn trò chơi: <b>${label}</b>\n(Tính năng đang được cập nhật...)`,
       parse_mode: "HTML",
     },
     botToken
@@ -465,10 +476,10 @@ function buildBetAmountKeyboard(prefix, side, changeSideCallback) {
 }
 
 // =========================================================================
-// LOGIC TUNG 3 VIÊN XÚC XẮC 🎲 VÀ TÍNH KẾT QUẢ TÀI XỈU (NGẮN GỌN)
+// LOGIC TUNG 3 VIÊN XÚC XẮC 🎲 VÀ TÍNH KẾT QUẢ TÀI XỈU (CÓ NỔ BÃO X3)
 // =========================================================================
 async function playTaiXiuRound(chatId, messageId, side, amount, config, botToken) {
-  const sideLabel = side === "TAI" ? "⚫ TÀI" : "⚪ XỈU";
+  const sideLabel = side === "TAI" ? "⚫ ĐẶT TÀI" : "⚪ ĐẶT XỈU";
   const formattedBet = amount.toLocaleString("vi-VN") + "đ";
   const rate = config.taixiu_payout_rate || 1.95;
   const baoRate = config.taixiu_bao_rate || 3.0;
@@ -478,8 +489,12 @@ async function playTaiXiuRound(chatId, messageId, side, amount, config, botToken
     {
       chat_id: chatId,
       message_id: messageId,
-      text: `🎲 <b>TÀI XỈU</b> — Đang lắc...
-Đặt: <b>${sideLabel}</b> (${formattedBet})`,
+      text: [
+        "🎲 <b>ĐANG LẮC XÚC XẮC...</b> 🎲",
+        "",
+        `• Cửa đặt: <b>${sideLabel}</b>`,
+        `• Tiền cược: <b>${formattedBet}</b>`,
+      ].join("\n"),
       parse_mode: "HTML",
     },
     botToken
@@ -504,24 +519,29 @@ async function playTaiXiuRound(chatId, messageId, side, amount, config, botToken
   if (isTriple) {
     isWin = true;
     winAmount = Math.floor(amount * baoRate);
-    resultText = `💥 BÃO (${v1}-${v2}-${v3})`;
+    resultText = `💥 NỔ BÃO (${v1}-${v2}-${v3}) - THẮNG X${baoRate}`;
   } else if (total >= 11) {
-    resultText = `⚫ TÀI (${total})`;
+    resultText = `⚫ TÀI (${total} điểm)`;
     isWin = side === "TAI";
     winAmount = isWin ? Math.floor(amount * rate) : 0;
   } else {
-    resultText = `⚪ XỈU (${total})`;
+    resultText = `⚪ XỈU (${total} điểm)`;
     isWin = side === "XIU";
     winAmount = isWin ? Math.floor(amount * rate) : 0;
   }
 
   const summaryLines = [
-    "🎲 <b>TÀI XỈU</b>",
-    `Kết quả: <b>[ ${v1} - ${v2} - ${v3} ] ➔ ${resultText}</b>`,
-    `Đặt: <b>${sideLabel}</b> (${formattedBet})`,
+    "🎲 <b>KẾT QUẢ PHIÊN TÀI XỈU</b> 🎲",
+    "━━━━━━━━━━━━━━━━━━",
+    `🎲 Xúc xắc: <b>[ ${v1} ] - [ ${v2} ] - [ ${v3} ]</b>`,
+    `📊 Kết quả: <b>${resultText}</b>`,
+    "━━━━━━━━━━━━━━━━━━",
+    `🎯 Bạn chọn: <b>${sideLabel}</b> (${formattedBet})`,
     isWin
-      ? `🎉 <b>THẮNG +${winAmount.toLocaleString("vi-VN")}đ</b>`
-      : `😢 <b>THUA -${formattedBet}</b>`,
+      ? isTriple
+        ? `💥 <b>NỔ BÃO! CHÚC MỪNG BẠN THẮNG X${baoRate}!</b> (+${winAmount.toLocaleString("vi-VN")}đ)`
+        : `🎉 <b>CHÚC MỪNG BẠN THẮNG!</b> (+${winAmount.toLocaleString("vi-VN")}đ)`
+      : `😢 <b>CHƯA MAY MẮN RỒI!</b> (-${formattedBet})`,
   ];
 
   await callTelegram(
@@ -545,31 +565,37 @@ async function playTaiXiuRound(chatId, messageId, side, amount, config, botToken
 }
 
 // =========================================================================
-// LOGIC XÓC ĐĨA 🔴⚪️ VÀ TÍNH KẾT QUẢ CHẴN / LẺ (NGẮN GỌN)
+// LOGIC XÓC ĐĨA 🔴⚪️ VÀ TÍNH KẾT QUẢ CHẴN / LẺ (CÓ NỔ TỨ TỬ X3)
 // =========================================================================
 async function playXocDiaRound(chatId, messageId, side, amount, config, botToken) {
-  const sideLabel = side === "CHAN" ? "🔴 CHẴN" : "⚪️ LẺ";
+  const sideLabel = side === "CHAN" ? "🔴 ĐẶT CHẴN" : "⚪️ ĐẶT LẺ";
   const formattedBet = amount.toLocaleString("vi-VN") + "đ";
   const rate = config.xocdia_payout_rate || 1.95;
   const tuRate = config.xocdia_tu_rate || 3.0;
 
+  // Bước 1: Hiện trạng thái đang xóc đĩa
   await callTelegram(
     "editMessageText",
     {
       chat_id: chatId,
       message_id: messageId,
-      text: `⚪ <b>XÓC ĐĨA</b> — Đang xóc...
-Đặt: <b>${sideLabel}</b> (${formattedBet})`,
+      text: [
+        "⚪ <b>ĐANG XÓC ĐĨA...</b> ⚪",
+        "",
+        `• Cửa đặt: <b>${sideLabel}</b>`,
+        `• Tiền cược: <b>${formattedBet}</b>`,
+      ].join("\n"),
       parse_mode: "HTML",
     },
     botToken
   );
 
+  // Bước 2: Gửi tin nhắn hiệu ứng lắc bát đĩa 🔴⚪️ trực tiếp trên chat
   const animMsg = await callTelegram(
     "sendMessage",
     {
       chat_id: chatId,
-      text: "🥣 <b>[ 🔴 ⚪️ 🔴 ⚪️ ]</b>",
+      text: "🥣 <b>[ 🔴 ⚪️ 🔴 ⚪️ ]</b> — <i>Đang xóc...</i>",
       parse_mode: "HTML",
     },
     botToken
@@ -577,8 +603,8 @@ async function playXocDiaRound(chatId, messageId, side, amount, config, botToken
 
   const animMsgId = animMsg?.result?.message_id;
   const frames = [
-    "🥣 <b>[ ⚪️ 🔴 ⚪️ 🔴 ]</b>",
-    "🥣 <b>[ 🔴 🔴 ⚪️ ⚪️ ]</b>",
+    "🥣 <b>[ ⚪️ 🔴 ⚪️ 🔴 ]</b> — <i>Lắc bát...</i>",
+    "🥣 <b>[ 🔴 🔴 ⚪️ ⚪️ ]</b> — <i>Chuẩn bị mở bát...</i>",
   ];
 
   for (const frame of frames) {
@@ -599,6 +625,7 @@ async function playXocDiaRound(chatId, messageId, side, amount, config, botToken
 
   await sleep(900);
 
+  // Random ngẫu nhiên 4 đồng xu (0 = Trắng ⚪️, 1 = Đỏ 🔴)
   const coins = [
     Math.random() < 0.5 ? 1 : 0,
     Math.random() < 0.5 ? 1 : 0,
@@ -606,50 +633,61 @@ async function playXocDiaRound(chatId, messageId, side, amount, config, botToken
     Math.random() < 0.5 ? 1 : 0,
   ];
   const redCount = coins.reduce((sum, c) => sum + c, 0);
+  const whiteCount = 4 - redCount;
   const coinIcons = coins.map((c) => (c === 1 ? "🔴" : "⚪️")).join(" ");
 
+  // Cập nhật tin nhắn bát đĩa thành kết quả mở bát
   if (animMsgId) {
     await callTelegram(
       "editMessageText",
       {
         chat_id: chatId,
         message_id: animMsgId,
-        text: `🍽️ <b>[ ${coinIcons} ]</b>`,
+        text: `🍽️ <b>MỞ BÁT: [ ${coinIcons} ]</b>`,
         parse_mode: "HTML",
       },
       botToken
     );
   }
 
+  // Xác định kết quả Chẵn / Lẻ / Tứ Tử (4 Đỏ hoặc 4 Trắng)
   const isQuad = redCount === 4 || redCount === 0;
-  const isEven = redCount % 2 === 0;
+  const isEven = redCount % 2 === 0; // 0, 2, 4 đỏ là Chẵn; 1, 3 đỏ là Lẻ
   let resultText = "";
   let isWin = false;
   let winAmount = 0;
 
   if (isQuad) {
+    // Nổ Tứ Tử (4 Đỏ hoặc 4 Trắng): Người chơi thắng x3 bất kể đặt Chẵn hay Lẻ
     isWin = true;
     winAmount = Math.floor(amount * tuRate);
-    resultText = redCount === 4 ? "💥 TỨ TỬ ĐỎ" : "💥 TỨ TỬ TRẮNG";
+    const quadLabel = redCount === 4 ? "4 ĐỎ 🔴🔴🔴🔴" : "4 TRẮNG ⚪️⚪️⚪️⚪️";
+    resultText = `💥 NỔ TỨ TỬ (${quadLabel}) - THẮNG X${tuRate}`;
   } else if (isEven) {
-    resultText = "🔴 CHẴN";
+    resultText = `🔴 CHẴN (${redCount} Đỏ - ${whiteCount} Trắng)`;
     isWin = side === "CHAN";
     winAmount = isWin ? Math.floor(amount * rate) : 0;
   } else {
-    resultText = "⚪️ LẺ";
+    resultText = `⚪️ LẺ (${redCount} Đỏ - ${whiteCount} Trắng)`;
     isWin = side === "LE";
     winAmount = isWin ? Math.floor(amount * rate) : 0;
   }
 
   const summaryLines = [
-    "⚪ <b>XÓC ĐĨA</b>",
-    `Kết quả: <b>[ ${coinIcons} ] ➔ ${resultText}</b>`,
-    `Đặt: <b>${sideLabel}</b> (${formattedBet})`,
+    "⚪ <b>KẾT QUẢ PHIÊN XÓC ĐĨA</b> ⚪",
+    "━━━━━━━━━━━━━━━━━━",
+    `🪙 Kết quả xu: <b>[ ${coinIcons} ]</b>`,
+    `📊 Chi tiết: <b>${resultText}</b>`,
+    "━━━━━━━━━━━━━━━━━━",
+    `🎯 Bạn chọn: <b>${sideLabel}</b> (${formattedBet})`,
     isWin
-      ? `🎉 <b>THẮNG +${winAmount.toLocaleString("vi-VN")}đ</b>`
-      : `😢 <b>THUA -${formattedBet}</b>`,
+      ? isQuad
+        ? `💥 <b>NỔ TỨ TỬ! CHÚC MỪNG BẠN THẮNG X${tuRate}!</b> (+${winAmount.toLocaleString("vi-VN")}đ)`
+        : `🎉 <b>CHÚC MỪNG BẠN THẮNG!</b> (+${winAmount.toLocaleString("vi-VN")}đ)`
+      : `😢 <b>CHƯA MAY MẮN RỒI!</b> (-${formattedBet})`,
   ];
 
+  // Gửi bảng kết quả kèm nút đặt tiếp
   await callTelegram(
     "sendMessage",
     {
