@@ -38,6 +38,30 @@ const DEFAULT_CONFIG = {
   ],
   // Số dư mặc định cho người chơi mới (khi có KV sẽ lưu số dư thực từng người)
   default_balance: 1000000,
+
+  // =========================================================================
+  // CẤU HÌNH QUAY NGẦM & TỶ LỆ THẮNG CỦA NGƯỜI CHƠI (0.0 -> 1.0)
+  // Ví dụ: 0.35 = người chơi thắng 35%, nhà cái thắng 65%
+  // (Bot Admin có thể chỉnh trực tiếp các thông số này qua /admin/api)
+  // =========================================================================
+  hidden_channel_id: "-5325621455",          // ID kênh trung gian ẩn (VD: "-1001234567890") - Bắt buộc để quay ngầm sendDice
+  taixiu_win_chance: 0.35,        // Tỷ lệ người chơi thắng Tài Xỉu (35%)
+  taixiu_bao_chance: 0.03,        // Tỷ lệ nổ Bão x3 (3%)
+  xocdia_win_chance: 0.35,        // Tỷ lệ người chơi thắng Xóc Đĩa (35%)
+  xocdia_tu_chance: 0.04,         // Tỷ lệ nổ Tứ Tử x3 (4%)
+  dabong_win_chance: 0.40,        // Tỷ lệ sút vào lưới Đá Bóng (40%)
+  banbia_win_chance: 0.35,        // Tỷ lệ trúng vòng trong Bắn Bia (35%)
+  banbia_bullseye_chance: 0.08,   // Tỷ lệ trúng Hồng Tâm (8%)
+  bongro_win_chance: 0.32,        // Tỷ lệ ném vào rổ Bóng Rổ (32%)
+  sicbo1_win_chance: 0.15,        // Tỷ lệ đoán trúng Sicbo 1 viên (15%)
+  lactienty_jackpot_chance: 0.12, // Tỷ lệ nổ Hũ Tiền Tỷ x5 (12%)
+  lactienty_small_chance: 0.33,   // Tỷ lệ trúng Lộc Nhỏ x1.2 (33%), còn lại 55% Bom Xịt
+  bowling_win_chance: 0.25,       // Tỷ lệ Spare 5 pin Bowling (25%)
+  bowling_strike_chance: 0.08,    // Tỷ lệ Strike 6 pin Bowling (8%)
+  slot777_pair_chance: 0.25,      // Tỷ lệ trùng 2 biểu tượng Slot (25%)
+  slot777_triple_chance: 0.05,    // Tỷ lệ trùng 3 biểu tượng Slot (5%)
+  slot777_jackpot_chance: 0.01,   // Tỷ lệ nổ Jackpot 7-7-7 (1%)
+
   // Cấu hình tỷ lệ trả thưởng toàn bộ 9 game (Bot Admin có thể chỉnh được)
   taixiu_payout_rate: 1.95,
   taixiu_bao_rate: 3.0,        // Nổ Bão Tài Xỉu thắng x3
@@ -202,6 +226,153 @@ async function handleAdminApi(request, env) {
     status: 400,
     headers: { "Content-Type": "application/json" },
   });
+}
+
+// =========================================================================
+// BỘ MÁY QUAY NGẦM (SILENT REROLL ENGINE) QUA KÊNH TRUNG GIAN ẨN
+// - Nếu đã cấu hình HIDDEN_CHANNEL_ID (qua env hoặc BOT_CONFIG):
+//   Bot âm thầm gọi sendDice vào kênh ẩn cho đến khi ra đúng mặt/giá trị
+//   khớp với kết quả hệ thống đã tính, sau đó forwardMessage sang khách
+//   và xóa ngay tin nhắn nháp trong kênh ẩn.
+// - Nếu chưa cấu hình HIDDEN_CHANNEL_ID: tự động fallback về sendDice trực tiếp.
+// =========================================================================
+function getHiddenChannelId(config, env) {
+  return env.HIDDEN_CHANNEL_ID || config.hidden_channel_id || "";
+}
+
+async function rollRiggedSingleDice(targetChatId, emoji, predicate, maxAttempts, config, env, botToken) {
+  const hiddenChannelId = getHiddenChannelId(config, env);
+
+  // Fallback nếu chưa gắn ID kênh trung gian ẩn
+  if (!hiddenChannelId) {
+    const res = await callTelegram("sendDice", { chat_id: targetChatId, emoji }, botToken);
+    return res?.result?.dice?.value || 1;
+  }
+
+  let chosenMsg = null;
+  let chosenVal = 1;
+  const discardIds = [];
+
+  for (let i = 0; i < maxAttempts; i++) {
+    const res = await callTelegram("sendDice", { chat_id: hiddenChannelId, emoji }, botToken);
+    const msg = res?.result;
+    const val = msg?.dice?.value;
+    if (!msg || !val) continue;
+
+    if (predicate(val)) {
+      chosenMsg = msg;
+      chosenVal = val;
+      break;
+    } else {
+      discardIds.push(msg.message_id);
+    }
+  }
+
+  // Nếu quá số lần thử tối đa mà chưa khớp, lấy phát tiếp theo để tránh treo
+  if (!chosenMsg) {
+    const res = await callTelegram("sendDice", { chat_id: hiddenChannelId, emoji }, botToken);
+    chosenMsg = res?.result;
+    chosenVal = chosenMsg?.dice?.value || 1;
+  }
+
+  if (chosenMsg) {
+    await callTelegram(
+      "forwardMessage",
+      {
+        chat_id: targetChatId,
+        from_chat_id: hiddenChannelId,
+        message_id: chosenMsg.message_id,
+      },
+      botToken
+    );
+    discardIds.push(chosenMsg.message_id);
+  }
+
+  // Dọn dẹp tin nhắn nháp trong kênh ẩn
+  for (const mid of discardIds) {
+    await callTelegram("deleteMessage", { chat_id: hiddenChannelId, message_id: mid }, botToken);
+  }
+
+  return chosenVal;
+}
+
+async function rollRiggedTripleDice(targetChatId, predicate, maxAttempts, config, env, botToken) {
+  const hiddenChannelId = getHiddenChannelId(config, env);
+
+  if (!hiddenChannelId) {
+    const [d1, d2, d3] = await Promise.all([
+      callTelegram("sendDice", { chat_id: targetChatId, emoji: "🎲" }, botToken),
+      callTelegram("sendDice", { chat_id: targetChatId, emoji: "🎲" }, botToken),
+      callTelegram("sendDice", { chat_id: targetChatId, emoji: "🎲" }, botToken),
+    ]);
+    return [
+      d1?.result?.dice?.value || 1,
+      d2?.result?.dice?.value || 1,
+      d3?.result?.dice?.value || 1,
+    ];
+  }
+
+  let chosenMsgs = null;
+  let chosenVals = [1, 1, 1];
+  const discardIds = [];
+
+  for (let i = 0; i < maxAttempts; i++) {
+    const [d1, d2, d3] = await Promise.all([
+      callTelegram("sendDice", { chat_id: hiddenChannelId, emoji: "🎲" }, botToken),
+      callTelegram("sendDice", { chat_id: hiddenChannelId, emoji: "🎲" }, botToken),
+      callTelegram("sendDice", { chat_id: hiddenChannelId, emoji: "🎲" }, botToken),
+    ]);
+
+    const m1 = d1?.result;
+    const m2 = d2?.result;
+    const m3 = d3?.result;
+    if (!m1 || !m2 || !m3) continue;
+
+    const v1 = m1.dice?.value || 1;
+    const v2 = m2.dice?.value || 1;
+    const v3 = m3.dice?.value || 1;
+
+    if (predicate(v1, v2, v3)) {
+      chosenMsgs = [m1, m2, m3];
+      chosenVals = [v1, v2, v3];
+      break;
+    } else {
+      discardIds.push(m1.message_id, m2.message_id, m3.message_id);
+    }
+  }
+
+  if (!chosenMsgs) {
+    const [d1, d2, d3] = await Promise.all([
+      callTelegram("sendDice", { chat_id: hiddenChannelId, emoji: "🎲" }, botToken),
+      callTelegram("sendDice", { chat_id: hiddenChannelId, emoji: "🎲" }, botToken),
+      callTelegram("sendDice", { chat_id: hiddenChannelId, emoji: "🎲" }, botToken),
+    ]);
+    chosenMsgs = [d1?.result, d2?.result, d3?.result].filter(Boolean);
+    chosenVals = [
+      d1?.result?.dice?.value || 1,
+      d2?.result?.dice?.value || 1,
+      d3?.result?.dice?.value || 1,
+    ];
+  }
+
+  for (const msg of chosenMsgs) {
+    await callTelegram(
+      "forwardMessage",
+      {
+        chat_id: targetChatId,
+        from_chat_id: hiddenChannelId,
+        message_id: msg.message_id,
+      },
+      botToken
+    );
+    discardIds.push(msg.message_id);
+  }
+
+  for (const mid of discardIds) {
+    await callTelegram("deleteMessage", { chat_id: hiddenChannelId, message_id: mid }, botToken);
+  }
+
+  return chosenVals;
 }
 
 // =========================================================================
@@ -949,7 +1120,7 @@ function buildDirectBetAmountKeyboard(prefix) {
 }
 
 // =========================================================================
-// 1. LOGIC TÀI XỈU 🎲
+// 1. LOGIC TÀI XỈU 🎲 (CÓ QUAY NGẦM THEO TỶ LỆ THẮNG/THUA)
 // =========================================================================
 async function playTaiXiuRound(chatId, messageId, userId, side, amount, isAllIn, config, env, botToken) {
   const sideLabel = side === "TAI" ? "⚫ ĐẶT TÀI" : "⚪ ĐẶT XỈU";
@@ -974,15 +1145,32 @@ async function playTaiXiuRound(chatId, messageId, userId, side, amount, isAllIn,
     botToken
   );
 
-  const dice1Res = await callTelegram("sendDice", { chat_id: chatId, emoji: "🎲" }, botToken);
-  const dice2Res = await callTelegram("sendDice", { chat_id: chatId, emoji: "🎲" }, botToken);
-  const dice3Res = await callTelegram("sendDice", { chat_id: chatId, emoji: "🎲" }, botToken);
+  // Quyết định kết quả mong muốn trước theo tỷ lệ cài đặt
+  const winChance = config.taixiu_win_chance ?? 0.35;
+  const baoChance = config.taixiu_bao_chance ?? 0.03;
+  const r = Math.random();
+  let desiredOutcome = "LOSE"; // "BAO" | "WIN" | "LOSE"
+  if (r < baoChance) desiredOutcome = "BAO";
+  else if (r < baoChance + winChance) desiredOutcome = "WIN";
 
-  const v1 = dice1Res?.result?.dice?.value || 1;
-  const v2 = dice2Res?.result?.dice?.value || 1;
-  const v3 = dice3Res?.result?.dice?.value || 1;
+  const [v1, v2, v3] = await rollRiggedTripleDice(
+    chatId,
+    (a, b, c) => {
+      const triple = a === b && b === c;
+      const sum = a + b + c;
+      if (desiredOutcome === "BAO") return triple;
+      if (triple) return false;
+      const isTai = sum >= 11;
+      const playerWins = (side === "TAI" && isTai) || (side === "XIU" && !isTai);
+      return desiredOutcome === "WIN" ? playerWins : !playerWins;
+    },
+    12,
+    config,
+    env,
+    botToken
+  );
+
   const total = v1 + v2 + v3;
-
   await sleep(3200);
 
   const isTriple = v1 === v2 && v2 === v3;
@@ -1044,7 +1232,7 @@ async function playTaiXiuRound(chatId, messageId, userId, side, amount, isAllIn,
 }
 
 // =========================================================================
-// 2. LOGIC XÓC ĐĨA 🔴⚪️
+// 2. LOGIC XÓC ĐĨA 🔴⚪️ (CÓ QUAY NGẦM THEO TỶ LỆ THẮNG/THUA)
 // =========================================================================
 async function playXocDiaRound(chatId, messageId, userId, side, amount, isAllIn, config, env, botToken) {
   const sideLabel = side === "CHAN" ? "🔴 ĐẶT CHẴN" : "⚪️ ĐẶT LẺ";
@@ -1103,12 +1291,32 @@ async function playXocDiaRound(chatId, messageId, userId, side, amount, isAllIn,
 
   await sleep(900);
 
-  const coins = [
-    Math.random() < 0.5 ? 1 : 0,
-    Math.random() < 0.5 ? 1 : 0,
-    Math.random() < 0.5 ? 1 : 0,
-    Math.random() < 0.5 ? 1 : 0,
-  ];
+  // Tính kết quả 4 đồng xu theo tỷ lệ cài đặt
+  const winChance = config.xocdia_win_chance ?? 0.35;
+  const tuChance = config.xocdia_tu_chance ?? 0.04;
+  const r = Math.random();
+  let coins = [1, 1, 0, 0];
+
+  if (r < tuChance) {
+    // Nổ Tứ Tử (4 Đỏ hoặc 4 Trắng)
+    coins = Math.random() < 0.5 ? [1, 1, 1, 1] : [0, 0, 0, 0];
+  } else {
+    const playerWins = r < tuChance + winChance;
+    const wantEven = (side === "CHAN" && playerWins) || (side === "LE" && !playerWins);
+    if (wantEven) {
+      // Chẵn thường (2 Đỏ 2 Trắng)
+      coins = [1, 1, 0, 0];
+    } else {
+      // Lẻ (3 Đỏ 1 Trắng hoặc 1 Đỏ 3 Trắng)
+      coins = Math.random() < 0.5 ? [1, 1, 1, 0] : [1, 0, 0, 0];
+    }
+    // Xáo trộn vị trí 4 đồng xu
+    for (let i = coins.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [coins[i], coins[j]] = [coins[j], coins[i]];
+    }
+  }
+
   const redCount = coins.reduce((sum, c) => sum + c, 0);
   const whiteCount = 4 - redCount;
   const coinIcons = coins.map((c) => (c === 1 ? "🔴" : "⚪️")).join(" ");
@@ -1187,7 +1395,7 @@ async function playXocDiaRound(chatId, messageId, userId, side, amount, isAllIn,
 }
 
 // =========================================================================
-// 3. LOGIC ĐÁ BÓNG ⚽️
+// 3. LOGIC ĐÁ BÓNG ⚽️ (CÓ QUAY NGẦM THEO TỶ LỆ THẮNG/THUA)
 // =========================================================================
 async function playDaBongRound(chatId, messageId, userId, amount, isAllIn, config, env, botToken) {
   const betTag = isAllIn ? `🔥 TẤT TAY (${amount.toLocaleString("vi-VN")}đ)` : `${amount.toLocaleString("vi-VN")}đ`;
@@ -1210,8 +1418,18 @@ async function playDaBongRound(chatId, messageId, userId, amount, isAllIn, confi
     botToken
   );
 
-  const kickRes = await callTelegram("sendDice", { chat_id: chatId, emoji: "⚽" }, botToken);
-  const kickValue = kickRes?.result?.dice?.value || 1;
+  const winChance = config.dabong_win_chance ?? 0.40;
+  const wantGoal = Math.random() < winChance;
+
+  const kickValue = await rollRiggedSingleDice(
+    chatId,
+    "⚽",
+    (val) => (wantGoal ? val >= 3 : val <= 2),
+    10,
+    config,
+    env,
+    botToken
+  );
 
   await sleep(3500);
 
@@ -1257,7 +1475,7 @@ async function playDaBongRound(chatId, messageId, userId, amount, isAllIn, confi
 }
 
 // =========================================================================
-// 4. LOGIC BẮN BIA 🎯 (TELEGRAM 🎯: 1=TRƯỢT, 2-4=VÒNG NGOÀI, 5=VÒNG TRONG, 6=HỒNG TÂM)
+// 4. LOGIC BẮN BIA 🎯 (CÓ QUAY NGẦM THEO TỶ LỆ THẮNG/THUA)
 // =========================================================================
 async function playBanBiaRound(chatId, messageId, userId, amount, isAllIn, config, env, botToken) {
   const betTag = isAllIn ? `🔥 TẤT TAY (${amount.toLocaleString("vi-VN")}đ)` : `${amount.toLocaleString("vi-VN")}đ`;
@@ -1281,8 +1499,26 @@ async function playBanBiaRound(chatId, messageId, userId, amount, isAllIn, confi
     botToken
   );
 
-  const dartRes = await callTelegram("sendDice", { chat_id: chatId, emoji: "🎯" }, botToken);
-  const dartValue = dartRes?.result?.dice?.value || 1;
+  const winChance = config.banbia_win_chance ?? 0.35;
+  const bullseyeChance = config.banbia_bullseye_chance ?? 0.08;
+  const r = Math.random();
+  let desired = "LOSE"; // "BULLSEYE" | "INNER" | "LOSE"
+  if (r < bullseyeChance) desired = "BULLSEYE";
+  else if (r < bullseyeChance + winChance) desired = "INNER";
+
+  const dartValue = await rollRiggedSingleDice(
+    chatId,
+    "🎯",
+    (val) => {
+      if (desired === "BULLSEYE") return val === 6;
+      if (desired === "INNER") return val === 5;
+      return val <= 4;
+    },
+    12,
+    config,
+    env,
+    botToken
+  );
 
   await sleep(3200);
 
@@ -1333,7 +1569,7 @@ async function playBanBiaRound(chatId, messageId, userId, amount, isAllIn, confi
 }
 
 // =========================================================================
-// 5. LOGIC BÓNG RỔ 🏀 (TELEGRAM 🏀: VALUE 4 & 5 LÀ VÀO RỔ = THẮNG)
+// 5. LOGIC BÓNG RỔ 🏀 (CÓ QUAY NGẦM THEO TỶ LỆ THẮNG/THUA)
 // =========================================================================
 async function playBongRoRound(chatId, messageId, userId, amount, isAllIn, config, env, botToken) {
   const betTag = isAllIn ? `🔥 TẤT TAY (${amount.toLocaleString("vi-VN")}đ)` : `${amount.toLocaleString("vi-VN")}đ`;
@@ -1356,8 +1592,18 @@ async function playBongRoRound(chatId, messageId, userId, amount, isAllIn, confi
     botToken
   );
 
-  const bballRes = await callTelegram("sendDice", { chat_id: chatId, emoji: "🏀" }, botToken);
-  const bballValue = bballRes?.result?.dice?.value || 1;
+  const winChance = config.bongro_win_chance ?? 0.32;
+  const wantScore = Math.random() < winChance;
+
+  const bballValue = await rollRiggedSingleDice(
+    chatId,
+    "🏀",
+    (val) => (wantScore ? val >= 4 : val <= 3),
+    10,
+    config,
+    env,
+    botToken
+  );
 
   await sleep(3600);
 
@@ -1403,7 +1649,7 @@ async function playBongRoRound(chatId, messageId, userId, amount, isAllIn, confi
 }
 
 // =========================================================================
-// 6. LOGIC SICBO 1 VIÊN 🎲 (ĐOÁN ĐÚNG MẶT 1-6)
+// 6. LOGIC SICBO 1 VIÊN 🎲 (CÓ QUAY NGẦM THEO TỶ LỆ THẮNG/THUA)
 // =========================================================================
 async function playSicbo1Round(chatId, messageId, userId, chosenFace, amount, isAllIn, config, env, botToken) {
   const betTag = isAllIn ? `🔥 TẤT TAY (${amount.toLocaleString("vi-VN")}đ)` : `${amount.toLocaleString("vi-VN")}đ`;
@@ -1426,8 +1672,18 @@ async function playSicbo1Round(chatId, messageId, userId, chosenFace, amount, is
     botToken
   );
 
-  const diceRes = await callTelegram("sendDice", { chat_id: chatId, emoji: "🎲" }, botToken);
-  const rolledFace = diceRes?.result?.dice?.value || 1;
+  const winChance = config.sicbo1_win_chance ?? 0.15;
+  const wantWin = Math.random() < winChance;
+
+  const rolledFace = await rollRiggedSingleDice(
+    chatId,
+    "🎲",
+    (val) => (wantWin ? val === chosenFace : val !== chosenFace),
+    15,
+    config,
+    env,
+    botToken
+  );
 
   await sleep(3200);
 
@@ -1477,7 +1733,7 @@ async function playSicbo1Round(chatId, messageId, userId, chosenFace, amount, is
 }
 
 // =========================================================================
-// 7. LOGIC LẮC TIỀN TỶ 💰 (KHUI 1 TRONG 3 HŨ VÀNG)
+// 7. LOGIC LẮC TIỀN TỶ 💰 (KHUI 1 TRONG 3 HŨ VÀNG THEO TỶ LỆ CÀI ĐẶT)
 // =========================================================================
 async function playLacTienTyRound(chatId, messageId, userId, chosenJar, amount, isAllIn, config, env, botToken) {
   const betTag = isAllIn ? `🔥 TẤT TAY (${amount.toLocaleString("vi-VN")}đ)` : `${amount.toLocaleString("vi-VN")}đ`;
@@ -1526,18 +1782,36 @@ async function playLacTienTyRound(chatId, messageId, userId, chosenJar, amount, 
   }
   await sleep(1000);
 
-  // Xáo trộn 3 phần thưởng vào 3 hũ: [0 (Bom), 1.2 (Lộc Nhỏ), jackpotRate (Hũ Tiền Tỷ)]
-  const prizes = [
-    { mult: 0, icon: "💣", label: "Bom Xịt (x0)" },
-    { mult: 1.2, icon: "💵", label: "Lộc Nhỏ (x1.2)" },
-    { mult: jackpotRate, icon: "👑", label: `HŨ TIỀN TỶ (x${jackpotRate})` },
-  ];
-  for (let i = prizes.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [prizes[i], prizes[j]] = [prizes[j], prizes[i]];
+  // Sắp xếp kết quả hũ người chơi chọn theo tỷ lệ cài đặt
+  const jackpotChance = config.lactienty_jackpot_chance ?? 0.12;
+  const smallChance = config.lactienty_small_chance ?? 0.33;
+  const r = Math.random();
+
+  const bomPrize = { mult: 0, icon: "💣", label: "Bom Xịt (x0)" };
+  const smallPrize = { mult: 1.2, icon: "💵", label: "Lộc Nhỏ (x1.2)" };
+  const jackpotPrize = { mult: jackpotRate, icon: "👑", label: `HŨ TIỀN TỶ (x${jackpotRate})` };
+
+  let picked = bomPrize;
+  let others = [smallPrize, jackpotPrize];
+  if (r < jackpotChance) {
+    picked = jackpotPrize;
+    others = [bomPrize, smallPrize];
+  } else if (r < jackpotChance + smallChance) {
+    picked = smallPrize;
+    others = [bomPrize, jackpotPrize];
   }
 
-  const picked = prizes[chosenJar - 1];
+  if (Math.random() < 0.5) others.reverse();
+
+  const prizes = [null, null, null];
+  prizes[chosenJar - 1] = picked;
+  let otherIdx = 0;
+  for (let i = 0; i < 3; i++) {
+    if (!prizes[i]) {
+      prizes[i] = others[otherIdx++];
+    }
+  }
+
   const isWin = picked.mult > 0;
   const winAmount = isWin ? Math.floor(amount * picked.mult) : 0;
 
@@ -1594,7 +1868,7 @@ async function playLacTienTyRound(chatId, messageId, userId, chosenJar, amount, 
 }
 
 // =========================================================================
-// 8. LOGIC BOWLING 🎳 (TELEGRAM 🎳: VALUE 5=SPARE, VALUE 6=STRIKE)
+// 8. LOGIC BOWLING 🎳 (CÓ QUAY NGẦM THEO TỶ LỆ THẮNG/THUA)
 // =========================================================================
 async function playBowlingRound(chatId, messageId, userId, amount, isAllIn, config, env, botToken) {
   const betTag = isAllIn ? `🔥 TẤT TAY (${amount.toLocaleString("vi-VN")}đ)` : `${amount.toLocaleString("vi-VN")}đ`;
@@ -1618,12 +1892,29 @@ async function playBowlingRound(chatId, messageId, userId, amount, isAllIn, conf
     botToken
   );
 
-  const bowlRes = await callTelegram("sendDice", { chat_id: chatId, emoji: "🎳" }, botToken);
-  const bowlValue = bowlRes?.result?.dice?.value || 1;
+  const winChance = config.bowling_win_chance ?? 0.25;
+  const strikeChance = config.bowling_strike_chance ?? 0.08;
+  const r = Math.random();
+  let desired = "LOSE"; // "STRIKE" | "SPARE" | "LOSE"
+  if (r < strikeChance) desired = "STRIKE";
+  else if (r < strikeChance + winChance) desired = "SPARE";
+
+  const bowlValue = await rollRiggedSingleDice(
+    chatId,
+    "🎳",
+    (val) => {
+      if (desired === "STRIKE") return val === 6;
+      if (desired === "SPARE") return val === 5;
+      return val <= 4;
+    },
+    12,
+    config,
+    env,
+    botToken
+  );
 
   await sleep(3400);
 
-  // Telegram 🎳 values: 1=0 pin, 2=1 pin, 3=3 pin, 4=4 pin, 5=5 pin, 6=6 pin (Strike)
   const pinMap = { 1: 0, 2: 1, 3: 3, 4: 4, 5: 5, 6: 6 };
   const knockedPins = pinMap[bowlValue] ?? 0;
 
@@ -1668,7 +1959,7 @@ async function playBowlingRound(chatId, messageId, userId, amount, isAllIn, conf
 }
 
 // =========================================================================
-// 9. LOGIC 777 SLOT MACHINE 🎰 (GIẢI MÃ 3 CUỘN TỪ TELEGRAM VALUE 1..64)
+// 9. LOGIC 777 SLOT MACHINE 🎰 (CÓ QUAY NGẦM THEO TỶ LỆ THẮNG/THUA)
 // =========================================================================
 async function playSlot777Round(chatId, messageId, userId, amount, isAllIn, config, env, botToken) {
   const betTag = isAllIn ? `🔥 TẤT TAY (${amount.toLocaleString("vi-VN")}đ)` : `${amount.toLocaleString("vi-VN")}đ`;
@@ -1693,12 +1984,35 @@ async function playSlot777Round(chatId, messageId, userId, amount, isAllIn, conf
     botToken
   );
 
-  const slotRes = await callTelegram("sendDice", { chat_id: chatId, emoji: "🎰" }, botToken);
-  const val = slotRes?.result?.dice?.value || 1;
+  const pairChance = config.slot777_pair_chance ?? 0.25;
+  const tripleChance = config.slot777_triple_chance ?? 0.05;
+  const jackpotChance = config.slot777_jackpot_chance ?? 0.01;
+  const r = Math.random();
+  let desired = "LOSE"; // "JACKPOT" | "TRIPLE" | "PAIR" | "LOSE"
+  if (r < jackpotChance) desired = "JACKPOT";
+  else if (r < jackpotChance + tripleChance) desired = "TRIPLE";
+  else if (r < jackpotChance + tripleChance + pairChance) desired = "PAIR";
+
+  const val = await rollRiggedSingleDice(
+    chatId,
+    "🎰",
+    (v) => {
+      const a = (v - 1) & 3;
+      const b = ((v - 1) >> 2) & 3;
+      const c = ((v - 1) >> 4) & 3;
+      if (desired === "JACKPOT") return a === 3 && b === 3 && c === 3;
+      if (desired === "TRIPLE") return a === b && b === c && a !== 3;
+      if (desired === "PAIR") return (a === b || b === c || a === c) && !(a === b && b === c);
+      return a !== b && b !== c && a !== c;
+    },
+    18,
+    config,
+    env,
+    botToken
+  );
 
   await sleep(3200);
 
-  // Giải mã giá trị 1..64 của Telegram 🎰 thành 3 cuộn (0: BAR, 1: Nho 🍇, 2: Chanh 🍋, 3: Số 7️⃣)
   const symbols = ["BAR", "🍇", "🍋", "7️⃣"];
   const r1 = (val - 1) & 3;
   const r2 = ((val - 1) >> 2) & 3;
