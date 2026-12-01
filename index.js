@@ -2,7 +2,7 @@
 // CẤU HÌNH MẶC ĐỊNH (Dùng làm dự phòng khi chưa thiết lập qua Bot Admin / KV)
 // =========================================================================
 const DEFAULT_CONFIG = {
-  banner_url: "https://example.com/banner-game-bai-hub.jpg", // Dán link ảnh trực tiếp (.jpg/.png) vào đây
+  banner_url: "https://cdn.upanhlaylink.com/i/RyqRBuwO.jpeg",
   welcome_caption: [
     "♠️ <b>CHÀO MỪNG BẠN ĐẾN VỚI GAME BÀI HUB!</b> ♠️",
     "",
@@ -174,7 +174,7 @@ async function handleStartCommand(chatId, config, botToken) {
     botToken
   );
 
-  // Nếu link ảnh lỗi hoặc chưa thay link thật, tự động gửi text chào mừng để không bị mất nội dung
+  // Nếu link ảnh lỗi, tự động gửi text chào mừng để không bị mất nội dung
   if (!photoRes || !photoRes.ok) {
     await callTelegram(
       "sendMessage",
