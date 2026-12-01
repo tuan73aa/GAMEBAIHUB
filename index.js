@@ -38,25 +38,13 @@ const DEFAULT_CONFIG = {
   ],
   // Cấu hình tỷ lệ trả thưởng Tài Xỉu (sau này Bot Admin có thể chỉnh được)
   taixiu_payout_rate: 1.95,
+  taixiu_bao_rate: 3.0, // Nổ Bão người chơi thắng x3
   maintenance_mode: false,
   maintenance_msg: "🛠️ Hệ thống đang bảo trì nâng cấp. Vui lòng quay lại sau!",
 };
 
 // Token dự phòng nếu chưa cấu hình biến môi trường BOT_TOKEN trên Cloudflare Dashboard
 const FALLBACK_BOT_TOKEN = "8312820146:AAGDV1JYVu9lqPJ8JqE_OCIk0QHUCgKcKA8";
-
-// Danh sách mức tiền đặt cược
-const BET_AMOUNTS = [
-  { label: "10K", value: 10000 },
-  { label: "20K", value: 20000 },
-  { label: "30K", value: 30000 },
-  { label: "50K", value: 50000 },
-  { label: "100K", value: 100000 },
-  { label: "200K", value: 200000 },
-  { label: "300K", value: 300000 },
-  { label: "500K", value: 500000 },
-  { label: "999K", value: 999000 },
-];
 
 export default {
   async fetch(request, env) {
@@ -290,9 +278,10 @@ async function handleCallbackQuery(callbackQuery, config, env, botToken) {
     return;
   }
 
-  // --- 2. MỞ GAME TÀI XỈU: HIỆN LUẬT CHƠI + NÚT TÀI / XỈU / CHỌN GAME KHÁC ---
+  // --- 2. MỞ GAME TÀI XỈU: HIỆN LUẬT CHƠI + NÚT ĐẶT TÀI / ĐẶT XỈU / CHỌN GAME KHÁC ---
   if (data === "game_taixiu") {
     const rate = config.taixiu_payout_rate || 1.95;
+    const baoRate = config.taixiu_bao_rate || 3.0;
     const guideText = [
       "🎲 <b>GAME TÀI XỈU - LẮC XÚC XẮC</b> 🎲",
       "",
@@ -300,8 +289,8 @@ async function handleCallbackQuery(callbackQuery, config, env, botToken) {
       "• Hệ thống tung ngẫu nhiên <b>3 viên xúc xắc</b> (🎲🎲🎲).",
       "• Tổng điểm từ <b>4 đến 10</b>: Kết quả là <b>XỈU</b>.",
       "• Tổng điểm từ <b>11 đến 17</b>: Kết quả là <b>TÀI</b>.",
-      "• <i>Lưu ý:</i> Bộ ba đồng nhất (Bão: 1-1-1 hoặc 6-6-6) tính nhà cái thắng.",
-      `• Tỷ lệ trả thưởng: <b>x${rate}</b> tiền cược.`,
+      `• Tỷ lệ trả thưởng thường: <b>x${rate}</b> tiền cược.`,
+      `• 💥 <b>NỔ BÃO</b> (3 mặt giống nhau: 1-1-1 đến 6-6-6): Người chơi <b>THẮNG x${baoRate}</b> tiền cược!`,
       "",
       "👇 <b>Mời bạn chọn cửa đặt cược bên dưới:</b>",
     ].join("\n");
@@ -316,10 +305,10 @@ async function handleCallbackQuery(callbackQuery, config, env, botToken) {
         reply_markup: {
           inline_keyboard: [
             [
-              { text: "⚫ ĐẶT TÀI (11-17)", callback_data: "tx_side_TAI" },
-              { text: "⚪ ĐẶT XỈU (4-10)", callback_data: "tx_side_XIU" },
+              { text: "⚫ ĐẶT TÀI", callback_data: "tx_side_TAI" },
+              { text: "⚪ ĐẶT XỈU", callback_data: "tx_side_XIU" },
             ],
-            [{ text: "🔙 Chọn game khác", callback_data: "back_to_games" }],
+            [{ text: "🎮 Chọn game khác", callback_data: "back_to_games" }],
           ],
         },
       },
@@ -328,38 +317,38 @@ async function handleCallbackQuery(callbackQuery, config, env, botToken) {
     return;
   }
 
-  // --- 3. NGƯỜI CHƠI ĐÃ CHỌN TÀI HOẶC XỈU -> HIỆN CÁC MỨC TIỀN CƯỢC ---
+  // --- 3. NGƯỜI CHƠI ĐÃ CHỌN TÀI HOẶC XỈU -> HIỆN CÁC MỨC TIỀN CƯỢC BO TRÒN ---
   if (data === "tx_side_TAI" || data === "tx_side_XIU") {
     const side = data === "tx_side_TAI" ? "TAI" : "XIU";
-    const sideLabel = side === "TAI" ? "⚫ TÀI (11 - 17)" : "⚪ XỈU (4 - 10)";
+    const sideLabel = side === "TAI" ? "⚫ ĐẶT TÀI" : "⚪ ĐẶT XỈU";
 
     const betText = [
       "🎲 <b>TÀI XỈU - CHỌN MỨC CƯỢC</b> 🎲",
       "",
-      `🎯 Cửa bạn đã chọn: <b>${sideLabel}</b>`,
-      "💰 Chọn số tiền muốn đặt cược bên dưới để hệ thống lắc xúc xắc:",
+      `🎯 Cửa bạn chọn: <b>${sideLabel}</b>`,
+      "💰 Chọn mệnh giá cược bên dưới để hệ thống lắc xúc xắc:",
     ].join("\n");
 
-    // Chia 9 mức tiền thành 3 hàng x 3 nút gọn đẹp
+    // Các nút tiền cược định dạng gọn đẹp, cân đối 3 cột
     const amountRows = [
       [
-        { text: "10K", callback_data: `tx_bet_${side}_10000` },
-        { text: "20K", callback_data: `tx_bet_${side}_20000` },
-        { text: "30K", callback_data: `tx_bet_${side}_30000` },
+        { text: "💵 10K", callback_data: `tx_bet_${side}_10000` },
+        { text: "💵 20K", callback_data: `tx_bet_${side}_20000` },
+        { text: "💵 30K", callback_data: `tx_bet_${side}_30000` },
       ],
       [
-        { text: "50K", callback_data: `tx_bet_${side}_50000` },
-        { text: "100K", callback_data: `tx_bet_${side}_100000` },
-        { text: "200K", callback_data: `tx_bet_${side}_200000` },
+        { text: "💵 50K", callback_data: `tx_bet_${side}_50000` },
+        { text: "💴 100K", callback_data: `tx_bet_${side}_100000` },
+        { text: "💴 200K", callback_data: `tx_bet_${side}_200000` },
       ],
       [
-        { text: "300K", callback_data: `tx_bet_${side}_300000` },
-        { text: "500K", callback_data: `tx_bet_${side}_500000` },
-        { text: "999K", callback_data: `tx_bet_${side}_999000` },
+        { text: "💶 300K", callback_data: `tx_bet_${side}_300000` },
+        { text: "💷 500K", callback_data: `tx_bet_${side}_500000` },
+        { text: "💎 999K", callback_data: `tx_bet_${side}_999000` },
       ],
       [
-        { text: "🔄 Đổi cửa Tài/Xỉu", callback_data: "game_taixiu" },
-        { text: "🔙 Chọn game khác", callback_data: "back_to_games" },
+        { text: "🔄 Đổi cửa", callback_data: "game_taixiu" },
+        { text: "🎮 Chọn game khác", callback_data: "back_to_games" },
       ],
     ];
 
@@ -381,7 +370,7 @@ async function handleCallbackQuery(callbackQuery, config, env, botToken) {
 
   // --- 4. NGƯỜI CHƠI CHỌN MỨC TIỀN -> TUNG 3 VIÊN XÚC XẮC 🎲 TRÊN TELEGRAM ---
   if (data.startsWith("tx_bet_")) {
-    const parts = data.split("_"); // ["tx", "bet", "TAI"|"XIU", "10000"]
+    const parts = data.split("_");
     const side = parts[2];
     const amount = parseInt(parts[3], 10);
     await playTaiXiuRound(chatId, messageId, side, amount, config, botToken);
@@ -405,14 +394,14 @@ async function handleCallbackQuery(callbackQuery, config, env, botToken) {
 }
 
 // =========================================================================
-// LOGIC TUNG 3 VIÊN XÚC XẮC 🎲 VÀ TÍNH KẾT QUẢ TÀI XỈU
+// LOGIC TUNG 3 VIÊN XÚC XẮC 🎲 VÀ TÍNH KẾT QUẢ TÀI XỈU (CÓ NỔ BÃO X3)
 // =========================================================================
 async function playTaiXiuRound(chatId, messageId, side, amount, config, botToken) {
-  const sideLabel = side === "TAI" ? "⚫ TÀI" : "⚪ XỈU";
+  const sideLabel = side === "TAI" ? "⚫ ĐẶT TÀI" : "⚪ ĐẶT XỈU";
   const formattedBet = amount.toLocaleString("vi-VN") + "đ";
   const rate = config.taixiu_payout_rate || 1.95;
+  const baoRate = config.taixiu_bao_rate || 3.0;
 
-  // Cập nhật tin nhắn bảng cược thành trạng thái đang lắc
   await callTelegram(
     "editMessageText",
     {
@@ -429,7 +418,7 @@ async function playTaiXiuRound(chatId, messageId, side, amount, config, botToken
     botToken
   );
 
-  // Gửi 3 xúc xắc động 🎲 trực tiếp lên khung chat Telegram (Telegram tự quay hoạt ảnh)
+  // Gửi 3 xúc xắc động 🎲 trực tiếp lên khung chat Telegram
   const dice1Res = await callTelegram("sendDice", { chat_id: chatId, emoji: "🎲" }, botToken);
   const dice2Res = await callTelegram("sendDice", { chat_id: chatId, emoji: "🎲" }, botToken);
   const dice3Res = await callTelegram("sendDice", { chat_id: chatId, emoji: "🎲" }, botToken);
@@ -439,41 +428,45 @@ async function playTaiXiuRound(chatId, messageId, side, amount, config, botToken
   const v3 = dice3Res?.result?.dice?.value || 1;
   const total = v1 + v2 + v3;
 
-  // Đợi 3.2 giây để người chơi kịp nhìn hoạt ảnh 3 viên xúc xắc lắc xong trên màn hình
+  // Đợi 3.2 giây để hoạt ảnh 3 viên xúc xắc lắc xong
   await sleep(3200);
 
-  // Xác định kết quả Tài / Xỉu / Bão
+  // Xác định kết quả Tài / Xỉu / Nổ Bão
   const isTriple = v1 === v2 && v2 === v3;
-  let resultSide = "";
   let resultText = "";
+  let isWin = false;
+  let winAmount = 0;
 
   if (isTriple) {
-    resultSide = "BAO";
-    resultText = `💥 BÃO (${v1}-${v2}-${v3}) - NHÀ CÁI THẮNG`;
+    // Nổ Bão: Người chơi thắng x3 bất kể đặt Tài hay Xỉu
+    isWin = true;
+    winAmount = Math.floor(amount * baoRate);
+    resultText = `💥 NỔ BÃO (${v1}-${v2}-${v3}) - THẮNG X${baoRate}`;
   } else if (total >= 11) {
-    resultSide = "TAI";
     resultText = `⚫ TÀI (${total} điểm)`;
+    isWin = side === "TAI";
+    winAmount = isWin ? Math.floor(amount * rate) : 0;
   } else {
-    resultSide = "XIU";
     resultText = `⚪ XỈU (${total} điểm)`;
+    isWin = side === "XIU";
+    winAmount = isWin ? Math.floor(amount * rate) : 0;
   }
-
-  const isWin = !isTriple && side === resultSide;
-  const winAmount = isWin ? Math.floor(amount * rate) : 0;
 
   const summaryLines = [
     "🎲 <b>KẾT QUẢ PHIÊN TÀI XỈU</b> 🎲",
     "━━━━━━━━━━━━━━━━━━",
     `🎲 Xúc xắc: <b>[ ${v1} ] - [ ${v2} ] - [ ${v3} ]</b>`,
-    `📊 Tổng điểm: <b>${total} điểm</b> ➔ <b>${resultText}</b>`,
+    `📊 Kết quả: <b>${resultText}</b>`,
     "━━━━━━━━━━━━━━━━━━",
     `🎯 Bạn chọn: <b>${sideLabel}</b> (${formattedBet})`,
     isWin
-      ? `🎉 <b>CHÚC MỪNG BẠN THẮNG!</b> (+${winAmount.toLocaleString("vi-VN")}đ)`
+      ? isTriple
+        ? `💥 <b>NỔ BÃO! CHÚC MỪNG BẠN THẮNG X${baoRate}!</b> (+${winAmount.toLocaleString("vi-VN")}đ)`
+        : `🎉 <b>CHÚC MỪNG BẠN THẮNG!</b> (+${winAmount.toLocaleString("vi-VN")}đ)`
       : `😢 <b>CHƯA MAY MẮN RỒI!</b> (-${formattedBet})`,
   ];
 
-  // Gửi bảng kết quả kèm nút chơi tiếp hoặc đổi game khác
+  // Gửi bảng kết quả kèm nút đặt tiếp gọn đẹp
   await callTelegram(
     "sendMessage",
     {
@@ -483,10 +476,10 @@ async function playTaiXiuRound(chatId, messageId, side, amount, config, botToken
       reply_markup: {
         inline_keyboard: [
           [
-            { text: "⚫ ĐẶT TÀI TIẾP", callback_data: "tx_side_TAI" },
-            { text: "⚪ ĐẶT XỈU TIẾP", callback_data: "tx_side_XIU" },
+            { text: "⚫ ĐẶT TÀI", callback_data: "tx_side_TAI" },
+            { text: "⚪ ĐẶT XỈU", callback_data: "tx_side_XIU" },
           ],
-          [{ text: "🔙 Chọn game khác", callback_data: "back_to_games" }],
+          [{ text: "🎮 Chọn game khác", callback_data: "back_to_games" }],
         ],
       },
     },
@@ -494,7 +487,6 @@ async function playTaiXiuRound(chatId, messageId, side, amount, config, botToken
   );
 }
 
-// Hàm tạm dừng chờ hoạt ảnh xúc xắc chạy xong
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
