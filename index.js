@@ -165,26 +165,8 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       width: 100%;
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      justify-content: flex-end;
       gap: 8px;
-    }
-
-    .stage-header-on-mat {
-      background: rgba(15, 23, 42, 0.86);
-      border: 1px solid rgba(245, 185, 66, 0.45);
-      padding: 5px 10px;
-      border-radius: 999px;
-      text-align: center;
-      flex: 1;
-    }
-    .stage-title {
-      font-size: 10.5px;
-      font-weight: 800;
-      color: var(--gold-2);
-      letter-spacing: 0.3px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
     }
 
     .countdown-pill {
@@ -323,19 +305,27 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       transform: translate(38px, -28px) rotate(10deg) scale(0.96);
     }
 
+    /* THÔNG BÁO NGẮN GỌN, TỰ ẨN SAU 2S */
     .result-banner {
       position: relative;
       z-index: 6;
-      padding: 8px 12px;
-      border-radius: 12px;
-      font-size: 13px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
       font-weight: 800;
       background: rgba(15, 23, 42, 0.9);
       border: 1px solid rgba(255,255,255,0.18);
       color: #f8fafc;
-      width: 100%;
+      max-width: 92%;
       text-align: center;
       box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.25s ease, visibility 0.25s ease;
+    }
+    .result-banner.show {
+      opacity: 1;
+      visibility: visible;
     }
     .result-banner.win {
       background: rgba(6, 78, 59, 0.94);
@@ -463,9 +453,6 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
   <div class="container">
     <div class="mat-stage">
       <div class="stage-top-bar">
-        <div class="stage-header-on-mat">
-          <div class="stage-title" id="ruleSubtitle">🎲 Thắng x1.95 • Bão x3.0</div>
-        </div>
         <div class="countdown-pill" id="countdownPill">⏱ 30s</div>
       </div>
 
@@ -483,7 +470,7 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
         </div>
       </div>
 
-      <div class="result-banner" id="resultBanner">Chọn TÀI hoặc XỈU rồi bấm Đặt Cược (30s tự mở)</div>
+      <div class="result-banner" id="resultBanner"></div>
     </div>
 
     <div class="section-label">1. Chọn cửa đặt cược</div>
@@ -524,6 +511,7 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
     let pendingResult = null;
     let timeLeft = BET_SECONDS;
     let countdownTimer = null;
+    let bannerTimeout = null;
     const recentHistory = [];
 
     const CHIPS = [
@@ -561,6 +549,18 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
 
     function updateBalanceUI(bal) {
       document.getElementById("balanceDisplay").textContent = fmtMoney(bal);
+    }
+
+    function showToast(text, tone = "", durationMs = 2000) {
+      const banner = document.getElementById("resultBanner");
+      if (bannerTimeout) clearTimeout(bannerTimeout);
+      banner.className = "result-banner show" + (tone ? " " + tone : "");
+      banner.textContent = text;
+      if (durationMs > 0) {
+        bannerTimeout = setTimeout(() => {
+          banner.classList.remove("show");
+        }, durationMs);
+      }
     }
 
     function getOutcomeLabel(dice) {
@@ -615,9 +615,6 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
         const data = await res.json();
         if (data.ok) {
           updateBalanceUI(data.balance);
-          const r = data.rates || {};
-          document.getElementById("ruleSubtitle").textContent =
-            \`🎲 Thắng x\${r.taixiu_payout_rate || 1.95} • Bão x\${r.taixiu_bao_rate || 3.0}\`;
         }
       } catch (e) {
         updateBalanceUI(1000000);
@@ -655,7 +652,6 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       canManualOpen = false;
       pendingResult = null;
       const bowl = document.getElementById("ceramicBowl");
-      const banner = document.getElementById("resultBanner");
 
       bowl.classList.remove("peeking");
       bowl.classList.add("opened");
@@ -668,15 +664,12 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       }
 
       if (!hasPlacedBet) {
-        banner.className = "result-banner";
-        banner.textContent = \`\${outcomeText} [\${a}-\${b}-\${c}] — Hết giờ, chưa đặt cược\`;
+        showToast(outcomeText, "", 2000);
       } else if (res.isWin) {
-        banner.className = "result-banner win";
-        banner.textContent = \`\${outcomeText} [\${a}-\${b}-\${c}] • Thắng +\${fmtMoney(res.winAmount)}\`;
+        showToast(\`\${outcomeText} • +\${fmtMoney(res.winAmount)}\`, "win", 2000);
         if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
       } else {
-        banner.className = "result-banner lose";
-        banner.textContent = \`\${outcomeText} [\${a}-\${b}-\${c}] • Thua -\${fmtMoney(res.betAmount)}\`;
+        showToast(\`\${outcomeText} • -\${fmtMoney(res.betAmount)}\`, "lose", 2000);
         if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("error");
       }
 
@@ -694,8 +687,6 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       setTimeout(() => {
         if (!isRolling) {
           document.getElementById("ceramicBowl").classList.remove("opened", "peeking");
-          document.getElementById("resultBanner").className = "result-banner";
-          document.getElementById("resultBanner").textContent = "Phiên mới: Chọn cửa & mức cược (30s tự mở)";
           startRoundCountdown();
         }
       }, 2200);
@@ -712,11 +703,9 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       hasPlacedBet = true;
       const sideText = selectedSide === "TAI" ? "TÀI" : "XỈU";
       const betText = selectedBet === "ALL" ? "ALL IN" : fmtMoney(selectedBet);
-      const banner = document.getElementById("resultBanner");
       const playBtn = document.getElementById("playBtn");
 
-      banner.className = "result-banner";
-      banner.textContent = \`Đã đặt \${sideText} • \${betText} — Chờ hết \${timeLeft}s tự mở bát\`;
+      showToast(\`\${sideText} • \${betText}\`, "", 2000);
       playBtn.disabled = true;
       playBtn.textContent = "✅ ĐÃ ĐẶT CƯỢC";
 
@@ -735,13 +724,11 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       }
 
       const playBtn = document.getElementById("playBtn");
-      const banner = document.getElementById("resultBanner");
       const arena = document.getElementById("plateArena");
       const bowl = document.getElementById("ceramicBowl");
 
       playBtn.disabled = true;
-      banner.className = "result-banner";
-      banner.textContent = "🥣 Hết giờ đặt cược — Đang mở bát...";
+      showToast("Đang mở bát...", "", 1500);
 
       bowl.classList.remove("opened", "peeking");
       arena.classList.add("shaking");
@@ -772,8 +759,7 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
         arena.classList.remove("shaking");
 
         if (!res.ok) {
-          banner.className = "result-banner lose";
-          banner.textContent = res.error || "Có lỗi xảy ra!";
+          showToast(res.error || "Lỗi!", "lose", 2000);
           isRolling = false;
           startRoundCountdown();
           return;
@@ -787,7 +773,6 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
         pendingResult = res;
         canManualOpen = true;
         bowl.classList.add("peeking");
-        banner.textContent = "✨ Đang mở bát...";
 
         setTimeout(() => {
           if (pendingResult === res) {
@@ -797,8 +782,7 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
 
       } catch (err) {
         arena.classList.remove("shaking");
-        banner.className = "result-banner lose";
-        banner.textContent = "Lỗi kết nối máy chủ, vui lòng thử lại!";
+        showToast("Lỗi kết nối", "lose", 2000);
         isRolling = false;
         startRoundCountdown();
       }
