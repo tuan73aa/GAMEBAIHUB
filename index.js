@@ -137,81 +137,287 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       margin: 0 auto;
       padding: 14px;
     }
-    .stage-box {
-      background: radial-gradient(circle at center, #1e2946 0%, #101625 100%);
-      border: 1px solid rgba(245, 185, 66, 0.25);
+
+    /* KHUNG CHIẾU CÓI + BÁT ĐĨA (VÙNG KHOANH ĐỎ ẢNH 1 + CHIẾU ẢNH 2) */
+    .mat-stage {
+      position: relative;
       border-radius: 20px;
-      padding: 22px 16px;
+      overflow: hidden;
+      border: 2px solid #b91c1c;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.6), inset 0 0 24px rgba(120, 53, 15, 0.45);
+      background-color: #dfbe7d;
+      background-image:
+        repeating-linear-gradient(0deg, rgba(161, 118, 48, 0.16) 0px, rgba(161, 118, 48, 0.16) 2px, transparent 2px, transparent 5px),
+        repeating-linear-gradient(90deg, rgba(133, 92, 32, 0.08) 0px, rgba(133, 92, 32, 0.08) 12px, transparent 12px, transparent 24px),
+        radial-gradient(circle at center, #ebd197 0%, #cfa55b 100%);
+      padding: 16px 12px 14px;
+      margin-bottom: 14px;
+      min-height: 265px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+    }
+    /* Hoa văn viền chiếu đỏ truyền thống giống ảnh 2 */
+    .mat-border-inner {
+      position: absolute;
+      inset: 7px;
+      border: 3px solid #b91c1c;
+      border-radius: 14px;
+      pointer-events: none;
+      box-shadow: inset 0 0 0 2px rgba(185, 28, 28, 0.35);
+    }
+    .mat-border-inner::before,
+    .mat-border-inner::after {
+      content: "❖ 囍 ❖";
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      color: #b91c1c;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 6px;
+      background: #dfb972;
+      padding: 0 8px;
+    }
+    .mat-border-inner::before { top: -8px; }
+    .mat-border-inner::after { bottom: -8px; }
+
+    /* Họa tiết chữ Hỷ / hoa văn trên chiếu */
+    .mat-stamp-left, .mat-stamp-right {
+      position: absolute;
+      top: 48%;
+      transform: translateY(-50%);
+      color: rgba(185, 28, 28, 0.72);
+      font-weight: 900;
+      font-size: 14px;
+      line-height: 1.1;
+      letter-spacing: 1px;
+      pointer-events: none;
       text-align: center;
-      min-height: 215px;
+    }
+    .mat-stamp-left { left: 16px; }
+    .mat-stamp-right { right: 16px; }
+
+    /* Vật phẩm trang trí trên chiếu giống ảnh 2 (Sổ đỏ, tiền, điện thoại, đồng hồ) */
+    .prop-sodo {
+      position: absolute;
+      bottom: 46px;
+      left: 16px;
+      width: 44px;
+      height: 58px;
+      background: linear-gradient(135deg, #b91c1c, #7f1d1d);
+      border: 1px solid #f59e0b;
+      border-radius: 3px;
+      transform: rotate(-16deg);
+      box-shadow: 2px 4px 8px rgba(0,0,0,0.4);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
+      color: #fcd34d;
+      font-size: 6px;
+      font-weight: 800;
+      pointer-events: none;
+      opacity: 0.92;
+    }
+    .prop-cash {
+      position: absolute;
+      top: 34px;
+      right: 16px;
+      width: 52px;
+      height: 24px;
+      background: linear-gradient(135deg, #60a5fa, #2563eb);
+      border: 1px solid rgba(255,255,255,0.5);
+      border-radius: 2px;
+      transform: rotate(14deg);
+      box-shadow: 2px 3px 6px rgba(0,0,0,0.35);
+      pointer-events: none;
+      opacity: 0.88;
+    }
+    .prop-phone {
+      position: absolute;
+      bottom: 48px;
+      right: 18px;
+      width: 30px;
+      height: 52px;
+      background: linear-gradient(145deg, #e2e8f0, #94a3b8);
+      border: 1.5px solid #475569;
+      border-radius: 5px;
+      transform: rotate(12deg);
+      box-shadow: 2px 4px 8px rgba(0,0,0,0.38);
+      pointer-events: none;
+      opacity: 0.9;
+    }
+
+    .stage-header-on-mat {
       position: relative;
-      box-shadow: inset 0 0 30px rgba(0,0,0,0.45);
-      margin-bottom: 14px;
+      z-index: 3;
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid rgba(245, 185, 66, 0.45);
+      padding: 4px 12px;
+      border-radius: 999px;
+      text-align: center;
     }
     .stage-title {
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--gold);
-      text-transform: uppercase;
-      letter-spacing: 0.8px;
-      margin-bottom: 4px;
-    }
-    .stage-sub {
       font-size: 11px;
-      color: var(--muted);
-      margin-bottom: 14px;
+      font-weight: 800;
+      color: var(--gold-2);
+      letter-spacing: 0.5px;
     }
-    .dice-row {
-      display: flex;
-      gap: 14px;
-      justify-content: center;
-      align-items: center;
-      margin: 8px 0;
-    }
-    .die-box {
-      width: 68px;
-      height: 68px;
-      background: linear-gradient(145deg, #ffffff, #e5e7eb);
-      color: #111827;
-      border-radius: 16px;
+
+    /* KHU VỰC ĐĨA + 3 XÚC XẮC + BÁT ÚP */
+    .plate-arena {
+      position: relative;
+      width: 176px;
+      height: 176px;
+      margin: 6px auto;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 32px;
+      z-index: 4;
+    }
+
+    /* Đĩa sứ trắng viền họa tiết */
+    .ceramic-plate {
+      position: relative;
+      width: 162px;
+      height: 162px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #ffffff 0%, #e5e7eb 68%, #9ca3af 100%);
+      box-shadow:
+        0 12px 22px rgba(0, 0, 0, 0.55),
+        inset 0 3px 8px rgba(255, 255, 255, 0.95),
+        inset 0 -6px 12px rgba(0, 0, 0, 0.25);
+      border: 4px solid #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .ceramic-plate-inner {
+      width: 118px;
+      height: 118px;
+      border-radius: 50%;
+      border: 1.5px dashed rgba(185, 28, 28, 0.35);
+      background: radial-gradient(circle, #f8fafc 0%, #e2e8f0 100%);
+      box-shadow: inset 0 4px 10px rgba(0,0,0,0.16);
+      position: relative;
+    }
+
+    /* 3 Viên xúc xắc 3D nằm trong lòng đĩa */
+    .die-3d {
+      position: absolute;
+      width: 38px;
+      height: 38px;
+      background: linear-gradient(145deg, #ffffff 0%, #e2e8f0 100%);
+      border-radius: 9px;
+      box-shadow: 0 5px 10px rgba(0,0,0,0.42), inset 0 -2px 0 #cbd5e1;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      padding: 5px;
+      gap: 2px;
+      transition: transform 0.25s ease;
+    }
+    .die-1 { top: 20px; left: 38px; transform: rotate(-14deg); }
+    .die-2 { bottom: 22px; left: 18px; transform: rotate(18deg); }
+    .die-3 { bottom: 22px; right: 18px; transform: rotate(-22deg); }
+
+    .pip {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: #1e293b;
+      box-shadow: inset 0 1px 2px rgba(0,0,0,0.6);
+    }
+    .pip.red { background: #dc2626; }
+    .pip.empty { background: transparent; box-shadow: none; }
+
+    /* BÁT SỨ ÚP CÓ HIỆU ỨNG LẮC & MỞ NẮP BÁT */
+    .ceramic-bowl {
+      position: absolute;
+      width: 150px;
+      height: 150px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 28%, #f1f5f9 0%, #cbd5e1 45%, #64748b 88%, #334155 100%);
+      box-shadow:
+        0 14px 26px rgba(0, 0, 0, 0.68),
+        inset 0 6px 14px rgba(255, 255, 255, 0.85),
+        inset 0 -8px 16px rgba(15, 23, 42, 0.55);
+      border: 3px solid #94a3b8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+      cursor: pointer;
+      transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.65s ease;
+      transform: translate(0, 0) rotate(0deg) scale(1);
+      opacity: 1;
+    }
+    /* Đáy bát (núm tròn ở đỉnh bát giống ảnh 2) */
+    .bowl-base-ring {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #cbd5e1, #64748b);
+      border: 3px solid #475569;
+      box-shadow: inset 0 3px 6px rgba(0,0,0,0.45), 0 2px 4px rgba(255,255,255,0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
       font-weight: 900;
-      box-shadow: 0 8px 18px rgba(0,0,0,0.45), inset 0 -3px 0 #cbd5e1;
-      transition: transform 0.2s ease;
+      color: #1e293b;
+      letter-spacing: 0.5px;
     }
-    .die-box.red-dot { color: #dc2626; }
-    .shaking { animation: shake 0.14s infinite alternate; }
-    @keyframes shake {
-      0% { transform: translate(-3px, -2px) rotate(-6deg) scale(1.04); }
-      100% { transform: translate(3px, 2px) rotate(6deg) scale(1.04); }
+
+    /* Hiệu ứng đang xóc bát đĩa mạnh mẽ */
+    .plate-arena.shaking {
+      animation: arenaShake 0.12s infinite alternate;
     }
+    @keyframes arenaShake {
+      0% { transform: translate(-6px, -4px) rotate(-5deg) scale(1.03); }
+      50% { transform: translate(5px, 3px) rotate(4deg) scale(1.03); }
+      100% { transform: translate(-4px, 5px) rotate(-3deg) scale(1.03); }
+    }
+
+    /* Trạng thái MỞ NẮP BÁT trượt sang góc trên bên phải & mờ dần để lộ rõ 3 xúc xắc */
+    .ceramic-bowl.opened {
+      transform: translate(118px, -96px) rotate(28deg) scale(0.84);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Trạng thái hé bát nhẹ trước khi bung hẳn */
+    .ceramic-bowl.peeking {
+      transform: translate(38px, -28px) rotate(10deg) scale(0.96);
+    }
+
     .result-banner {
-      margin-top: 14px;
-      padding: 9px 14px;
+      position: relative;
+      z-index: 6;
+      padding: 8px 12px;
       border-radius: 12px;
       font-size: 13px;
-      font-weight: 700;
-      background: rgba(255,255,255,0.06);
-      color: var(--text);
+      font-weight: 800;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(255,255,255,0.15);
+      color: #f8fafc;
       width: 100%;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.35);
     }
     .result-banner.win {
-      background: rgba(16, 185, 129, 0.18);
-      border: 1px solid rgba(16, 185, 129, 0.5);
+      background: rgba(6, 78, 59, 0.94);
+      border: 1.5px solid #34d399;
       color: #6ee7b7;
     }
     .result-banner.lose {
-      background: rgba(239, 68, 68, 0.16);
-      border: 1px solid rgba(239, 68, 68, 0.45);
-      color: #fca5a5;
+      background: rgba(127, 29, 29, 0.92);
+      border: 1.5px solid #f87171;
+      color: #fecaca;
     }
+
     .section-label {
       font-size: 12px;
       color: var(--muted);
@@ -325,15 +531,36 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
   </div>
 
   <div class="container">
-    <div class="stage-box">
-      <div class="stage-title">🎲 LẮC XÚC XẮC TÀI XỈU</div>
-      <div class="stage-sub" id="ruleSubtitle">Thắng thường x1.95 • Nổ Bão x3.0</div>
-      <div class="dice-row" id="diceRow">
-        <div class="die-box red-dot">?</div>
-        <div class="die-box">?</div>
-        <div class="die-box">?</div>
+    <!-- CHIẾU CÓI + BÁT ĐĨA + HIỆU ỨNG MỞ BÁT -->
+    <div class="mat-stage">
+      <div class="mat-border-inner"></div>
+      <div class="mat-stamp-left">囍<br>TÀI</div>
+      <div class="mat-stamp-right">囍<br>XỈU</div>
+      <div class="prop-sodo">SỔ ĐỎ<br>★</div>
+      <div class="prop-cash"></div>
+      <div class="prop-phone"></div>
+
+      <div class="stage-header-on-mat">
+        <div class="stage-title" id="ruleSubtitle">🎲 LẮC BÁT ĐĨA • Thắng x1.95 • Bão x3.0</div>
       </div>
-      <div class="result-banner" id="resultBanner">Chọn cửa TÀI hoặc XỈU và mức cược bên dưới</div>
+
+      <div class="plate-arena" id="plateArena">
+        <!-- Đĩa sứ chứa 3 viên xúc xắc -->
+        <div class="ceramic-plate">
+          <div class="ceramic-plate-inner">
+            <div class="die-3d die-1" id="die1"></div>
+            <div class="die-3d die-2" id="die2"></div>
+            <div class="die-3d die-3" id="die3"></div>
+          </div>
+        </div>
+
+        <!-- Chiếc bát úp lên đĩa -->
+        <div class="ceramic-bowl" id="ceramicBowl" onclick="manualOpenBowl()">
+          <div class="bowl-base-ring">HUB</div>
+        </div>
+      </div>
+
+      <div class="result-banner" id="resultBanner">Chọn cửa TÀI hoặc XỈU rồi bấm Lắc Bát</div>
     </div>
 
     <div class="section-label">1. Chọn cửa đặt cược</div>
@@ -345,7 +572,7 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
     <div class="section-label">2. Chọn mức tiền cược</div>
     <div class="chip-grid" id="chipGrid"></div>
 
-    <button class="play-btn" id="playBtn" onclick="rollTaiXiu()">🎲 LẮC XÚC XẮC NGAY</button>
+    <button class="play-btn" id="playBtn" onclick="rollTaiXiu()">🥣 LẮC BÁT & MỞ KẾT QUẢ</button>
 
     <div class="history-box">
       <div class="history-title">📜 LỊCH SỬ CẦU GẦN NHẤT</div>
@@ -368,6 +595,8 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
     let selectedSide = "TAI";
     let selectedBet = 10000;
     let isRolling = false;
+    let canManualOpen = false;
+    let pendingResult = null;
     const recentHistory = [];
 
     const CHIPS = [
@@ -381,6 +610,24 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       { value: "ALL", label: "🔥 ALL IN", allin: true }
     ];
 
+    const PIP_PATTERNS = {
+      1: [0,0,0, 0,1,0, 0,0,0],
+      2: [1,0,0, 0,0,0, 0,0,1],
+      3: [1,0,0, 0,1,0, 0,0,1],
+      4: [1,0,1, 0,0,0, 1,0,1],
+      5: [1,0,1, 0,1,0, 1,0,1],
+      6: [1,0,1, 1,0,1, 1,0,1]
+    };
+
+    function renderDieFace(elId, val) {
+      const el = document.getElementById(elId);
+      const pattern = PIP_PATTERNS[val] || PIP_PATTERNS[1];
+      const isRed = val === 1 || val === 4;
+      el.innerHTML = pattern.map(p =>
+        p ? \`<span class="pip \${isRed ? "red" : ""}"></span>\` : \`<span class="pip empty"></span>\`
+      ).join("");
+    }
+
     function fmtMoney(n) {
       return Number(n || 0).toLocaleString("vi-VN") + "đ";
     }
@@ -391,6 +638,9 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
 
     async function initApp() {
       renderChips();
+      renderDieFace("die1", 4);
+      renderDieFace("die2", 4);
+      renderDieFace("die3", 4);
       try {
         const res = await fetch("/api/balance", {
           method: "POST",
@@ -402,7 +652,7 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
           updateBalanceUI(data.balance);
           const r = data.rates || {};
           document.getElementById("ruleSubtitle").textContent =
-            \`Thắng thường x\${r.taixiu_payout_rate || 1.95} • Nổ Bão x\${r.taixiu_bao_rate || 3.0}\`;
+            \`🎲 LẮC BÁT ĐĨA • Thắng x\${r.taixiu_payout_rate || 1.95} • Bão x\${r.taixiu_bao_rate || 3.0}\`;
         }
       } catch (e) {
         updateBalanceUI(1000000);
@@ -434,21 +684,68 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       renderChips();
     }
 
+    function revealBowlResult(res) {
+      if (!res) return;
+      canManualOpen = false;
+      pendingResult = null;
+      const bowl = document.getElementById("ceramicBowl");
+      const banner = document.getElementById("resultBanner");
+      const playBtn = document.getElementById("playBtn");
+
+      bowl.classList.remove("peeking");
+      bowl.classList.add("opened");
+
+      const [a, b, c] = res.dice;
+      updateBalanceUI(res.newBalance);
+
+      if (res.isWin) {
+        banner.className = "result-banner win";
+        banner.textContent = \`\${res.headline} (+\${fmtMoney(res.winAmount)})\`;
+        if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+      } else {
+        banner.className = "result-banner lose";
+        banner.textContent = \`\${res.headline} (-\${fmtMoney(res.betAmount)})\`;
+        if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("error");
+      }
+
+      recentHistory.unshift({
+        dice: \`[\${a}-\${b}-\${c}]\`,
+        detail: res.headline,
+        delta: res.isWin ? \`+\${fmtMoney(res.winAmount)}\` : \`-\${fmtMoney(res.betAmount)}\`,
+        win: res.isWin
+      });
+      if (recentHistory.length > 8) recentHistory.pop();
+      renderHistory();
+
+      isRolling = false;
+      playBtn.disabled = false;
+    }
+
+    function manualOpenBowl() {
+      if (canManualOpen && pendingResult) {
+        revealBowlResult(pendingResult);
+      }
+    }
+
     async function rollTaiXiu() {
       if (isRolling) return;
       isRolling = true;
+      canManualOpen = false;
+      pendingResult = null;
+
       const playBtn = document.getElementById("playBtn");
       const banner = document.getElementById("resultBanner");
-      const diceRow = document.getElementById("diceRow");
+      const arena = document.getElementById("plateArena");
+      const bowl = document.getElementById("ceramicBowl");
 
       playBtn.disabled = true;
       banner.className = "result-banner";
-      banner.textContent = "Đang lắc xúc xắc...";
-      diceRow.innerHTML = \`
-        <div class="die-box shaking">🎲</div>
-        <div class="die-box shaking">🎲</div>
-        <div class="die-box shaking">🎲</div>
-      \`;
+      banner.textContent = "🥣 Đang úp bát & xóc xúc xắc...";
+
+      // Bước 1: Úp bát kín xuống đĩa và rung lắc
+      bowl.classList.remove("opened", "peeking");
+      await new Promise(r => setTimeout(r, 180));
+      arena.classList.add("shaking");
 
       if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred("medium");
 
@@ -463,49 +760,41 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
               bet: selectedBet
             })
           }).then(r => r.json()),
-          new Promise(r => setTimeout(r, 950))
+          new Promise(r => setTimeout(r, 1150))
         ]);
+
+        arena.classList.remove("shaking");
 
         if (!res.ok) {
           banner.className = "result-banner lose";
           banner.textContent = res.error || "Có lỗi xảy ra!";
-          diceRow.innerHTML = \`
-            <div class="die-box red-dot">?</div>
-            <div class="die-box">?</div>
-            <div class="die-box">?</div>
-          \`;
-        } else {
-          const [a, b, c] = res.dice;
-          diceRow.innerHTML = \`
-            <div class="die-box \${a === 1 || a === 4 ? "red-dot" : ""}">\${a}</div>
-            <div class="die-box \${b === 1 || b === 4 ? "red-dot" : ""}">\${b}</div>
-            <div class="die-box \${c === 1 || c === 4 ? "red-dot" : ""}">\${c}</div>
-          \`;
-          updateBalanceUI(res.newBalance);
-
-          if (res.isWin) {
-            banner.className = "result-banner win";
-            banner.textContent = \`\${res.headline} (+\${fmtMoney(res.winAmount)})\`;
-            if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
-          } else {
-            banner.className = "result-banner lose";
-            banner.textContent = \`\${res.headline} (-\${fmtMoney(res.betAmount)})\`;
-            if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("error");
-          }
-
-          recentHistory.unshift({
-            dice: \`[\${a}-\${b}-\${c}]\`,
-            detail: res.headline,
-            delta: res.isWin ? \`+\${fmtMoney(res.winAmount)}\` : \`-\${fmtMoney(res.betAmount)}\`,
-            win: res.isWin
-          });
-          if (recentHistory.length > 8) recentHistory.pop();
-          renderHistory();
+          isRolling = false;
+          playBtn.disabled = false;
+          return;
         }
+
+        // Đặt 3 mặt xúc xắc thật vào trong đĩa trước khi mở bát
+        const [a, b, c] = res.dice;
+        renderDieFace("die1", a);
+        renderDieFace("die2", b);
+        renderDieFace("die3", c);
+
+        // Bước 2: Hé bát nhẹ tạo cảm giác hồi hộp, tự động mở bát sau 0.45s (hoặc chạm bát mở ngay)
+        pendingResult = res;
+        canManualOpen = true;
+        bowl.classList.add("peeking");
+        banner.textContent = "✨ Đang mở bát...";
+
+        setTimeout(() => {
+          if (pendingResult === res) {
+            revealBowlResult(res);
+          }
+        }, 480);
+
       } catch (err) {
+        arena.classList.remove("shaking");
         banner.className = "result-banner lose";
         banner.textContent = "Lỗi kết nối máy chủ, vui lòng thử lại!";
-      } finally {
         isRolling = false;
         playBtn.disabled = false;
       }
