@@ -138,27 +138,26 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       padding: 14px;
     }
 
-    /* KHUNG CHIẾU CÓI + BÁT ĐĨA (VÙNG KHOANH ĐỎ ẢNH 1 + CHIẾU ẢNH 2) */
+    /* KHUNG CHIẾU CÓI + SỔ ĐỎ + IPHONE 17 PRO MAX CAM + TIỀN MẶT + CHÌA KHÓA ÔTÔ */
     .mat-stage {
       position: relative;
       border-radius: 20px;
       overflow: hidden;
       border: 2px solid #b91c1c;
-      box-shadow: 0 12px 28px rgba(0,0,0,0.6), inset 0 0 24px rgba(120, 53, 15, 0.45);
-      background-color: #dfbe7d;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.65), inset 0 0 26px rgba(120, 53, 15, 0.45);
+      background-color: #dec082;
       background-image:
-        repeating-linear-gradient(0deg, rgba(161, 118, 48, 0.16) 0px, rgba(161, 118, 48, 0.16) 2px, transparent 2px, transparent 5px),
+        repeating-linear-gradient(0deg, rgba(161, 118, 48, 0.18) 0px, rgba(161, 118, 48, 0.18) 2px, transparent 2px, transparent 5px),
         repeating-linear-gradient(90deg, rgba(133, 92, 32, 0.08) 0px, rgba(133, 92, 32, 0.08) 12px, transparent 12px, transparent 24px),
-        radial-gradient(circle at center, #ebd197 0%, #cfa55b 100%);
-      padding: 16px 12px 14px;
+        radial-gradient(circle at center, #edd49b 0%, #cca257 100%);
+      padding: 15px 12px 13px;
       margin-bottom: 14px;
-      min-height: 265px;
+      min-height: 280px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: space-between;
     }
-    /* Hoa văn viền chiếu đỏ truyền thống giống ảnh 2 */
     .mat-border-inner {
       position: absolute;
       inset: 7px;
@@ -183,14 +182,13 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
     .mat-border-inner::before { top: -8px; }
     .mat-border-inner::after { bottom: -8px; }
 
-    /* Họa tiết chữ Hỷ / hoa văn trên chiếu */
+    /* Họa tiết trên chiếu giống ảnh chiếu truyền thống */
     .mat-stamp-left, .mat-stamp-right {
       position: absolute;
-      top: 48%;
-      transform: translateY(-50%);
+      top: 38%;
       color: rgba(185, 28, 28, 0.72);
       font-weight: 900;
-      font-size: 14px;
+      font-size: 13px;
       line-height: 1.1;
       letter-spacing: 1px;
       pointer-events: none;
@@ -199,61 +197,174 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
     .mat-stamp-left { left: 16px; }
     .mat-stamp-right { right: 16px; }
 
-    /* Vật phẩm trang trí trên chiếu giống ảnh 2 (Sổ đỏ, tiền, điện thoại, đồng hồ) */
+    /* 1. SỔ ĐỎ trên chiếu */
     .prop-sodo {
       position: absolute;
-      bottom: 46px;
+      bottom: 48px;
       left: 16px;
-      width: 44px;
-      height: 58px;
-      background: linear-gradient(135deg, #b91c1c, #7f1d1d);
-      border: 1px solid #f59e0b;
+      width: 46px;
+      height: 60px;
+      background: linear-gradient(145deg, #dc2626, #991b1b);
+      border: 1.5px solid #fbbf24;
       border-radius: 3px;
-      transform: rotate(-16deg);
-      box-shadow: 2px 4px 8px rgba(0,0,0,0.4);
+      transform: rotate(-18deg);
+      box-shadow: 2px 5px 10px rgba(0,0,0,0.45);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      color: #fcd34d;
-      font-size: 6px;
-      font-weight: 800;
+      color: #fde047;
+      font-size: 6.5px;
+      font-weight: 900;
+      line-height: 1.25;
+      text-align: center;
       pointer-events: none;
-      opacity: 0.92;
+      z-index: 3;
     }
-    .prop-cash {
+    .prop-sodo-emblem {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 1px solid #fde047;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 7px;
+      margin: 1px 0;
+    }
+
+    /* 2. TIỀN MẶT (cọc tiền polyme mệnh giá lớn trên chiếu) */
+    .prop-cash-stack {
       position: absolute;
-      top: 34px;
+      top: 38px;
       right: 16px;
-      width: 52px;
-      height: 24px;
-      background: linear-gradient(135deg, #60a5fa, #2563eb);
-      border: 1px solid rgba(255,255,255,0.5);
-      border-radius: 2px;
-      transform: rotate(14deg);
-      box-shadow: 2px 3px 6px rgba(0,0,0,0.35);
+      width: 58px;
+      height: 28px;
+      transform: rotate(15deg);
       pointer-events: none;
-      opacity: 0.88;
+      z-index: 3;
     }
-    .prop-phone {
+    .cash-bill {
       position: absolute;
-      bottom: 48px;
-      right: 18px;
-      width: 30px;
-      height: 52px;
-      background: linear-gradient(145deg, #e2e8f0, #94a3b8);
-      border: 1.5px solid #475569;
-      border-radius: 5px;
-      transform: rotate(12deg);
-      box-shadow: 2px 4px 8px rgba(0,0,0,0.38);
+      inset: 0;
+      background: linear-gradient(135deg, #38bdf8 0%, #0284c7 55%, #0369a1 100%);
+      border: 1px solid rgba(255,255,255,0.65);
+      border-radius: 3px;
+      box-shadow: 1px 2px 5px rgba(0,0,0,0.38);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 5px;
+      color: #fef08a;
+      font-size: 7px;
+      font-weight: 900;
+    }
+    .cash-bill.back-1 { transform: translate(-2px, -2px); background: #0284c7; }
+    .cash-bill.back-2 { transform: translate(-4px, -4px); background: #0369a1; }
+
+    /* 3. IPHONE 17 PRO MAX MÀU CAM (Cosmic Orange / Titanium Orange) trên chiếu */
+    .prop-iphone17prm {
+      position: absolute;
+      bottom: 46px;
+      right: 15px;
+      width: 36px;
+      height: 70px;
+      background: linear-gradient(150deg, #fb923c 0%, #ea580c 52%, #c2410c 100%);
+      border: 1.5px solid #fdba74;
+      border-radius: 7px;
+      transform: rotate(14deg);
+      box-shadow: 3px 6px 12px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(255,255,255,0.28);
       pointer-events: none;
-      opacity: 0.9;
+      z-index: 3;
+    }
+    /* Cụm camera vuông lớn đặc trưng dòng Pro Max đặt góc trên trái mặt lưng */
+    .iphone-camera-plateau {
+      position: absolute;
+      top: 5px;
+      left: 5px;
+      width: 15px;
+      height: 16px;
+      background: rgba(154, 52, 18, 0.78);
+      border: 1px solid rgba(254, 215, 170, 0.55);
+      border-radius: 4px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 2px;
+      padding: 2px;
+    }
+    .cam-lens {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #38bdf8 0%, #0f172a 65%);
+      border: 0.7px solid #1e293b;
+    }
+    .cam-sensor {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: #1e293b;
+    }
+    .iphone-apple-mark {
+      position: absolute;
+      top: 54%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      color: rgba(255, 237, 213, 0.75);
+      font-size: 9px;
+      font-weight: 900;
+    }
+
+    /* 4. CHÌA KHÓA ÔTÔ (Smart Key + móc khóa kim loại) trên chiếu */
+    .prop-carkey {
+      position: absolute;
+      top: 44px;
+      left: 20px;
+      width: 34px;
+      height: 22px;
+      transform: rotate(-22deg);
+      pointer-events: none;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+    }
+    .key-fob {
+      width: 22px;
+      height: 14px;
+      background: linear-gradient(145deg, #334155, #0f172a);
+      border: 1px solid #94a3b8;
+      border-radius: 5px;
+      box-shadow: 1px 3px 6px rgba(0,0,0,0.45);
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      padding: 0 3px;
+    }
+    .key-btn-dot {
+      width: 3px;
+      height: 3px;
+      border-radius: 50%;
+      background: #fbbf24;
+    }
+    .key-ring {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      border: 1.5px solid #e2e8f0;
+      margin-left: -1px;
+    }
+    .key-blade {
+      width: 7px;
+      height: 3px;
+      background: linear-gradient(90deg, #cbd5e1, #64748b);
+      border-radius: 0 1px 1px 0;
     }
 
     .stage-header-on-mat {
       position: relative;
-      z-index: 3;
-      background: rgba(15, 23, 42, 0.82);
+      z-index: 4;
+      background: rgba(15, 23, 42, 0.84);
       border: 1px solid rgba(245, 185, 66, 0.45);
       padding: 4px 12px;
       border-radius: 999px;
@@ -275,10 +386,9 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       display: flex;
       align-items: center;
       justify-content: center;
-      z-index: 4;
+      z-index: 5;
     }
 
-    /* Đĩa sứ trắng viền họa tiết */
     .ceramic-plate {
       position: relative;
       width: 162px;
@@ -304,7 +414,6 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       position: relative;
     }
 
-    /* 3 Viên xúc xắc 3D nằm trong lòng đĩa */
     .die-3d {
       position: absolute;
       width: 38px;
@@ -333,7 +442,6 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
     .pip.red { background: #dc2626; }
     .pip.empty { background: transparent; box-shadow: none; }
 
-    /* BÁT SỨ ÚP CÓ HIỆU ỨNG LẮC & MỞ NẮP BÁT */
     .ceramic-bowl {
       position: absolute;
       width: 150px;
@@ -354,7 +462,6 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       transform: translate(0, 0) rotate(0deg) scale(1);
       opacity: 1;
     }
-    /* Đáy bát (núm tròn ở đỉnh bát giống ảnh 2) */
     .bowl-base-ring {
       width: 54px;
       height: 54px;
@@ -371,7 +478,6 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       letter-spacing: 0.5px;
     }
 
-    /* Hiệu ứng đang xóc bát đĩa mạnh mẽ */
     .plate-arena.shaking {
       animation: arenaShake 0.12s infinite alternate;
     }
@@ -381,14 +487,11 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       100% { transform: translate(-4px, 5px) rotate(-3deg) scale(1.03); }
     }
 
-    /* Trạng thái MỞ NẮP BÁT trượt sang góc trên bên phải & mờ dần để lộ rõ 3 xúc xắc */
     .ceramic-bowl.opened {
       transform: translate(118px, -96px) rotate(28deg) scale(0.84);
       opacity: 0;
       pointer-events: none;
     }
-
-    /* Trạng thái hé bát nhẹ trước khi bung hẳn */
     .ceramic-bowl.peeking {
       transform: translate(38px, -28px) rotate(10deg) scale(0.96);
     }
@@ -531,21 +634,55 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
   </div>
 
   <div class="container">
-    <!-- CHIẾU CÓI + BÁT ĐĨA + HIỆU ỨNG MỞ BÁT -->
+    <!-- CHIẾU CÓI + SỔ ĐỎ + IPHONE 17 PRO MAX CAM + TIỀN MẶT + CHÌA KHÓA ÔTÔ + BÁT ĐĨA -->
     <div class="mat-stage">
       <div class="mat-border-inner"></div>
       <div class="mat-stamp-left">囍<br>TÀI</div>
       <div class="mat-stamp-right">囍<br>XỈU</div>
-      <div class="prop-sodo">SỔ ĐỎ<br>★</div>
-      <div class="prop-cash"></div>
-      <div class="prop-phone"></div>
+
+      <!-- Sổ đỏ -->
+      <div class="prop-sodo">
+        <span>SỔ ĐỎ</span>
+        <div class="prop-sodo-emblem">★</div>
+        <span>VN</span>
+      </div>
+
+      <!-- Tiền mặt -->
+      <div class="prop-cash-stack">
+        <div class="cash-bill back-2"></div>
+        <div class="cash-bill back-1"></div>
+        <div class="cash-bill">
+          <span>500K</span>
+          <span>❖</span>
+        </div>
+      </div>
+
+      <!-- iPhone 17 Pro Max màu cam -->
+      <div class="prop-iphone17prm">
+        <div class="iphone-camera-plateau">
+          <span class="cam-lens"></span>
+          <span class="cam-lens"></span>
+          <span class="cam-lens"></span>
+          <span class="cam-sensor"></span>
+        </div>
+        <div class="iphone-apple-mark"></div>
+      </div>
+
+      <!-- Chìa khóa ôtô -->
+      <div class="prop-carkey">
+        <div class="key-fob">
+          <span class="key-btn-dot"></span>
+          <span class="key-btn-dot"></span>
+        </div>
+        <div class="key-ring"></div>
+        <div class="key-blade"></div>
+      </div>
 
       <div class="stage-header-on-mat">
         <div class="stage-title" id="ruleSubtitle">🎲 LẮC BÁT ĐĨA • Thắng x1.95 • Bão x3.0</div>
       </div>
 
       <div class="plate-arena" id="plateArena">
-        <!-- Đĩa sứ chứa 3 viên xúc xắc -->
         <div class="ceramic-plate">
           <div class="ceramic-plate-inner">
             <div class="die-3d die-1" id="die1"></div>
@@ -554,7 +691,6 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
           </div>
         </div>
 
-        <!-- Chiếc bát úp lên đĩa -->
         <div class="ceramic-bowl" id="ceramicBowl" onclick="manualOpenBowl()">
           <div class="bowl-base-ring">HUB</div>
         </div>
@@ -742,7 +878,6 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       banner.className = "result-banner";
       banner.textContent = "🥣 Đang úp bát & xóc xúc xắc...";
 
-      // Bước 1: Úp bát kín xuống đĩa và rung lắc
       bowl.classList.remove("opened", "peeking");
       await new Promise(r => setTimeout(r, 180));
       arena.classList.add("shaking");
@@ -773,13 +908,11 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
           return;
         }
 
-        // Đặt 3 mặt xúc xắc thật vào trong đĩa trước khi mở bát
         const [a, b, c] = res.dice;
         renderDieFace("die1", a);
         renderDieFace("die2", b);
         renderDieFace("die3", c);
 
-        // Bước 2: Hé bát nhẹ tạo cảm giác hồi hộp, tự động mở bát sau 0.45s (hoặc chạm bát mở ngay)
         pendingResult = res;
         canManualOpen = true;
         bowl.classList.add("peeking");
