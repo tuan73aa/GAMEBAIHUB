@@ -138,243 +138,70 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       padding: 14px;
     }
 
-    /* KHUNG CHIẾU CÓI + SỔ ĐỎ + IPHONE 17 PRO MAX CAM + TIỀN MẶT + CHÌA KHÓA ÔTÔ */
+    /* KHUNG CHIẾU DÙNG ẢNH LINK MỚI */
     .mat-stage {
       position: relative;
       border-radius: 20px;
       overflow: hidden;
       border: 2px solid #b91c1c;
-      box-shadow: 0 12px 28px rgba(0,0,0,0.65), inset 0 0 26px rgba(120, 53, 15, 0.45);
-      background-color: #dec082;
-      background-image:
-        repeating-linear-gradient(0deg, rgba(161, 118, 48, 0.18) 0px, rgba(161, 118, 48, 0.18) 2px, transparent 2px, transparent 5px),
-        repeating-linear-gradient(90deg, rgba(133, 92, 32, 0.08) 0px, rgba(133, 92, 32, 0.08) 12px, transparent 12px, transparent 24px),
-        radial-gradient(circle at center, #edd49b 0%, #cca257 100%);
-      padding: 15px 12px 13px;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.65);
+      background-color: #1e1b18;
+      background-image: url("https://cdn.upanhlaylink.com/i/6XjQeHMx.png");
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      padding: 14px 12px 13px;
       margin-bottom: 14px;
-      min-height: 280px;
+      min-height: 290px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: space-between;
     }
-    .mat-border-inner {
-      position: absolute;
-      inset: 7px;
-      border: 3px solid #b91c1c;
-      border-radius: 14px;
-      pointer-events: none;
-      box-shadow: inset 0 0 0 2px rgba(185, 28, 28, 0.35);
-    }
-    .mat-border-inner::before,
-    .mat-border-inner::after {
-      content: "❖ 囍 ❖";
-      position: absolute;
-      left: 50%;
-      transform: translateX(-50%);
-      color: #b91c1c;
-      font-size: 11px;
-      font-weight: 900;
-      letter-spacing: 6px;
-      background: #dfb972;
-      padding: 0 8px;
-    }
-    .mat-border-inner::before { top: -8px; }
-    .mat-border-inner::after { bottom: -8px; }
 
-    /* Họa tiết trên chiếu giống ảnh chiếu truyền thống */
-    .mat-stamp-left, .mat-stamp-right {
-      position: absolute;
-      top: 38%;
-      color: rgba(185, 28, 28, 0.72);
-      font-weight: 900;
-      font-size: 13px;
-      line-height: 1.1;
-      letter-spacing: 1px;
-      pointer-events: none;
-      text-align: center;
-    }
-    .mat-stamp-left { left: 16px; }
-    .mat-stamp-right { right: 16px; }
-
-    /* 1. SỔ ĐỎ trên chiếu */
-    .prop-sodo {
-      position: absolute;
-      bottom: 48px;
-      left: 16px;
-      width: 46px;
-      height: 60px;
-      background: linear-gradient(145deg, #dc2626, #991b1b);
-      border: 1.5px solid #fbbf24;
-      border-radius: 3px;
-      transform: rotate(-18deg);
-      box-shadow: 2px 5px 10px rgba(0,0,0,0.45);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      color: #fde047;
-      font-size: 6.5px;
-      font-weight: 900;
-      line-height: 1.25;
-      text-align: center;
-      pointer-events: none;
-      z-index: 3;
-    }
-    .prop-sodo-emblem {
-      width: 12px;
-      height: 12px;
-      border-radius: 50%;
-      border: 1px solid #fde047;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 7px;
-      margin: 1px 0;
-    }
-
-    /* 2. TIỀN MẶT (cọc tiền polyme mệnh giá lớn trên chiếu) */
-    .prop-cash-stack {
-      position: absolute;
-      top: 38px;
-      right: 16px;
-      width: 58px;
-      height: 28px;
-      transform: rotate(15deg);
-      pointer-events: none;
-      z-index: 3;
-    }
-    .cash-bill {
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(135deg, #38bdf8 0%, #0284c7 55%, #0369a1 100%);
-      border: 1px solid rgba(255,255,255,0.65);
-      border-radius: 3px;
-      box-shadow: 1px 2px 5px rgba(0,0,0,0.38);
+    .stage-top-bar {
+      position: relative;
+      z-index: 6;
+      width: 100%;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 5px;
-      color: #fef08a;
-      font-size: 7px;
-      font-weight: 900;
-    }
-    .cash-bill.back-1 { transform: translate(-2px, -2px); background: #0284c7; }
-    .cash-bill.back-2 { transform: translate(-4px, -4px); background: #0369a1; }
-
-    /* 3. IPHONE 17 PRO MAX MÀU CAM (Cosmic Orange / Titanium Orange) trên chiếu */
-    .prop-iphone17prm {
-      position: absolute;
-      bottom: 46px;
-      right: 15px;
-      width: 36px;
-      height: 70px;
-      background: linear-gradient(150deg, #fb923c 0%, #ea580c 52%, #c2410c 100%);
-      border: 1.5px solid #fdba74;
-      border-radius: 7px;
-      transform: rotate(14deg);
-      box-shadow: 3px 6px 12px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(255,255,255,0.28);
-      pointer-events: none;
-      z-index: 3;
-    }
-    /* Cụm camera vuông lớn đặc trưng dòng Pro Max đặt góc trên trái mặt lưng */
-    .iphone-camera-plateau {
-      position: absolute;
-      top: 5px;
-      left: 5px;
-      width: 15px;
-      height: 16px;
-      background: rgba(154, 52, 18, 0.78);
-      border: 1px solid rgba(254, 215, 170, 0.55);
-      border-radius: 4px;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      grid-template-rows: 1fr 1fr;
-      gap: 2px;
-      padding: 2px;
-    }
-    .cam-lens {
-      width: 100%;
-      height: 100%;
-      border-radius: 50%;
-      background: radial-gradient(circle at 35% 35%, #38bdf8 0%, #0f172a 65%);
-      border: 0.7px solid #1e293b;
-    }
-    .cam-sensor {
-      width: 100%;
-      height: 100%;
-      border-radius: 50%;
-      background: #1e293b;
-    }
-    .iphone-apple-mark {
-      position: absolute;
-      top: 54%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      color: rgba(255, 237, 213, 0.75);
-      font-size: 9px;
-      font-weight: 900;
-    }
-
-    /* 4. CHÌA KHÓA ÔTÔ (Smart Key + móc khóa kim loại) trên chiếu */
-    .prop-carkey {
-      position: absolute;
-      top: 44px;
-      left: 20px;
-      width: 34px;
-      height: 22px;
-      transform: rotate(-22deg);
-      pointer-events: none;
-      z-index: 3;
-      display: flex;
-      align-items: center;
-    }
-    .key-fob {
-      width: 22px;
-      height: 14px;
-      background: linear-gradient(145deg, #334155, #0f172a);
-      border: 1px solid #94a3b8;
-      border-radius: 5px;
-      box-shadow: 1px 3px 6px rgba(0,0,0,0.45);
-      display: flex;
-      align-items: center;
-      justify-content: space-around;
-      padding: 0 3px;
-    }
-    .key-btn-dot {
-      width: 3px;
-      height: 3px;
-      border-radius: 50%;
-      background: #fbbf24;
-    }
-    .key-ring {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      border: 1.5px solid #e2e8f0;
-      margin-left: -1px;
-    }
-    .key-blade {
-      width: 7px;
-      height: 3px;
-      background: linear-gradient(90deg, #cbd5e1, #64748b);
-      border-radius: 0 1px 1px 0;
+      gap: 8px;
     }
 
     .stage-header-on-mat {
-      position: relative;
-      z-index: 4;
-      background: rgba(15, 23, 42, 0.84);
+      background: rgba(15, 23, 42, 0.86);
       border: 1px solid rgba(245, 185, 66, 0.45);
-      padding: 4px 12px;
+      padding: 5px 10px;
       border-radius: 999px;
       text-align: center;
+      flex: 1;
     }
     .stage-title {
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 800;
       color: var(--gold-2);
-      letter-spacing: 0.5px;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .countdown-pill {
+      background: rgba(15, 23, 42, 0.92);
+      border: 1.5px solid #f59e0b;
+      color: #fde047;
+      font-size: 12px;
+      font-weight: 900;
+      padding: 5px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.45);
+    }
+    .countdown-pill.urgent {
+      border-color: #ef4444;
+      color: #fca5a5;
+      background: rgba(127, 29, 29, 0.92);
     }
 
     /* KHU VỰC ĐĨA + 3 XÚC XẮC + BÁT ÚP */
@@ -503,8 +330,8 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       border-radius: 12px;
       font-size: 13px;
       font-weight: 800;
-      background: rgba(15, 23, 42, 0.88);
-      border: 1px solid rgba(255,255,255,0.15);
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(255,255,255,0.18);
       color: #f8fafc;
       width: 100%;
       text-align: center;
@@ -634,52 +461,12 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
   </div>
 
   <div class="container">
-    <!-- CHIẾU CÓI + SỔ ĐỎ + IPHONE 17 PRO MAX CAM + TIỀN MẶT + CHÌA KHÓA ÔTÔ + BÁT ĐĨA -->
     <div class="mat-stage">
-      <div class="mat-border-inner"></div>
-      <div class="mat-stamp-left">囍<br>TÀI</div>
-      <div class="mat-stamp-right">囍<br>XỈU</div>
-
-      <!-- Sổ đỏ -->
-      <div class="prop-sodo">
-        <span>SỔ ĐỎ</span>
-        <div class="prop-sodo-emblem">★</div>
-        <span>VN</span>
-      </div>
-
-      <!-- Tiền mặt -->
-      <div class="prop-cash-stack">
-        <div class="cash-bill back-2"></div>
-        <div class="cash-bill back-1"></div>
-        <div class="cash-bill">
-          <span>500K</span>
-          <span>❖</span>
+      <div class="stage-top-bar">
+        <div class="stage-header-on-mat">
+          <div class="stage-title" id="ruleSubtitle">🎲 Thắng x1.95 • Bão x3.0</div>
         </div>
-      </div>
-
-      <!-- iPhone 17 Pro Max màu cam -->
-      <div class="prop-iphone17prm">
-        <div class="iphone-camera-plateau">
-          <span class="cam-lens"></span>
-          <span class="cam-lens"></span>
-          <span class="cam-lens"></span>
-          <span class="cam-sensor"></span>
-        </div>
-        <div class="iphone-apple-mark"></div>
-      </div>
-
-      <!-- Chìa khóa ôtô -->
-      <div class="prop-carkey">
-        <div class="key-fob">
-          <span class="key-btn-dot"></span>
-          <span class="key-btn-dot"></span>
-        </div>
-        <div class="key-ring"></div>
-        <div class="key-blade"></div>
-      </div>
-
-      <div class="stage-header-on-mat">
-        <div class="stage-title" id="ruleSubtitle">🎲 LẮC BÁT ĐĨA • Thắng x1.95 • Bão x3.0</div>
+        <div class="countdown-pill" id="countdownPill">⏱ 30s</div>
       </div>
 
       <div class="plate-arena" id="plateArena">
@@ -696,7 +483,7 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
         </div>
       </div>
 
-      <div class="result-banner" id="resultBanner">Chọn cửa TÀI hoặc XỈU rồi bấm Lắc Bát</div>
+      <div class="result-banner" id="resultBanner">Chọn TÀI hoặc XỈU rồi bấm Đặt Cược (30s tự mở)</div>
     </div>
 
     <div class="section-label">1. Chọn cửa đặt cược</div>
@@ -708,7 +495,7 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
     <div class="section-label">2. Chọn mức tiền cược</div>
     <div class="chip-grid" id="chipGrid"></div>
 
-    <button class="play-btn" id="playBtn" onclick="rollTaiXiu()">🥣 LẮC BÁT & MỞ KẾT QUẢ</button>
+    <button class="play-btn" id="playBtn" onclick="placeBetAndStart()">💰 ĐẶT CƯỢC</button>
 
     <div class="history-box">
       <div class="history-title">📜 LỊCH SỬ CẦU GẦN NHẤT</div>
@@ -728,11 +515,15 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       ? String(tg.initDataUnsafe.user.id)
       : (urlParams.get("uid") || "guest_demo");
 
+    const BET_SECONDS = 30;
     let selectedSide = "TAI";
     let selectedBet = 10000;
     let isRolling = false;
+    let hasPlacedBet = false;
     let canManualOpen = false;
     let pendingResult = null;
+    let timeLeft = BET_SECONDS;
+    let countdownTimer = null;
     const recentHistory = [];
 
     const CHIPS = [
@@ -772,6 +563,44 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       document.getElementById("balanceDisplay").textContent = fmtMoney(bal);
     }
 
+    function getOutcomeLabel(dice) {
+      const [a, b, c] = dice;
+      const total = a + b + c;
+      if (a === b && b === c) {
+        return \`Bão \${total}\`;
+      }
+      return total >= 11 ? \`Tài \${total}\` : \`Xỉu \${total}\`;
+    }
+
+    function updateCountdownUI() {
+      const pill = document.getElementById("countdownPill");
+      pill.textContent = \`⏱ \${timeLeft}s\`;
+      pill.classList.toggle("urgent", timeLeft <= 5);
+    }
+
+    function startRoundCountdown() {
+      if (countdownTimer) clearInterval(countdownTimer);
+      timeLeft = BET_SECONDS;
+      hasPlacedBet = false;
+      updateCountdownUI();
+      const playBtn = document.getElementById("playBtn");
+      playBtn.disabled = false;
+      playBtn.textContent = "💰 ĐẶT CƯỢC";
+
+      countdownTimer = setInterval(() => {
+        if (isRolling) return;
+        timeLeft -= 1;
+        if (timeLeft < 0) timeLeft = 0;
+        updateCountdownUI();
+
+        if (timeLeft <= 0) {
+          clearInterval(countdownTimer);
+          countdownTimer = null;
+          triggerOpenRound();
+        }
+      }, 1000);
+    }
+
     async function initApp() {
       renderChips();
       renderDieFace("die1", 4);
@@ -788,11 +617,12 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
           updateBalanceUI(data.balance);
           const r = data.rates || {};
           document.getElementById("ruleSubtitle").textContent =
-            \`🎲 LẮC BÁT ĐĨA • Thắng x\${r.taixiu_payout_rate || 1.95} • Bão x\${r.taixiu_bao_rate || 3.0}\`;
+            \`🎲 Thắng x\${r.taixiu_payout_rate || 1.95} • Bão x\${r.taixiu_bao_rate || 3.0}\`;
         }
       } catch (e) {
         updateBalanceUI(1000000);
       }
+      startRoundCountdown();
     }
 
     function selectSide(side) {
@@ -826,35 +656,49 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       pendingResult = null;
       const bowl = document.getElementById("ceramicBowl");
       const banner = document.getElementById("resultBanner");
-      const playBtn = document.getElementById("playBtn");
 
       bowl.classList.remove("peeking");
       bowl.classList.add("opened");
 
       const [a, b, c] = res.dice;
-      updateBalanceUI(res.newBalance);
+      const outcomeText = getOutcomeLabel(res.dice);
 
-      if (res.isWin) {
+      if (typeof res.newBalance === "number") {
+        updateBalanceUI(res.newBalance);
+      }
+
+      if (!hasPlacedBet) {
+        banner.className = "result-banner";
+        banner.textContent = \`\${outcomeText} [\${a}-\${b}-\${c}] — Hết giờ, chưa đặt cược\`;
+      } else if (res.isWin) {
         banner.className = "result-banner win";
-        banner.textContent = \`\${res.headline} (+\${fmtMoney(res.winAmount)})\`;
+        banner.textContent = \`\${outcomeText} [\${a}-\${b}-\${c}] • Thắng +\${fmtMoney(res.winAmount)}\`;
         if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
       } else {
         banner.className = "result-banner lose";
-        banner.textContent = \`\${res.headline} (-\${fmtMoney(res.betAmount)})\`;
+        banner.textContent = \`\${outcomeText} [\${a}-\${b}-\${c}] • Thua -\${fmtMoney(res.betAmount)}\`;
         if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("error");
       }
 
       recentHistory.unshift({
         dice: \`[\${a}-\${b}-\${c}]\`,
-        detail: res.headline,
-        delta: res.isWin ? \`+\${fmtMoney(res.winAmount)}\` : \`-\${fmtMoney(res.betAmount)}\`,
-        win: res.isWin
+        detail: outcomeText,
+        delta: !hasPlacedBet ? "0đ" : (res.isWin ? \`+\${fmtMoney(res.winAmount)}\` : \`-\${fmtMoney(res.betAmount)}\`),
+        win: hasPlacedBet && res.isWin
       });
       if (recentHistory.length > 8) recentHistory.pop();
       renderHistory();
 
       isRolling = false;
-      playBtn.disabled = false;
+
+      setTimeout(() => {
+        if (!isRolling) {
+          document.getElementById("ceramicBowl").classList.remove("opened", "peeking");
+          document.getElementById("resultBanner").className = "result-banner";
+          document.getElementById("resultBanner").textContent = "Phiên mới: Chọn cửa & mức cược (30s tự mở)";
+          startRoundCountdown();
+        }
+      }, 2200);
     }
 
     function manualOpenBowl() {
@@ -863,11 +707,32 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       }
     }
 
-    async function rollTaiXiu() {
+    function placeBetAndStart() {
+      if (isRolling || timeLeft <= 0) return;
+      hasPlacedBet = true;
+      const sideText = selectedSide === "TAI" ? "TÀI" : "XỈU";
+      const betText = selectedBet === "ALL" ? "ALL IN" : fmtMoney(selectedBet);
+      const banner = document.getElementById("resultBanner");
+      const playBtn = document.getElementById("playBtn");
+
+      banner.className = "result-banner";
+      banner.textContent = \`Đã đặt \${sideText} • \${betText} — Chờ hết \${timeLeft}s tự mở bát\`;
+      playBtn.disabled = true;
+      playBtn.textContent = "✅ ĐÃ ĐẶT CƯỢC";
+
+      if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred("medium");
+    }
+
+    async function triggerOpenRound() {
       if (isRolling) return;
       isRolling = true;
       canManualOpen = false;
       pendingResult = null;
+
+      if (countdownTimer) {
+        clearInterval(countdownTimer);
+        countdownTimer = null;
+      }
 
       const playBtn = document.getElementById("playBtn");
       const banner = document.getElementById("resultBanner");
@@ -876,27 +741,33 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
 
       playBtn.disabled = true;
       banner.className = "result-banner";
-      banner.textContent = "🥣 Đang úp bát & xóc xúc xắc...";
+      banner.textContent = "🥣 Hết giờ đặt cược — Đang mở bát...";
 
       bowl.classList.remove("opened", "peeking");
-      await new Promise(r => setTimeout(r, 180));
       arena.classList.add("shaking");
 
-      if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred("medium");
-
       try {
-        const [res] = await Promise.all([
-          fetch("/api/taixiu", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              userId,
-              side: selectedSide,
-              bet: selectedBet
-            })
-          }).then(r => r.json()),
-          new Promise(r => setTimeout(r, 1150))
-        ]);
+        let res;
+        if (hasPlacedBet) {
+          [res] = await Promise.all([
+            fetch("/api/taixiu", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                userId,
+                side: selectedSide,
+                bet: selectedBet
+              })
+            }).then(r => r.json()),
+            new Promise(r => setTimeout(r, 950))
+          ]);
+        } else {
+          await new Promise(r => setTimeout(r, 950));
+          const a = Math.floor(Math.random() * 6) + 1;
+          const b = Math.floor(Math.random() * 6) + 1;
+          const c = Math.floor(Math.random() * 6) + 1;
+          res = { ok: true, dice: [a, b, c], isWin: false, betAmount: 0, winAmount: 0 };
+        }
 
         arena.classList.remove("shaking");
 
@@ -904,7 +775,7 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
           banner.className = "result-banner lose";
           banner.textContent = res.error || "Có lỗi xảy ra!";
           isRolling = false;
-          playBtn.disabled = false;
+          startRoundCountdown();
           return;
         }
 
@@ -922,14 +793,14 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
           if (pendingResult === res) {
             revealBowlResult(res);
           }
-        }, 480);
+        }, 450);
 
       } catch (err) {
         arena.classList.remove("shaking");
         banner.className = "result-banner lose";
         banner.textContent = "Lỗi kết nối máy chủ, vui lòng thử lại!";
         isRolling = false;
-        playBtn.disabled = false;
+        startRoundCountdown();
       }
     }
 
