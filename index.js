@@ -12,7 +12,7 @@ const DEFAULT_CONFIG = {
     "⚡ Không cần tải app – Nhanh, tiện, cực dễ chơi!",
   ].join("\n"),
   menu_prompt: "⚡ Chọn trò chơi hoặc chức năng bên dưới:",
-  // Cấu trúc nút bấm gắn liền ngay dưới tin nhắn (Inline Keyboard)
+  // 1. Nút các trò chơi gắn liền ngay dưới tin nhắn (Inline Keyboard)
   inline_keyboard: [
     [
       { text: "🎲 Tài Xỉu", callback_data: "game_taixiu" },
@@ -29,7 +29,12 @@ const DEFAULT_CONFIG = {
     [{ text: "💰 Lắc Tiền Tỷ", callback_data: "game_lactienty" }],
     [{ text: "🎳 Bowling", callback_data: "game_bowling" }],
     [{ text: "🎰 777 Slot Machine", callback_data: "game_slot777" }],
-    [{ text: "👤 Tài Khoản", callback_data: "menu_taikhoan" }],
+  ],
+  // 2. Bàn phím chức năng dưới khung nhập chat (Reply Keyboard - mở qua biểu tượng lưới 4 ô vuông)
+  reply_keyboard: [
+    [{ text: "💳 Nạp Tiền" }, { text: "💸 Rút Tiền" }],
+    [{ text: "👤 Tài Khoản" }, { text: "🏦 Ngân Hàng" }],
+    [{ text: "📜 Lịch Sử" }, { text: "🎧 Hỗ Trợ" }],
   ],
   maintenance_mode: false,
   maintenance_msg: "🛠️ Hệ thống đang bảo trì nâng cấp. Vui lòng quay lại sau!",
@@ -61,7 +66,7 @@ export default {
       // Nạp cấu hình động từ Cloudflare KV (nếu có), nếu chưa gắn KV thì dùng DEFAULT_CONFIG
       const config = await loadBotConfig(env);
 
-      // 1. Xử lý tin nhắn văn bản từ người chơi
+      // 1. Xử lý tin nhắn văn bản hoặc bấm nút chức năng dưới bàn phím (Reply Keyboard)
       if (update.message && update.message.text) {
         const chatId = update.message.chat.id;
         const userId = update.message.from.id;
@@ -80,10 +85,13 @@ export default {
         // Lệnh /start
         if (text === "/start") {
           await handleStartCommand(chatId, config, botToken);
+        } else {
+          // Xử lý các nút chức năng: Nạp Tiền, Rút Tiền, Tài Khoản, Ngân Hàng, Lịch Sử, Hỗ Trợ
+          await handleReplyKeyboardSelection(chatId, userId, text, config, botToken);
         }
       }
 
-      // 2. Xử lý khi người chơi bấm vào các nút Inline dưới tin nhắn
+      // 2. Xử lý khi người chơi bấm vào các nút Game Inline dưới tin nhắn
       if (update.callback_query) {
         await handleCallbackQuery(update.callback_query, config, env, botToken);
       }
@@ -168,7 +176,7 @@ async function handleAdminApi(request, env) {
 // GIAO DIỆN KHI NGƯỜI CHƠI NHẤN /START
 // =========================================================================
 async function handleStartCommand(chatId, config, botToken) {
-  // Bước 1: Gửi ảnh banner kèm caption chào mừng (đồng thời gỡ bàn phím nút dưới nếu còn sót)
+  // Bước 1: Gửi ảnh banner kèm caption chào mừng và gắn bàn phím chức năng (6 nút)
   const photoRes = await callTelegram(
     "sendPhoto",
     {
@@ -177,13 +185,15 @@ async function handleStartCommand(chatId, config, botToken) {
       caption: config.welcome_caption,
       parse_mode: "HTML",
       reply_markup: {
-        remove_keyboard: true,
+        keyboard: config.reply_keyboard,
+        resize_keyboard: true,
+        is_persistent: true,
       },
     },
     botToken
   );
 
-  // Nếu link ảnh lỗi, tự động gửi text chào mừng để không bị mất nội dung
+  // Dự phòng nếu link ảnh lỗi
   if (!photoRes || !photoRes.ok) {
     await callTelegram(
       "sendMessage",
@@ -192,14 +202,16 @@ async function handleStartCommand(chatId, config, botToken) {
         text: config.welcome_caption,
         parse_mode: "HTML",
         reply_markup: {
-          remove_keyboard: true,
+          keyboard: config.reply_keyboard,
+          resize_keyboard: true,
+          is_persistent: true,
         },
       },
       botToken
     );
   }
 
-  // Bước 2: Gửi dòng nhắc và gắn trực tiếp các nút trò chơi ngay bên dưới tin nhắn (Inline Keyboard)
+  // Bước 2: Gửi dòng nhắc và gắn danh sách các trò chơi ngay dưới tin nhắn (Inline Keyboard)
   await callTelegram(
     "sendMessage",
     {
@@ -214,7 +226,27 @@ async function handleStartCommand(chatId, config, botToken) {
 }
 
 // =========================================================================
-// XỬ LÝ KHI NGƯỜI CHƠI BẤM CÁC NÚT INLINE DƯỚI TIN NHẮN
+// XỬ LÝ KHI NGƯỜI CHƠI BẤM 6 NÚT CHỨC NĂNG DƯỚI BÀN PHÍM
+// =========================================================================
+async function handleReplyKeyboardSelection(chatId, userId, text, config, botToken) {
+  const validButtons = config.reply_keyboard.flat().map((btn) => btn.text);
+
+  if (validButtons.includes(text)) {
+    // TODO: Sau này nối logic Nạp Tiền, Rút Tiền, Tài Khoản, Ngân Hàng, Lịch Sử, Hỗ Trợ tại đây
+    await callTelegram(
+      "sendMessage",
+      {
+        chat_id: chatId,
+        text: `Bạn đã chọn chức năng: <b>${text}</b>\n(Tính năng đang được cập nhật...)`,
+        parse_mode: "HTML",
+      },
+      botToken
+    );
+  }
+}
+
+// =========================================================================
+// XỬ LÝ KHI NGƯỜI CHƠI BẤM CÁC NÚT TRÒ CHƠI INLINE DƯỚI TIN NHẮN
 // =========================================================================
 async function handleCallbackQuery(callbackQuery, config, env, botToken) {
   const callbackId = callbackQuery.id;
@@ -239,17 +271,17 @@ async function handleCallbackQuery(callbackQuery, config, env, botToken) {
     return;
   }
 
-  // Tìm tên nút tương ứng với callback_data
+  // Tìm tên game tương ứng với callback_data
   const allButtons = config.inline_keyboard.flat();
   const clickedBtn = allButtons.find((btn) => btn.callback_data === data);
   const label = clickedBtn ? clickedBtn.text : data;
 
-  // TODO: Sau này tách riêng từng module game (game_taixiu, game_xocdia, menu_taikhoan...) tại đây
+  // TODO: Sau này tách riêng từng module game (game_taixiu, game_xocdia...) tại đây
   await callTelegram(
     "sendMessage",
     {
       chat_id: chatId,
-      text: `Bạn đã chọn mục: <b>${label}</b>\n(Tính năng đang được cập nhật...)`,
+      text: `Bạn đã chọn trò chơi: <b>${label}</b>\n(Tính năng đang được cập nhật...)`,
       parse_mode: "HTML",
     },
     botToken
