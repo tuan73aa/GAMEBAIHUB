@@ -1,0 +1,13 @@
+name = "game-bai-hub-bot"
+main = "index.js"
+compatibility_date = "2026-12-01"
+
+# =========================================================================
+# [VÙNG MỞ RỘNG CHO BOT ADMIN]
+# Khi nào bạn tạo Bot Admin để chỉnh sửa ảnh/text trực tiếp mà không cần sửa code:
+# 1. Tạo một KV Namespace trên Cloudflare Dashboard (ví dụ đặt tên: GAME_BOT_KV)
+# 2. Bỏ dấu # ở 3 dòng dưới và dán ID của KV vào trường id
+# =========================================================================
+# [[kv_namespaces]]
+# binding = "BOT_KV"
+# id = "DAN_ID_KV_CUA_BAN_VAO_DAY"
