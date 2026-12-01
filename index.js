@@ -38,12 +38,22 @@ const DEFAULT_CONFIG = {
   ],
   // Số dư mặc định cho người chơi mới (khi có KV sẽ lưu số dư thực từng người)
   default_balance: 1000000,
-  // Cấu hình tỷ lệ trả thưởng (sau này Bot Admin có thể chỉnh được)
+  // Cấu hình tỷ lệ trả thưởng toàn bộ 9 game (Bot Admin có thể chỉnh được)
   taixiu_payout_rate: 1.95,
-  taixiu_bao_rate: 3.0,     // Nổ Bão Tài Xỉu thắng x3
-  xocdia_payout_rate: 1.95, // Chẵn / Lẻ Xóc Đĩa
-  xocdia_tu_rate: 3.0,      // Tứ Tử (4 Đỏ / 4 Trắng) thắng x3
-  dabong_payout_rate: 1.6,  // Đá Bóng ⚽️ (vào lưới thắng x1.6)
+  taixiu_bao_rate: 3.0,        // Nổ Bão Tài Xỉu thắng x3
+  xocdia_payout_rate: 1.95,    // Chẵn / Lẻ Xóc Đĩa
+  xocdia_tu_rate: 3.0,         // Tứ Tử (4 Đỏ / 4 Trắng) thắng x3
+  dabong_payout_rate: 1.6,     // Đá Bóng ⚽️ (vào lưới thắng x1.6)
+  banbia_payout_rate: 1.9,     // Bắn Bia 🎯 (vòng 5 & hồng tâm 6 thắng x1.9)
+  banbia_bullseye_rate: 3.5,   // Hồng Tâm 🎯 (value 6) thắng x3.5
+  bongro_payout_rate: 2.3,     // Bóng Rổ 🏀 (vào rổ value 4 & 5 thắng x2.3)
+  sicbo1_payout_rate: 5.5,     // Sicbo 1 viên 🎲 (đoán trúng mặt 1-6 thắng x5.5)
+  lactienty_jackpot_rate: 5.0, // Lắc Tiền Tỷ 💰 (mở trúng hũ vàng x5.0)
+  bowling_payout_rate: 2.8,    // Bowling 🎳 (hạ 5 hoặc 6 pin thắng x2.8)
+  bowling_strike_rate: 4.5,    // Strike 🎳 (hạ trọn 6 pin value 6 thắng x4.5)
+  slot777_pair_rate: 2.0,      // Slot 🎰 (2 biểu tượng giống nhau thắng x2.0)
+  slot777_triple_rate: 5.0,    // Slot 🎰 (3 biểu tượng giống nhau thắng x5.0)
+  slot777_jackpot_rate: 15.0,  // Slot 🎰 (Nổ 7-7-7 thắng x15.0)
   maintenance_mode: false,
   maintenance_msg: "🛠️ Hệ thống đang bảo trì nâng cấp. Vui lòng quay lại sau!",
 };
@@ -282,7 +292,7 @@ async function handleReplyKeyboardSelection(chatId, userId, text, config, env, b
 }
 
 // =========================================================================
-// HÀM GIẢI MÃ MỨC CƯỢC (HỖ TRỢ CẢ SỐ TIỀN CỐ ĐỊNH VÀ NÚT "ALL" TẤT TAY)
+// HÀM GIẢI MÃ MỨC CƯỢC & KIỂM TRA SỐ DƯ (10K, 20K, 50K, 100K, 200K, 500K, ALL)
 // =========================================================================
 async function resolveBetAmount(rawAmount, userId, chatId, config, env, botToken) {
   const balance = await getUserBalance(userId, config, env);
@@ -302,11 +312,24 @@ async function resolveBetAmount(rawAmount, userId, chatId, config, env, botToken
     return balance;
   }
   const parsed = parseInt(rawAmount, 10);
-  return isNaN(parsed) ? 10000 : parsed;
+  const amount = isNaN(parsed) ? 10000 : parsed;
+  if (balance < amount) {
+    await callTelegram(
+      "sendMessage",
+      {
+        chat_id: chatId,
+        text: `⚠️ Số dư không đủ! Bạn hiện có <b>${balance.toLocaleString("vi-VN")}đ</b>, vui lòng chọn mức cược nhỏ hơn hoặc bấm <b>💳 Nạp Tiền</b>.`,
+        parse_mode: "HTML",
+      },
+      botToken
+    );
+    return null;
+  }
+  return amount;
 }
 
 // =========================================================================
-// XỬ LÝ TOÀN BỘ NÚT BẤM INLINE (CHỌN GAME, TÀI XỈU, XÓC ĐĨA, ĐÁ BÓNG, MỨC TIỀN)
+// XỬ LÝ TOÀN BỘ NÚT BẤM INLINE CỦA TOÀN BỘ 9 TRÒ CHƠI
 // =========================================================================
 async function handleCallbackQuery(callbackQuery, config, env, botToken) {
   const callbackId = callbackQuery.id;
@@ -330,7 +353,7 @@ async function handleCallbackQuery(callbackQuery, config, env, botToken) {
     return;
   }
 
-  // --- 1. QUAY LẠI MENU CHỌN GAME KHÁC ---
+  // --- QUAY LẠI MENU CHỌN GAME KHÁC ---
   if (data === "back_to_games") {
     await callTelegram(
       "editMessageText",
@@ -348,7 +371,7 @@ async function handleCallbackQuery(callbackQuery, config, env, botToken) {
   }
 
   // =========================================================================
-  // GAME 1: TÀI XỈU
+  // GAME 1: TÀI XỈU 🎲
   // =========================================================================
   if (data === "game_taixiu") {
     const rate = config.taixiu_payout_rate || 1.95;
@@ -427,7 +450,7 @@ async function handleCallbackQuery(callbackQuery, config, env, botToken) {
   }
 
   // =========================================================================
-  // GAME 2: XÓC ĐĨA (CHẴN / LẺ - 4 ĐỒNG XU 🔴⚪️)
+  // GAME 2: XÓC ĐĨA ⚪ (CHẴN / LẺ - 4 ĐỒNG XU 🔴⚪️)
   // =========================================================================
   if (data === "game_xocdia") {
     const rate = config.xocdia_payout_rate || 1.95;
@@ -506,7 +529,7 @@ async function handleCallbackQuery(callbackQuery, config, env, botToken) {
   }
 
   // =========================================================================
-  // GAME 3: ĐÁ BÓNG ⚽️ (VÀO LƯỚI LÀ THẮNG)
+  // GAME 3: ĐÁ BÓNG ⚽️
   // =========================================================================
   if (data === "game_dabong") {
     const rate = config.dabong_payout_rate || 1.6;
@@ -547,25 +570,340 @@ async function handleCallbackQuery(callbackQuery, config, env, botToken) {
     return;
   }
 
-  // --- CÁC GAME KHÁC ĐANG PHÁT TRIỂN ---
-  const allButtons = config.inline_keyboard.flat();
-  const clickedBtn = allButtons.find((btn) => btn.callback_data === data);
-  const label = clickedBtn ? clickedBtn.text : data;
+  // =========================================================================
+  // GAME 4: BẮN BIA 🎯
+  // =========================================================================
+  if (data === "game_banbia") {
+    const rate = config.banbia_payout_rate || 1.9;
+    const bullseyeRate = config.banbia_bullseye_rate || 3.5;
+    const balance = await getUserBalance(userId, config, env);
+    const guideText = [
+      "🎯 <b>GAME BẮN BIA - PHI TIÊU 🎯</b> 🎯",
+      "",
+      "📖 <b>Cách chơi:</b>",
+      "• Hệ thống ném phi tiêu <b>🎯</b> vào bảng bia 6 vòng điểm.",
+      `• <b>TRÚNG VÒNG TRONG (Vòng 5):</b> Người chơi <b>THẮNG x${rate}</b> tiền cược!`,
+      `• 💥 <b>TRÚNG HỒNG TÂM (BULLSEYE):</b> Người chơi <b>THẮNG x${bullseyeRate}</b> tiền cược!`,
+      "• <b>VÒNG NGOÀI / TRƯỢT BIA:</b> Chưa may mắn.",
+      "",
+      `💰 Số dư khả dụng: <b>${balance.toLocaleString("vi-VN")}đ</b>`,
+      "👇 <b>Mời bạn chọn mức tiền cược để phi tiêu:</b>",
+    ].join("\n");
 
-  await callTelegram(
-    "sendMessage",
-    {
-      chat_id: chatId,
-      text: `Bạn đã chọn trò chơi: <b>${label}</b>\n(Tính năng đang được cập nhật...)`,
-      parse_mode: "HTML",
-    },
-    botToken
-  );
+    await callTelegram(
+      "editMessageText",
+      {
+        chat_id: chatId,
+        message_id: messageId,
+        text: guideText,
+        parse_mode: "HTML",
+        reply_markup: {
+          inline_keyboard: buildDirectBetAmountKeyboard("bb_bet"),
+        },
+      },
+      botToken
+    );
+    return;
+  }
+
+  if (data.startsWith("bb_bet_")) {
+    const rawAmount = data.split("_")[2];
+    const amount = await resolveBetAmount(rawAmount, userId, chatId, config, env, botToken);
+    if (!amount) return;
+    await playBanBiaRound(chatId, messageId, userId, amount, rawAmount === "ALL", config, env, botToken);
+    return;
+  }
+
+  // =========================================================================
+  // GAME 5: BÓNG RỔ 🏀
+  // =========================================================================
+  if (data === "game_bongro") {
+    const rate = config.bongro_payout_rate || 2.3;
+    const balance = await getUserBalance(userId, config, env);
+    const guideText = [
+      "🏀 <b>GAME BÓNG RỔ - NÉM RỔ 🏀</b> 🏀",
+      "",
+      "📖 <b>Cách chơi:</b>",
+      "• Hệ thống thực hiện cú ném bóng <b>🏀</b> vào bảng rổ.",
+      `• <b>BÓNG LỌT RỔ (SWISH / BANK SHOT):</b> Người chơi <b>THẮNG x${rate}</b> tiền cược!`,
+      "• <b>BẬT VÀNH RỔ / NÉM TRƯỢT:</b> Không vào rổ — Chưa may mắn.",
+      "",
+      `💰 Số dư khả dụng: <b>${balance.toLocaleString("vi-VN")}đ</b>`,
+      "👇 <b>Mời bạn chọn mức tiền cược để ném rổ:</b>",
+    ].join("\n");
+
+    await callTelegram(
+      "editMessageText",
+      {
+        chat_id: chatId,
+        message_id: messageId,
+        text: guideText,
+        parse_mode: "HTML",
+        reply_markup: {
+          inline_keyboard: buildDirectBetAmountKeyboard("br_bet"),
+        },
+      },
+      botToken
+    );
+    return;
+  }
+
+  if (data.startsWith("br_bet_")) {
+    const rawAmount = data.split("_")[2];
+    const amount = await resolveBetAmount(rawAmount, userId, chatId, config, env, botToken);
+    if (!amount) return;
+    await playBongRoRound(chatId, messageId, userId, amount, rawAmount === "ALL", config, env, botToken);
+    return;
+  }
+
+  // =========================================================================
+  // GAME 6: SICBO 1 VIÊN 🎲 (ĐOÁN ĐÚNG MẶT 1 ĐẾN 6)
+  // =========================================================================
+  if (data === "game_sicbo1") {
+    const rate = config.sicbo1_payout_rate || 5.5;
+    const guideText = [
+      "🎲 <b>GAME SICBO 1 VIÊN - ĐOÁN MẶT XÚC XẮC</b> 🎲",
+      "",
+      "📖 <b>Cách chơi:</b>",
+      "• Bạn chọn một con số từ <b>1 đến 6</b>.",
+      "• Hệ thống tung ngẫu nhiên <b>1 viên xúc xắc</b> (🎲).",
+      `• Đoán trúng đúng mặt xúc xắc: Người chơi <b>THẮNG x${rate}</b> tiền cược!`,
+      "",
+      "👇 <b>Mời bạn chọn mặt xúc xắc muốn đặt cược:</b>",
+    ].join("\n");
+
+    await callTelegram(
+      "editMessageText",
+      {
+        chat_id: chatId,
+        message_id: messageId,
+        text: guideText,
+        parse_mode: "HTML",
+        reply_markup: {
+          inline_keyboard: [
+            [
+              { text: "1️⃣ Mặt 1", callback_data: "sb1_side_1" },
+              { text: "2️⃣ Mặt 2", callback_data: "sb1_side_2" },
+              { text: "3️⃣ Mặt 3", callback_data: "sb1_side_3" },
+            ],
+            [
+              { text: "4️⃣ Mặt 4", callback_data: "sb1_side_4" },
+              { text: "5️⃣ Mặt 5", callback_data: "sb1_side_5" },
+              { text: "6️⃣ Mặt 6", callback_data: "sb1_side_6" },
+            ],
+            [{ text: "🎮 Chọn game khác", callback_data: "back_to_games" }],
+          ],
+        },
+      },
+      botToken
+    );
+    return;
+  }
+
+  if (data.startsWith("sb1_side_")) {
+    const face = data.split("_")[2];
+    const balance = await getUserBalance(userId, config, env);
+    const betText = [
+      "🎲 <b>SICBO 1 VIÊN - CHỌN MỨC CƯỢC</b> 🎲",
+      "",
+      `🎯 Mặt bạn chọn: <b>Mặt ${face}</b>`,
+      `💰 Số dư khả dụng: <b>${balance.toLocaleString("vi-VN")}đ</b>`,
+      "👇 Chọn mệnh giá cược bên dưới để tung xúc xắc:",
+    ].join("\n");
+
+    await callTelegram(
+      "editMessageText",
+      {
+        chat_id: chatId,
+        message_id: messageId,
+        text: betText,
+        parse_mode: "HTML",
+        reply_markup: {
+          inline_keyboard: buildBetAmountKeyboard("sb1_bet", face, "game_sicbo1"),
+        },
+      },
+      botToken
+    );
+    return;
+  }
+
+  if (data.startsWith("sb1_bet_")) {
+    const parts = data.split("_");
+    const face = parseInt(parts[2], 10);
+    const amount = await resolveBetAmount(parts[3], userId, chatId, config, env, botToken);
+    if (!amount) return;
+    await playSicbo1Round(chatId, messageId, userId, face, amount, parts[3] === "ALL", config, env, botToken);
+    return;
+  }
+
+  // =========================================================================
+  // GAME 7: LẮC TIỀN TỶ 💰 (CHỌN 1 TRONG 3 HŨ VÀNG)
+  // =========================================================================
+  if (data === "game_lactienty") {
+    const jackpotRate = config.lactienty_jackpot_rate || 5.0;
+    const guideText = [
+      "💰 <b>GAME LẮC TIỀN TỶ - KHUI HŨ VÀNG</b> 💰",
+      "",
+      "📖 <b>Cách chơi:</b>",
+      "• Có <b>3 Hũ Bí Ẩn</b> chứa các phần thưởng khác nhau:",
+      "  - 💣 <b>Bom Xịt (x0):</b> Mất tiền cược.",
+      "  - 💵 <b>Hũ Hoàn Vốn / Lộc Nhỏ (x1.2):</b> Nhận lại 1.2 lần tiền cược.",
+      `  - 👑 <b>HŨ TIỀN TỶ (x${jackpotRate}):</b> Nổ hũ thắng lớn <b>x${jackpotRate}</b> tiền cược!`,
+      "",
+      "👇 <b>Mời bạn chọn 1 Hũ Vàng bên dưới để lắc:</b>",
+    ].join("\n");
+
+    await callTelegram(
+      "editMessageText",
+      {
+        chat_id: chatId,
+        message_id: messageId,
+        text: guideText,
+        parse_mode: "HTML",
+        reply_markup: {
+          inline_keyboard: [
+            [
+              { text: "🏺 Hũ Số 1", callback_data: "ltt_side_1" },
+              { text: "🏺 Hũ Số 2", callback_data: "ltt_side_2" },
+              { text: "🏺 Hũ Số 3", callback_data: "ltt_side_3" },
+            ],
+            [{ text: "🎮 Chọn game khác", callback_data: "back_to_games" }],
+          ],
+        },
+      },
+      botToken
+    );
+    return;
+  }
+
+  if (data.startsWith("ltt_side_")) {
+    const jar = data.split("_")[2];
+    const balance = await getUserBalance(userId, config, env);
+    const betText = [
+      "💰 <b>LẮC TIỀN TỶ - CHỌN MỨC CƯỢC</b> 💰",
+      "",
+      `🎯 Bạn chọn: <b>🏺 Hũ Số ${jar}</b>`,
+      `💰 Số dư khả dụng: <b>${balance.toLocaleString("vi-VN")}đ</b>`,
+      "👇 Chọn mệnh giá cược bên dưới để lắc hũ:",
+    ].join("\n");
+
+    await callTelegram(
+      "editMessageText",
+      {
+        chat_id: chatId,
+        message_id: messageId,
+        text: betText,
+        parse_mode: "HTML",
+        reply_markup: {
+          inline_keyboard: buildBetAmountKeyboard("ltt_bet", jar, "game_lactienty"),
+        },
+      },
+      botToken
+    );
+    return;
+  }
+
+  if (data.startsWith("ltt_bet_")) {
+    const parts = data.split("_");
+    const jar = parseInt(parts[2], 10);
+    const amount = await resolveBetAmount(parts[3], userId, chatId, config, env, botToken);
+    if (!amount) return;
+    await playLacTienTyRound(chatId, messageId, userId, jar, amount, parts[3] === "ALL", config, env, botToken);
+    return;
+  }
+
+  // =========================================================================
+  // GAME 8: BOWLING 🎳
+  // =========================================================================
+  if (data === "game_bowling") {
+    const rate = config.bowling_payout_rate || 2.8;
+    const strikeRate = config.bowling_strike_rate || 4.5;
+    const balance = await getUserBalance(userId, config, env);
+    const guideText = [
+      "🎳 <b>GAME BOWLING - NÉM BÓNG HẠ PIN 🎳</b> 🎳",
+      "",
+      "📖 <b>Cách chơi:</b>",
+      "• Hệ thống ném bóng <b>🎳</b> vào 6 chai pin trên đường băng.",
+      `• <b>HẠ 5 PIN (SPARE):</b> Người chơi <b>THẮNG x${rate}</b> tiền cược!`,
+      `• 💥 <b>HẠ TRỌN 6 PIN (STRIKE!):</b> Người chơi <b>THẮNG x${strikeRate}</b> tiền cược!`,
+      "• <b>HẠ DƯỚI 5 PIN:</b> Chưa may mắn.",
+      "",
+      `💰 Số dư khả dụng: <b>${balance.toLocaleString("vi-VN")}đ</b>`,
+      "👇 <b>Mời bạn chọn mức tiền cược để ném bóng:</b>",
+    ].join("\n");
+
+    await callTelegram(
+      "editMessageText",
+      {
+        chat_id: chatId,
+        message_id: messageId,
+        text: guideText,
+        parse_mode: "HTML",
+        reply_markup: {
+          inline_keyboard: buildDirectBetAmountKeyboard("bw_bet"),
+        },
+      },
+      botToken
+    );
+    return;
+  }
+
+  if (data.startsWith("bw_bet_")) {
+    const rawAmount = data.split("_")[2];
+    const amount = await resolveBetAmount(rawAmount, userId, chatId, config, env, botToken);
+    if (!amount) return;
+    await playBowlingRound(chatId, messageId, userId, amount, rawAmount === "ALL", config, env, botToken);
+    return;
+  }
+
+  // =========================================================================
+  // GAME 9: 777 SLOT MACHINE 🎰
+  // =========================================================================
+  if (data === "game_slot777") {
+    const pairRate = config.slot777_pair_rate || 2.0;
+    const tripleRate = config.slot777_triple_rate || 5.0;
+    const jackpotRate = config.slot777_jackpot_rate || 15.0;
+    const balance = await getUserBalance(userId, config, env);
+    const guideText = [
+      "🎰 <b>GAME 777 SLOT MACHINE - QUAY HŨ 🎰</b> 🎰",
+      "",
+      "📖 <b>Cách chơi:</b>",
+      "• Hệ thống quay máy Slot 3 cuộn ngẫu nhiên (BAR, Nho, Chanh, 777).",
+      `• <b>2 BIỂU TƯỢNG GIỐNG NHAU:</b> Thắng <b>x${pairRate}</b> tiền cược.`,
+      `• <b>3 BIỂU TƯỢNG GIỐNG NHAU:</b> Thắng <b>x${tripleRate}</b> tiền cược.`,
+      `• 💥 <b>NỔ JACKPOT 7-7-7:</b> Thắng cực lớn <b>x${jackpotRate}</b> tiền cược!`,
+      "",
+      `💰 Số dư khả dụng: <b>${balance.toLocaleString("vi-VN")}đ</b>`,
+      "👇 <b>Mời bạn chọn mức tiền cược để quay máy:</b>",
+    ].join("\n");
+
+    await callTelegram(
+      "editMessageText",
+      {
+        chat_id: chatId,
+        message_id: messageId,
+        text: guideText,
+        parse_mode: "HTML",
+        reply_markup: {
+          inline_keyboard: buildDirectBetAmountKeyboard("sl_bet"),
+        },
+      },
+      botToken
+    );
+    return;
+  }
+
+  if (data.startsWith("sl_bet_")) {
+    const rawAmount = data.split("_")[2];
+    const amount = await resolveBetAmount(rawAmount, userId, chatId, config, env, botToken);
+    if (!amount) return;
+    await playSlot777Round(chatId, messageId, userId, amount, rawAmount === "ALL", config, env, botToken);
+    return;
+  }
 }
 
 // =========================================================================
 // BÀN PHÍM CHỌN MỨC TIỀN CƯỢC: 10K, 20K, 50K, 100K, 200K, 500K + 🔥 TẤT TAY
-// (DÙNG CHUNG CHO TOÀN BỘ GAME CÓ CHỌN CỬA: TÀI XỈU, XÓC ĐĨA,...)
 // =========================================================================
 function buildBetAmountKeyboard(prefix, side, changeSideCallback) {
   return [
@@ -589,10 +927,6 @@ function buildBetAmountKeyboard(prefix, side, changeSideCallback) {
   ];
 }
 
-// =========================================================================
-// BÀN PHÍM CHỌN MỨC TIỀN CƯỢC TRỰC TIẾP: 10K, 20K, 50K, 100K, 200K, 500K + 🔥 TẤT TAY
-// (DÙNG CHUNG CHO TOÀN BỘ GAME SÚT / BẮN / NÉM: ĐÁ BÓNG, BẮN BIA, BÓNG RỔ,...)
-// =========================================================================
 function buildDirectBetAmountKeyboard(prefix) {
   return [
     [
@@ -615,7 +949,7 @@ function buildDirectBetAmountKeyboard(prefix) {
 }
 
 // =========================================================================
-// LOGIC TUNG 3 VIÊN XÚC XẮC 🎲 VÀ TÍNH KẾT QUẢ TÀI XỈU (CÓ NỔ BÃO X3)
+// 1. LOGIC TÀI XỈU 🎲
 // =========================================================================
 async function playTaiXiuRound(chatId, messageId, userId, side, amount, isAllIn, config, env, botToken) {
   const sideLabel = side === "TAI" ? "⚫ ĐẶT TÀI" : "⚪ ĐẶT XỈU";
@@ -710,7 +1044,7 @@ async function playTaiXiuRound(chatId, messageId, userId, side, amount, isAllIn,
 }
 
 // =========================================================================
-// LOGIC XÓC ĐĨA 🔴⚪️ VÀ TÍNH KẾT QUẢ CHẴN / LẺ (CÓ NỔ TỨ TỬ X3)
+// 2. LOGIC XÓC ĐĨA 🔴⚪️
 // =========================================================================
 async function playXocDiaRound(chatId, messageId, userId, side, amount, isAllIn, config, env, botToken) {
   const sideLabel = side === "CHAN" ? "🔴 ĐẶT CHẴN" : "⚪️ ĐẶT LẺ";
@@ -853,7 +1187,7 @@ async function playXocDiaRound(chatId, messageId, userId, side, amount, isAllIn,
 }
 
 // =========================================================================
-// LOGIC SÚT BÓNG ⚽️ TELEGRAM (VALUE 3, 4, 5 LÀ VÀO LƯỚI = THẮNG)
+// 3. LOGIC ĐÁ BÓNG ⚽️
 // =========================================================================
 async function playDaBongRound(chatId, messageId, userId, amount, isAllIn, config, env, botToken) {
   const betTag = isAllIn ? `🔥 TẤT TAY (${amount.toLocaleString("vi-VN")}đ)` : `${amount.toLocaleString("vi-VN")}đ`;
@@ -916,6 +1250,503 @@ async function playDaBongRound(chatId, messageId, userId, amount, isAllIn, confi
       parse_mode: "HTML",
       reply_markup: {
         inline_keyboard: buildDirectBetAmountKeyboard("db_bet"),
+      },
+    },
+    botToken
+  );
+}
+
+// =========================================================================
+// 4. LOGIC BẮN BIA 🎯 (TELEGRAM 🎯: 1=TRƯỢT, 2-4=VÒNG NGOÀI, 5=VÒNG TRONG, 6=HỒNG TÂM)
+// =========================================================================
+async function playBanBiaRound(chatId, messageId, userId, amount, isAllIn, config, env, botToken) {
+  const betTag = isAllIn ? `🔥 TẤT TAY (${amount.toLocaleString("vi-VN")}đ)` : `${amount.toLocaleString("vi-VN")}đ`;
+  const rate = config.banbia_payout_rate || 1.9;
+  const bullseyeRate = config.banbia_bullseye_rate || 3.5;
+  const currentBalance = await getUserBalance(userId, config, env);
+
+  await callTelegram(
+    "editMessageText",
+    {
+      chat_id: chatId,
+      message_id: messageId,
+      text: [
+        "🎯 <b>ĐANG PHI TIÊU...</b> 🎯",
+        "",
+        `• Tiền cược: <b>${betTag}</b>`,
+        `• Vòng trong: <b>x${rate}</b> | Hồng tâm: <b>x${bullseyeRate}</b>`,
+      ].join("\n"),
+      parse_mode: "HTML",
+    },
+    botToken
+  );
+
+  const dartRes = await callTelegram("sendDice", { chat_id: chatId, emoji: "🎯" }, botToken);
+  const dartValue = dartRes?.result?.dice?.value || 1;
+
+  await sleep(3200);
+
+  const isBullseye = dartValue === 6;
+  const isInnerRing = dartValue === 5;
+  const isWin = isBullseye || isInnerRing;
+  const winAmount = isBullseye
+    ? Math.floor(amount * bullseyeRate)
+    : isInnerRing
+    ? Math.floor(amount * rate)
+    : 0;
+
+  const netProfit = isWin ? winAmount - amount : -amount;
+  const newBalance = Math.max(0, currentBalance + netProfit);
+  await setUserBalance(userId, newBalance, env);
+
+  let dartDetail = "";
+  if (dartValue === 1) dartDetail = "❌ Phi tiêu bay trượt khỏi bia";
+  else if (dartValue <= 4) dartDetail = `⚪ Trúng vòng ngoài (Vòng ${dartValue - 1})`;
+  else if (dartValue === 5) dartDetail = "🎯 Trúng vòng sát hồng tâm!";
+  else dartDetail = "💥 CHÍNH XÁC HỒNG TÂM (BULLSEYE)!";
+
+  const summaryLines = [
+    "🎯 <b>KẾT QUẢ PHIÊN BẮN BIA</b> 🎯",
+    "━━━━━━━━━━━━━━━━━━",
+    `🏹 Diễn biến: <b>${dartDetail}</b>`,
+    `📊 Kết quả: <b>${isBullseye ? `💥 HỒNG TÂM (X${bullseyeRate})` : isInnerRing ? `🎯 TRÚNG ĐÍCH (X${rate})` : "❌ CHƯA TRÚNG TÂM"}</b>`,
+    "━━━━━━━━━━━━━━━━━━",
+    `💰 Tiền cược: <b>${betTag}</b>`,
+    isWin
+      ? `🎉 <b>CHÚC MỪNG BẠN THẮNG!</b> (+${winAmount.toLocaleString("vi-VN")}đ)`
+      : `😢 <b>CHƯA MAY MẮN RỒI!</b> (-${amount.toLocaleString("vi-VN")}đ)`,
+    `💰 Số dư mới: <b>${newBalance.toLocaleString("vi-VN")}đ</b>`,
+  ];
+
+  await callTelegram(
+    "sendMessage",
+    {
+      chat_id: chatId,
+      text: summaryLines.join("\n"),
+      parse_mode: "HTML",
+      reply_markup: {
+        inline_keyboard: buildDirectBetAmountKeyboard("bb_bet"),
+      },
+    },
+    botToken
+  );
+}
+
+// =========================================================================
+// 5. LOGIC BÓNG RỔ 🏀 (TELEGRAM 🏀: VALUE 4 & 5 LÀ VÀO RỔ = THẮNG)
+// =========================================================================
+async function playBongRoRound(chatId, messageId, userId, amount, isAllIn, config, env, botToken) {
+  const betTag = isAllIn ? `🔥 TẤT TAY (${amount.toLocaleString("vi-VN")}đ)` : `${amount.toLocaleString("vi-VN")}đ`;
+  const rate = config.bongro_payout_rate || 2.3;
+  const currentBalance = await getUserBalance(userId, config, env);
+
+  await callTelegram(
+    "editMessageText",
+    {
+      chat_id: chatId,
+      message_id: messageId,
+      text: [
+        "🏀 <b>ĐANG NÉM BÓNG RỔ...</b> 🏀",
+        "",
+        `• Tiền cược: <b>${betTag}</b>`,
+        `• Tỷ lệ thắng: <b>x${rate}</b>`,
+      ].join("\n"),
+      parse_mode: "HTML",
+    },
+    botToken
+  );
+
+  const bballRes = await callTelegram("sendDice", { chat_id: chatId, emoji: "🏀" }, botToken);
+  const bballValue = bballRes?.result?.dice?.value || 1;
+
+  await sleep(3600);
+
+  const isScore = bballValue >= 4;
+  const winAmount = isScore ? Math.floor(amount * rate) : 0;
+
+  const netProfit = isScore ? winAmount - amount : -amount;
+  const newBalance = Math.max(0, currentBalance + netProfit);
+  await setUserBalance(userId, newBalance, env);
+
+  let shotDetail = "";
+  if (bballValue === 1) shotDetail = "❌ Ném bóng trượt hoàn toàn";
+  else if (bballValue === 2) shotDetail = "🏀 Bóng bật vành rổ ra ngoài";
+  else if (bballValue === 3) shotDetail = "😬 Bóng kẹt vành rổ rồi rơi ra";
+  else if (bballValue === 4) shotDetail = "🏀 VÀO RỔ! (Bật bảng lọt lưới)";
+  else shotDetail = "🔥 VÀO RỔ! (Cú ném Swish cực ngọt)";
+
+  const summaryLines = [
+    "🏀 <b>KẾT QUẢ PHIÊN BÓNG RỔ</b> 🏀",
+    "━━━━━━━━━━━━━━━━━━",
+    `🏀 Diễn biến: <b>${shotDetail}</b>`,
+    `📊 Kết quả: <b>${isScore ? "🏀 VÀO RỔ (SCORE!)" : "❌ KHÔNG VÀO"}</b>`,
+    "━━━━━━━━━━━━━━━━━━",
+    `💰 Tiền cược: <b>${betTag}</b>`,
+    isScore
+      ? `🎉 <b>GHI ĐIỂM RỒI! CHÚC MỪNG BẠN THẮNG!</b> (+${winAmount.toLocaleString("vi-VN")}đ)`
+      : `😢 <b>CHƯA VÀO RỔ RỒI!</b> (-${amount.toLocaleString("vi-VN")}đ)`,
+    `💰 Số dư mới: <b>${newBalance.toLocaleString("vi-VN")}đ</b>`,
+  ];
+
+  await callTelegram(
+    "sendMessage",
+    {
+      chat_id: chatId,
+      text: summaryLines.join("\n"),
+      parse_mode: "HTML",
+      reply_markup: {
+        inline_keyboard: buildDirectBetAmountKeyboard("br_bet"),
+      },
+    },
+    botToken
+  );
+}
+
+// =========================================================================
+// 6. LOGIC SICBO 1 VIÊN 🎲 (ĐOÁN ĐÚNG MẶT 1-6)
+// =========================================================================
+async function playSicbo1Round(chatId, messageId, userId, chosenFace, amount, isAllIn, config, env, botToken) {
+  const betTag = isAllIn ? `🔥 TẤT TAY (${amount.toLocaleString("vi-VN")}đ)` : `${amount.toLocaleString("vi-VN")}đ`;
+  const rate = config.sicbo1_payout_rate || 5.5;
+  const currentBalance = await getUserBalance(userId, config, env);
+
+  await callTelegram(
+    "editMessageText",
+    {
+      chat_id: chatId,
+      message_id: messageId,
+      text: [
+        "🎲 <b>ĐANG TUNG XÚC XẮC SICBO 1 VIÊN...</b> 🎲",
+        "",
+        `• Mặt đặt cược: <b>Mặt ${chosenFace}</b>`,
+        `• Tiền cược: <b>${betTag}</b>`,
+      ].join("\n"),
+      parse_mode: "HTML",
+    },
+    botToken
+  );
+
+  const diceRes = await callTelegram("sendDice", { chat_id: chatId, emoji: "🎲" }, botToken);
+  const rolledFace = diceRes?.result?.dice?.value || 1;
+
+  await sleep(3200);
+
+  const isWin = rolledFace === chosenFace;
+  const winAmount = isWin ? Math.floor(amount * rate) : 0;
+
+  const netProfit = isWin ? winAmount - amount : -amount;
+  const newBalance = Math.max(0, currentBalance + netProfit);
+  await setUserBalance(userId, newBalance, env);
+
+  const summaryLines = [
+    "🎲 <b>KẾT QUẢ SICBO 1 VIÊN</b> 🎲",
+    "━━━━━━━━━━━━━━━━━━",
+    `🎲 Xúc xắc ra: <b>Mặt [ ${rolledFace} ]</b>`,
+    `🎯 Bạn chọn: <b>Mặt [ ${chosenFace} ]</b> (${betTag})`,
+    "━━━━━━━━━━━━━━━━━━",
+    isWin
+      ? `🎉 <b>ĐOÁN TRÚNG RỒI! THẮNG X${rate}!</b> (+${winAmount.toLocaleString("vi-VN")}đ)`
+      : `😢 <b>CHƯA TRÚNG MẶT RỒI!</b> (-${amount.toLocaleString("vi-VN")}đ)`,
+    `💰 Số dư mới: <b>${newBalance.toLocaleString("vi-VN")}đ</b>`,
+  ];
+
+  await callTelegram(
+    "sendMessage",
+    {
+      chat_id: chatId,
+      text: summaryLines.join("\n"),
+      parse_mode: "HTML",
+      reply_markup: {
+        inline_keyboard: [
+          [
+            { text: "1️⃣ Mặt 1", callback_data: "sb1_side_1" },
+            { text: "2️⃣ Mặt 2", callback_data: "sb1_side_2" },
+            { text: "3️⃣ Mặt 3", callback_data: "sb1_side_3" },
+          ],
+          [
+            { text: "4️⃣ Mặt 4", callback_data: "sb1_side_4" },
+            { text: "5️⃣ Mặt 5", callback_data: "sb1_side_5" },
+            { text: "6️⃣ Mặt 6", callback_data: "sb1_side_6" },
+          ],
+          [{ text: "🎮 Chọn game khác", callback_data: "back_to_games" }],
+        ],
+      },
+    },
+    botToken
+  );
+}
+
+// =========================================================================
+// 7. LOGIC LẮC TIỀN TỶ 💰 (KHUI 1 TRONG 3 HŨ VÀNG)
+// =========================================================================
+async function playLacTienTyRound(chatId, messageId, userId, chosenJar, amount, isAllIn, config, env, botToken) {
+  const betTag = isAllIn ? `🔥 TẤT TAY (${amount.toLocaleString("vi-VN")}đ)` : `${amount.toLocaleString("vi-VN")}đ`;
+  const jackpotRate = config.lactienty_jackpot_rate || 5.0;
+  const currentBalance = await getUserBalance(userId, config, env);
+
+  await callTelegram(
+    "editMessageText",
+    {
+      chat_id: chatId,
+      message_id: messageId,
+      text: [
+        "💰 <b>ĐANG LẮC HŨ TIỀN TỶ...</b> 💰",
+        "",
+        `• Hũ bạn chọn: <b>🏺 Hũ Số ${chosenJar}</b>`,
+        `• Tiền cược: <b>${betTag}</b>`,
+      ].join("\n"),
+      parse_mode: "HTML",
+    },
+    botToken
+  );
+
+  const animMsg = await callTelegram(
+    "sendMessage",
+    {
+      chat_id: chatId,
+      text: "🏺 <b>[ 🏺1 ]   [ 🏺2 ]   [ 🏺3 ]</b> — <i>Đang lắc hũ...</i>",
+      parse_mode: "HTML",
+    },
+    botToken
+  );
+  const animMsgId = animMsg?.result?.message_id;
+
+  await sleep(1000);
+  if (animMsgId) {
+    await callTelegram(
+      "editMessageText",
+      {
+        chat_id: chatId,
+        message_id: animMsgId,
+        text: "✨ <b>[ 🏺3 ]   [ 🏺1 ]   [ 🏺2 ]</b> — <i>Chuẩn bị đập hũ...</i>",
+        parse_mode: "HTML",
+      },
+      botToken
+    );
+  }
+  await sleep(1000);
+
+  // Xáo trộn 3 phần thưởng vào 3 hũ: [0 (Bom), 1.2 (Lộc Nhỏ), jackpotRate (Hũ Tiền Tỷ)]
+  const prizes = [
+    { mult: 0, icon: "💣", label: "Bom Xịt (x0)" },
+    { mult: 1.2, icon: "💵", label: "Lộc Nhỏ (x1.2)" },
+    { mult: jackpotRate, icon: "👑", label: `HŨ TIỀN TỶ (x${jackpotRate})` },
+  ];
+  for (let i = prizes.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [prizes[i], prizes[j]] = [prizes[j], prizes[i]];
+  }
+
+  const picked = prizes[chosenJar - 1];
+  const isWin = picked.mult > 0;
+  const winAmount = isWin ? Math.floor(amount * picked.mult) : 0;
+
+  const netProfit = isWin ? winAmount - amount : -amount;
+  const newBalance = Math.max(0, currentBalance + netProfit);
+  await setUserBalance(userId, newBalance, env);
+
+  if (animMsgId) {
+    await callTelegram(
+      "editMessageText",
+      {
+        chat_id: chatId,
+        message_id: animMsgId,
+        text: `💥 <b>MỞ HŨ: [1: ${prizes[0].icon}]  [2: ${prizes[1].icon}]  [3: ${prizes[2].icon}]</b>`,
+        parse_mode: "HTML",
+      },
+      botToken
+    );
+  }
+
+  const summaryLines = [
+    "💰 <b>KẾT QUẢ LẮC TIỀN TỶ</b> 💰",
+    "━━━━━━━━━━━━━━━━━━",
+    `🏺 Hũ bạn mở: <b>Hũ Số ${chosenJar} ➔ ${picked.icon} ${picked.label}</b>`,
+    "━━━━━━━━━━━━━━━━━━",
+    `💰 Tiền cược: <b>${betTag}</b>`,
+    picked.mult === jackpotRate
+      ? `👑 <b>NỔ HŨ TIỀN TỶ X${jackpotRate}! CHÚC MỪNG BẠN!</b> (+${winAmount.toLocaleString("vi-VN")}đ)`
+      : isWin
+      ? `🎉 <b>NHẬN LỘC NHỎ X1.2!</b> (+${winAmount.toLocaleString("vi-VN")}đ)`
+      : `💣 <b>TRÚNG BOM XỊT RỒI!</b> (-${amount.toLocaleString("vi-VN")}đ)`,
+    `💰 Số dư mới: <b>${newBalance.toLocaleString("vi-VN")}đ</b>`,
+  ];
+
+  await callTelegram(
+    "sendMessage",
+    {
+      chat_id: chatId,
+      text: summaryLines.join("\n"),
+      parse_mode: "HTML",
+      reply_markup: {
+        inline_keyboard: [
+          [
+            { text: "🏺 Hũ Số 1", callback_data: "ltt_side_1" },
+            { text: "🏺 Hũ Số 2", callback_data: "ltt_side_2" },
+            { text: "🏺 Hũ Số 3", callback_data: "ltt_side_3" },
+          ],
+          [{ text: "🎮 Chọn game khác", callback_data: "back_to_games" }],
+        ],
+      },
+    },
+    botToken
+  );
+}
+
+// =========================================================================
+// 8. LOGIC BOWLING 🎳 (TELEGRAM 🎳: VALUE 5=SPARE, VALUE 6=STRIKE)
+// =========================================================================
+async function playBowlingRound(chatId, messageId, userId, amount, isAllIn, config, env, botToken) {
+  const betTag = isAllIn ? `🔥 TẤT TAY (${amount.toLocaleString("vi-VN")}đ)` : `${amount.toLocaleString("vi-VN")}đ`;
+  const rate = config.bowling_payout_rate || 2.8;
+  const strikeRate = config.bowling_strike_rate || 4.5;
+  const currentBalance = await getUserBalance(userId, config, env);
+
+  await callTelegram(
+    "editMessageText",
+    {
+      chat_id: chatId,
+      message_id: messageId,
+      text: [
+        "🎳 <b>ĐANG NÉM BÓNG BOWLING...</b> 🎳",
+        "",
+        `• Tiền cược: <b>${betTag}</b>`,
+        `• Hạ 5 pin: <b>x${rate}</b> | Strike 6 pin: <b>x${strikeRate}</b>`,
+      ].join("\n"),
+      parse_mode: "HTML",
+    },
+    botToken
+  );
+
+  const bowlRes = await callTelegram("sendDice", { chat_id: chatId, emoji: "🎳" }, botToken);
+  const bowlValue = bowlRes?.result?.dice?.value || 1;
+
+  await sleep(3400);
+
+  // Telegram 🎳 values: 1=0 pin, 2=1 pin, 3=3 pin, 4=4 pin, 5=5 pin, 6=6 pin (Strike)
+  const pinMap = { 1: 0, 2: 1, 3: 3, 4: 4, 5: 5, 6: 6 };
+  const knockedPins = pinMap[bowlValue] ?? 0;
+
+  const isStrike = bowlValue === 6;
+  const isSpare = bowlValue === 5;
+  const isWin = isStrike || isSpare;
+  const winAmount = isStrike
+    ? Math.floor(amount * strikeRate)
+    : isSpare
+    ? Math.floor(amount * rate)
+    : 0;
+
+  const netProfit = isWin ? winAmount - amount : -amount;
+  const newBalance = Math.max(0, currentBalance + netProfit);
+  await setUserBalance(userId, newBalance, env);
+
+  const summaryLines = [
+    "🎳 <b>KẾT QUẢ PHIÊN BOWLING</b> 🎳",
+    "━━━━━━━━━━━━━━━━━━",
+    `🎳 Số pin hạ gục: <b>${knockedPins} / 6 pin</b>`,
+    `📊 Kết quả: <b>${isStrike ? `💥 STRIKE! HẠ TRỌN 6 PIN (X${strikeRate})` : isSpare ? `🎳 SPARE! HẠ 5 PIN (X${rate})` : "❌ CHƯA ĐỦ PIN THẮNG"}</b>`,
+    "━━━━━━━━━━━━━━━━━━",
+    `💰 Tiền cược: <b>${betTag}</b>`,
+    isWin
+      ? `🎉 <b>CHÚC MỪNG BẠN THẮNG!</b> (+${winAmount.toLocaleString("vi-VN")}đ)`
+      : `😢 <b>CHƯA MAY MẮN RỒI!</b> (-${amount.toLocaleString("vi-VN")}đ)`,
+    `💰 Số dư mới: <b>${newBalance.toLocaleString("vi-VN")}đ</b>`,
+  ];
+
+  await callTelegram(
+    "sendMessage",
+    {
+      chat_id: chatId,
+      text: summaryLines.join("\n"),
+      parse_mode: "HTML",
+      reply_markup: {
+        inline_keyboard: buildDirectBetAmountKeyboard("bw_bet"),
+      },
+    },
+    botToken
+  );
+}
+
+// =========================================================================
+// 9. LOGIC 777 SLOT MACHINE 🎰 (GIẢI MÃ 3 CUỘN TỪ TELEGRAM VALUE 1..64)
+// =========================================================================
+async function playSlot777Round(chatId, messageId, userId, amount, isAllIn, config, env, botToken) {
+  const betTag = isAllIn ? `🔥 TẤT TAY (${amount.toLocaleString("vi-VN")}đ)` : `${amount.toLocaleString("vi-VN")}đ`;
+  const pairRate = config.slot777_pair_rate || 2.0;
+  const tripleRate = config.slot777_triple_rate || 5.0;
+  const jackpotRate = config.slot777_jackpot_rate || 15.0;
+  const currentBalance = await getUserBalance(userId, config, env);
+
+  await callTelegram(
+    "editMessageText",
+    {
+      chat_id: chatId,
+      message_id: messageId,
+      text: [
+        "🎰 <b>ĐANG QUAY 777 SLOT MACHINE...</b> 🎰",
+        "",
+        `• Tiền cược: <b>${betTag}</b>`,
+        `• 2 giống: <b>x${pairRate}</b> | 3 giống: <b>x${tripleRate}</b> | 777: <b>x${jackpotRate}</b>`,
+      ].join("\n"),
+      parse_mode: "HTML",
+    },
+    botToken
+  );
+
+  const slotRes = await callTelegram("sendDice", { chat_id: chatId, emoji: "🎰" }, botToken);
+  const val = slotRes?.result?.dice?.value || 1;
+
+  await sleep(3200);
+
+  // Giải mã giá trị 1..64 của Telegram 🎰 thành 3 cuộn (0: BAR, 1: Nho 🍇, 2: Chanh 🍋, 3: Số 7️⃣)
+  const symbols = ["BAR", "🍇", "🍋", "7️⃣"];
+  const r1 = (val - 1) & 3;
+  const r2 = ((val - 1) >> 2) & 3;
+  const r3 = ((val - 1) >> 4) & 3;
+  const reelText = `[ ${symbols[r1]} ] - [ ${symbols[r2]} ] - [ ${symbols[r3]} ]`;
+
+  let mult = 0;
+  let resultLabel = "❌ Không trùng biểu tượng";
+
+  if (r1 === 3 && r2 === 3 && r3 === 3) {
+    mult = jackpotRate;
+    resultLabel = `👑 NỔ JACKPOT 7-7-7 (X${jackpotRate})!`;
+  } else if (r1 === r2 && r2 === r3) {
+    mult = tripleRate;
+    resultLabel = `💥 TRÙNG 3 BIỂU TƯỢNG ${symbols[r1]} (X${tripleRate})!`;
+  } else if (r1 === r2 || r2 === r3 || r1 === r3) {
+    mult = pairRate;
+    resultLabel = `✨ TRÙNG 2 BIỂU TƯỢNG (X${pairRate})!`;
+  }
+
+  const isWin = mult > 0;
+  const winAmount = isWin ? Math.floor(amount * mult) : 0;
+
+  const netProfit = isWin ? winAmount - amount : -amount;
+  const newBalance = Math.max(0, currentBalance + netProfit);
+  await setUserBalance(userId, newBalance, env);
+
+  const summaryLines = [
+    "🎰 <b>KẾT QUẢ 777 SLOT MACHINE</b> 🎰",
+    "━━━━━━━━━━━━━━━━━━",
+    `🎰 Kết quả quay: <b>${reelText}</b>`,
+    `📊 Chi tiết: <b>${resultLabel}</b>`,
+    "━━━━━━━━━━━━━━━━━━",
+    `💰 Tiền cược: <b>${betTag}</b>`,
+    isWin
+      ? `🎉 <b>CHÚC MỪNG BẠN THẮNG!</b> (+${winAmount.toLocaleString("vi-VN")}đ)`
+      : `😢 <b>CHƯA MAY MẮN RỒI!</b> (-${amount.toLocaleString("vi-VN")}đ)`,
+    `💰 Số dư mới: <b>${newBalance.toLocaleString("vi-VN")}đ</b>`,
+  ];
+
+  await callTelegram(
+    "sendMessage",
+    {
+      chat_id: chatId,
+      text: summaryLines.join("\n"),
+      parse_mode: "HTML",
+      reply_markup: {
+        inline_keyboard: buildDirectBetAmountKeyboard("sl_bet"),
       },
     },
     botToken
