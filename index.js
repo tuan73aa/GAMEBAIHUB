@@ -159,11 +159,11 @@ async function handleAdminApi(request, env) {
 }
 
 // =========================================================================
-// GIAO DIỆN KHI NGƯỜI CHƠI NHẤN /START (Bỏ câu chào đầu, hiện thẳng banner + menu)
+// GIAO DIỆN KHI NGƯỜI CHƠI NHẤN /START
 // =========================================================================
 async function handleStartCommand(chatId, config, botToken) {
-  // Bước 1: Gửi ảnh banner kèm caption chào mừng
-  await callTelegram(
+  // Bước 1: Gửi ảnh banner kèm caption chào mừng (có dự phòng nếu link ảnh lỗi)
+  const photoRes = await callTelegram(
     "sendPhoto",
     {
       chat_id: chatId,
@@ -173,6 +173,19 @@ async function handleStartCommand(chatId, config, botToken) {
     },
     botToken
   );
+
+  // Nếu link ảnh lỗi hoặc chưa thay link thật, tự động gửi text chào mừng để không bị mất nội dung
+  if (!photoRes || !photoRes.ok) {
+    await callTelegram(
+      "sendMessage",
+      {
+        chat_id: chatId,
+        text: config.welcome_caption,
+        parse_mode: "HTML",
+      },
+      botToken
+    );
+  }
 
   // Bước 2: Gửi dòng nhắc và mở bàn phím nút bấm (Reply Keyboard)
   await callTelegram(
@@ -197,7 +210,6 @@ async function handleMenuSelection(chatId, userId, text, config, botToken) {
   const validButtons = config.keyboard.flat().map((btn) => btn.text);
 
   if (validButtons.includes(text)) {
-    // TODO: Sau này tách riêng từng module game (Tài Xỉu, Xóc Đĩa, Tài Khoản...) tại đây
     await callTelegram(
       "sendMessage",
       {
