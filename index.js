@@ -3,7 +3,6 @@
 // =========================================================================
 const DEFAULT_CONFIG = {
   banner_url: "https://example.com/banner-game-bai-hub.jpg", // Dán link ảnh trực tiếp (.jpg/.png) vào đây
-  intro_text: "Bạn đã sẵn sàng bùng nổ chưa? 💣💣💣",
   welcome_caption: [
     "♠️ <b>CHÀO MỪNG BẠN ĐẾN VỚI GAME BÀI HUB!</b> ♠️",
     "",
@@ -37,8 +36,6 @@ export default {
 
     // =========================================================================
     // [VÙNG MỞ RỘNG CHO BOT ADMIN] - API NỘI BỘ ĐỂ BOT ADMIN CẬP NHẬT CẤU HÌNH
-    // Sau này Bot Admin chỉ cần gọi POST tới /admin/api với header X-Admin-Secret
-    // để đổi ảnh banner, sửa text, sửa nút bấm hoặc bật/tắt bảo trì mà không cần sửa code!
     // =========================================================================
     if (url.pathname === "/admin/api" && request.method === "POST") {
       return handleAdminApi(request, env);
@@ -110,7 +107,7 @@ async function loadBotConfig(env) {
   return DEFAULT_CONFIG;
 }
 
-// Kiểm tra quyền Admin qua biến môi trường ADMIN_IDS (ví dụ: "123456789,987654321")
+// Kiểm tra quyền Admin qua biến môi trường ADMIN_IDS
 function isAdmin(userId, env) {
   if (!env.ADMIN_IDS) return false;
   const adminList = env.ADMIN_IDS.split(",").map((id) => id.trim());
@@ -139,7 +136,6 @@ async function handleAdminApi(request, env) {
   const body = await request.json();
   const currentConfig = await loadBotConfig(env);
 
-  // Action: Cập nhật cấu hình (banner_url, welcome_caption, keyboard, maintenance_mode...)
   if (body.action === "update_config" && body.data) {
     const updatedConfig = { ...currentConfig, ...body.data };
     await env.BOT_KV.put("BOT_CONFIG", JSON.stringify(updatedConfig));
@@ -149,7 +145,6 @@ async function handleAdminApi(request, env) {
     });
   }
 
-  // Action: Lấy cấu hình hiện tại để Bot Admin hiển thị
   if (body.action === "get_config") {
     return new Response(JSON.stringify({ ok: true, config: currentConfig }), {
       status: 200,
@@ -164,20 +159,10 @@ async function handleAdminApi(request, env) {
 }
 
 // =========================================================================
-// GIAO DIỆN KHI NGƯỜI CHƠI NHẤN /START
+// GIAO DIỆN KHI NGƯỜI CHƠI NHẤN /START (Bỏ câu chào đầu, hiện thẳng banner + menu)
 // =========================================================================
 async function handleStartCommand(chatId, config, botToken) {
-  // Bước 1: Gửi tin nhắn mở đầu
-  await callTelegram(
-    "sendMessage",
-    {
-      chat_id: chatId,
-      text: config.intro_text,
-    },
-    botToken
-  );
-
-  // Bước 2: Gửi ảnh banner kèm caption chào mừng
+  // Bước 1: Gửi ảnh banner kèm caption chào mừng
   await callTelegram(
     "sendPhoto",
     {
@@ -189,7 +174,7 @@ async function handleStartCommand(chatId, config, botToken) {
     botToken
   );
 
-  // Bước 3: Gửi dòng nhắc và mở bàn phím nút bấm (Reply Keyboard)
+  // Bước 2: Gửi dòng nhắc và mở bàn phím nút bấm (Reply Keyboard)
   await callTelegram(
     "sendMessage",
     {
@@ -209,7 +194,6 @@ async function handleStartCommand(chatId, config, botToken) {
 // XỬ LÝ KHI NGƯỜI CHƠI BẤM NÚT TRÊN MENU
 // =========================================================================
 async function handleMenuSelection(chatId, userId, text, config, botToken) {
-  // Lấy danh sách tên tất cả các nút hợp lệ từ cấu hình hiện tại
   const validButtons = config.keyboard.flat().map((btn) => btn.text);
 
   if (validButtons.includes(text)) {
