@@ -12,15 +12,24 @@ const DEFAULT_CONFIG = {
     "⚡ Không cần tải app – Nhanh, tiện, cực dễ chơi!",
   ].join("\n"),
   menu_prompt: "⚡ Chọn trò chơi hoặc chức năng bên dưới:",
-  // Cấu trúc bàn phím nút bấm (Reply Keyboard)
-  keyboard: [
-    [{ text: "🎲 Tài Xỉu" }, { text: "⚪ Xóc Đĩa" }],
-    [{ text: "⚽ Đá Bóng" }, { text: "🎯 Bắn Bia" }],
-    [{ text: "🏀 Bóng Rổ" }, { text: "🎲 Sicbo 1 viên" }],
-    [{ text: "💰 Lắc Tiền Tỷ" }],
-    [{ text: "🎳 Bowling" }],
-    [{ text: "🎰 777 Slot Machine" }],
-    [{ text: "👤 Tài Khoản" }],
+  // Cấu trúc nút bấm gắn liền ngay dưới tin nhắn (Inline Keyboard)
+  inline_keyboard: [
+    [
+      { text: "🎲 Tài Xỉu", callback_data: "game_taixiu" },
+      { text: "⚪ Xóc Đĩa", callback_data: "game_xocdia" },
+    ],
+    [
+      { text: "⚽ Đá Bóng", callback_data: "game_dabong" },
+      { text: "🎯 Bắn Bia", callback_data: "game_banbia" },
+    ],
+    [
+      { text: "🏀 Bóng Rổ", callback_data: "game_bongro" },
+      { text: "🎲 Sicbo 1 viên", callback_data: "game_sicbo1" },
+    ],
+    [{ text: "💰 Lắc Tiền Tỷ", callback_data: "game_lactienty" }],
+    [{ text: "🎳 Bowling", callback_data: "game_bowling" }],
+    [{ text: "🎰 777 Slot Machine", callback_data: "game_slot777" }],
+    [{ text: "👤 Tài Khoản", callback_data: "menu_taikhoan" }],
   ],
   maintenance_mode: false,
   maintenance_msg: "🛠️ Hệ thống đang bảo trì nâng cấp. Vui lòng quay lại sau!",
@@ -52,7 +61,7 @@ export default {
       // Nạp cấu hình động từ Cloudflare KV (nếu có), nếu chưa gắn KV thì dùng DEFAULT_CONFIG
       const config = await loadBotConfig(env);
 
-      // Xử lý tin nhắn văn bản từ người chơi
+      // 1. Xử lý tin nhắn văn bản từ người chơi
       if (update.message && update.message.text) {
         const chatId = update.message.chat.id;
         const userId = update.message.from.id;
@@ -71,15 +80,12 @@ export default {
         // Lệnh /start
         if (text === "/start") {
           await handleStartCommand(chatId, config, botToken);
-        } else {
-          // Xử lý khi người chơi bấm các nút trò chơi / chức năng
-          await handleMenuSelection(chatId, userId, text, config, botToken);
         }
       }
 
-      // [VÙNG MỞ RỘNG] Xử lý Callback Query (nếu sau này thêm Inline Keyboard trong game)
+      // 2. Xử lý khi người chơi bấm vào các nút Inline dưới tin nhắn
       if (update.callback_query) {
-        // TODO: Xử lý nút bấm inline tại đây
+        await handleCallbackQuery(update.callback_query, config, env, botToken);
       }
 
       return new Response("OK", { status: 200 });
@@ -162,7 +168,7 @@ async function handleAdminApi(request, env) {
 // GIAO DIỆN KHI NGƯỜI CHƠI NHẤN /START
 // =========================================================================
 async function handleStartCommand(chatId, config, botToken) {
-  // Bước 1: Gửi ảnh banner kèm caption chào mừng (có dự phòng nếu link ảnh lỗi)
+  // Bước 1: Gửi ảnh banner kèm caption chào mừng (đồng thời gỡ bàn phím nút dưới nếu còn sót)
   const photoRes = await callTelegram(
     "sendPhoto",
     {
@@ -170,6 +176,9 @@ async function handleStartCommand(chatId, config, botToken) {
       photo: config.banner_url,
       caption: config.welcome_caption,
       parse_mode: "HTML",
+      reply_markup: {
+        remove_keyboard: true,
+      },
     },
     botToken
   );
@@ -182,21 +191,22 @@ async function handleStartCommand(chatId, config, botToken) {
         chat_id: chatId,
         text: config.welcome_caption,
         parse_mode: "HTML",
+        reply_markup: {
+          remove_keyboard: true,
+        },
       },
       botToken
     );
   }
 
-  // Bước 2: Gửi dòng nhắc và mở bàn phím nút bấm (Reply Keyboard)
+  // Bước 2: Gửi dòng nhắc và gắn trực tiếp các nút trò chơi ngay bên dưới tin nhắn (Inline Keyboard)
   await callTelegram(
     "sendMessage",
     {
       chat_id: chatId,
       text: config.menu_prompt,
       reply_markup: {
-        keyboard: config.keyboard,
-        resize_keyboard: true,
-        is_persistent: true,
+        inline_keyboard: config.inline_keyboard,
       },
     },
     botToken
@@ -204,22 +214,46 @@ async function handleStartCommand(chatId, config, botToken) {
 }
 
 // =========================================================================
-// XỬ LÝ KHI NGƯỜI CHƠI BẤM NÚT TRÊN MENU
+// XỬ LÝ KHI NGƯỜI CHƠI BẤM CÁC NÚT INLINE DƯỚI TIN NHẮN
 // =========================================================================
-async function handleMenuSelection(chatId, userId, text, config, botToken) {
-  const validButtons = config.keyboard.flat().map((btn) => btn.text);
+async function handleCallbackQuery(callbackQuery, config, env, botToken) {
+  const callbackId = callbackQuery.id;
+  const chatId = callbackQuery.message.chat.id;
+  const userId = callbackQuery.from.id;
+  const data = callbackQuery.data;
 
-  if (validButtons.includes(text)) {
+  // Tắt hiệu ứng xoay loading trên nút bấm ngay lập tức
+  await callTelegram(
+    "answerCallbackQuery",
+    { callback_query_id: callbackId },
+    botToken
+  );
+
+  // Kiểm tra bảo trì
+  if (config.maintenance_mode && !isAdmin(userId, env)) {
     await callTelegram(
       "sendMessage",
-      {
-        chat_id: chatId,
-        text: `Bạn đã chọn mục: <b>${text}</b>\n(Tính năng đang được cập nhật...)`,
-        parse_mode: "HTML",
-      },
+      { chat_id: chatId, text: config.maintenance_msg },
       botToken
     );
+    return;
   }
+
+  // Tìm tên nút tương ứng với callback_data
+  const allButtons = config.inline_keyboard.flat();
+  const clickedBtn = allButtons.find((btn) => btn.callback_data === data);
+  const label = clickedBtn ? clickedBtn.text : data;
+
+  // TODO: Sau này tách riêng từng module game (game_taixiu, game_xocdia, menu_taikhoan...) tại đây
+  await callTelegram(
+    "sendMessage",
+    {
+      chat_id: chatId,
+      text: `Bạn đã chọn mục: <b>${label}</b>\n(Tính năng đang được cập nhật...)`,
+      parse_mode: "HTML",
+    },
+    botToken
+  );
 }
 
 // =========================================================================
