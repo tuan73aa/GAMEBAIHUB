@@ -30,18 +30,33 @@ const DEFAULT_CONFIG = {
     [{ text: "🎳 Bowling", callback_data: "game_bowling" }],
     [{ text: "🎰 777 Slot Machine", callback_data: "game_slot777" }],
   ],
-  // 2. Bàn phím chức năng dưới khung nhập chat (Reply Keyboard - mở qua biểu tượng lưới 4 ô vuông)
+  // 2. Bàn phím chức năng dưới khung nhập chat (Reply Keyboard - 6 nút)
   reply_keyboard: [
     [{ text: "💳 Nạp Tiền" }, { text: "💸 Rút Tiền" }],
     [{ text: "👤 Tài Khoản" }, { text: "🏦 Ngân Hàng" }],
     [{ text: "📜 Lịch Sử" }, { text: "🎧 Hỗ Trợ" }],
   ],
+  // Cấu hình tỷ lệ trả thưởng Tài Xỉu (sau này Bot Admin có thể chỉnh được)
+  taixiu_payout_rate: 1.95,
   maintenance_mode: false,
   maintenance_msg: "🛠️ Hệ thống đang bảo trì nâng cấp. Vui lòng quay lại sau!",
 };
 
 // Token dự phòng nếu chưa cấu hình biến môi trường BOT_TOKEN trên Cloudflare Dashboard
 const FALLBACK_BOT_TOKEN = "8312820146:AAGDV1JYVu9lqPJ8JqE_OCIk0QHUCgKcKA8";
+
+// Danh sách mức tiền đặt cược
+const BET_AMOUNTS = [
+  { label: "10K", value: 10000 },
+  { label: "20K", value: 20000 },
+  { label: "30K", value: 30000 },
+  { label: "50K", value: 50000 },
+  { label: "100K", value: 100000 },
+  { label: "200K", value: 200000 },
+  { label: "300K", value: 300000 },
+  { label: "500K", value: 500000 },
+  { label: "999K", value: 999000 },
+];
 
 export default {
   async fetch(request, env) {
@@ -62,8 +77,6 @@ export default {
 
     try {
       const update = await request.json();
-
-      // Nạp cấu hình động từ Cloudflare KV (nếu có), nếu chưa gắn KV thì dùng DEFAULT_CONFIG
       const config = await loadBotConfig(env);
 
       // 1. Xử lý tin nhắn văn bản hoặc bấm nút chức năng dưới bàn phím (Reply Keyboard)
@@ -72,7 +85,6 @@ export default {
         const userId = update.message.from.id;
         const text = update.message.text.trim();
 
-        // Kiểm tra chế độ bảo trì (trừ Admin nếu đã cấu hình ADMIN_IDS)
         if (config.maintenance_mode && !isAdmin(userId, env)) {
           await callTelegram(
             "sendMessage",
@@ -82,16 +94,14 @@ export default {
           return new Response("OK", { status: 200 });
         }
 
-        // Lệnh /start
         if (text === "/start") {
           await handleStartCommand(chatId, config, botToken);
         } else {
-          // Xử lý các nút chức năng: Nạp Tiền, Rút Tiền, Tài Khoản, Ngân Hàng, Lịch Sử, Hỗ Trợ
           await handleReplyKeyboardSelection(chatId, userId, text, config, botToken);
         }
       }
 
-      // 2. Xử lý khi người chơi bấm vào các nút Game Inline dưới tin nhắn
+      // 2. Xử lý khi người chơi bấm các nút Inline dưới tin nhắn
       if (update.callback_query) {
         await handleCallbackQuery(update.callback_query, config, env, botToken);
       }
@@ -115,13 +125,10 @@ async function loadBotConfig(env) {
     if (savedConfig) {
       return { ...DEFAULT_CONFIG, ...savedConfig };
     }
-  } catch (e) {
-    // Fallback về mặc định nếu đọc KV lỗi
-  }
+  } catch (e) {}
   return DEFAULT_CONFIG;
 }
 
-// Kiểm tra quyền Admin qua biến môi trường ADMIN_IDS
 function isAdmin(userId, env) {
   if (!env.ADMIN_IDS) return false;
   const adminList = env.ADMIN_IDS.split(",").map((id) => id.trim());
@@ -176,7 +183,6 @@ async function handleAdminApi(request, env) {
 // GIAO DIỆN KHI NGƯỜI CHƠI NHẤN /START
 // =========================================================================
 async function handleStartCommand(chatId, config, botToken) {
-  // Bước 1: Gửi ảnh banner kèm caption chào mừng và gắn bàn phím chức năng (6 nút)
   const photoRes = await callTelegram(
     "sendPhoto",
     {
@@ -193,7 +199,6 @@ async function handleStartCommand(chatId, config, botToken) {
     botToken
   );
 
-  // Dự phòng nếu link ảnh lỗi
   if (!photoRes || !photoRes.ok) {
     await callTelegram(
       "sendMessage",
@@ -211,7 +216,6 @@ async function handleStartCommand(chatId, config, botToken) {
     );
   }
 
-  // Bước 2: Gửi dòng nhắc và gắn danh sách các trò chơi ngay dưới tin nhắn (Inline Keyboard)
   await callTelegram(
     "sendMessage",
     {
@@ -232,7 +236,6 @@ async function handleReplyKeyboardSelection(chatId, userId, text, config, botTok
   const validButtons = config.reply_keyboard.flat().map((btn) => btn.text);
 
   if (validButtons.includes(text)) {
-    // TODO: Sau này nối logic Nạp Tiền, Rút Tiền, Tài Khoản, Ngân Hàng, Lịch Sử, Hỗ Trợ tại đây
     await callTelegram(
       "sendMessage",
       {
@@ -246,22 +249,21 @@ async function handleReplyKeyboardSelection(chatId, userId, text, config, botTok
 }
 
 // =========================================================================
-// XỬ LÝ KHI NGƯỜI CHƠI BẤM CÁC NÚT TRÒ CHƠI INLINE DƯỚI TIN NHẮN
+// XỬ LÝ TOÀN BỘ NÚT BẤM INLINE (CHỌN GAME, TÀI XỈU, CHỌN MỨC TIỀN)
 // =========================================================================
 async function handleCallbackQuery(callbackQuery, config, env, botToken) {
   const callbackId = callbackQuery.id;
   const chatId = callbackQuery.message.chat.id;
+  const messageId = callbackQuery.message.message_id;
   const userId = callbackQuery.from.id;
   const data = callbackQuery.data;
 
-  // Tắt hiệu ứng xoay loading trên nút bấm ngay lập tức
   await callTelegram(
     "answerCallbackQuery",
     { callback_query_id: callbackId },
     botToken
   );
 
-  // Kiểm tra bảo trì
   if (config.maintenance_mode && !isAdmin(userId, env)) {
     await callTelegram(
       "sendMessage",
@@ -271,12 +273,126 @@ async function handleCallbackQuery(callbackQuery, config, env, botToken) {
     return;
   }
 
-  // Tìm tên game tương ứng với callback_data
+  // --- 1. QUAY LẠI MENU CHỌN GAME KHÁC ---
+  if (data === "back_to_games") {
+    await callTelegram(
+      "editMessageText",
+      {
+        chat_id: chatId,
+        message_id: messageId,
+        text: config.menu_prompt,
+        reply_markup: {
+          inline_keyboard: config.inline_keyboard,
+        },
+      },
+      botToken
+    );
+    return;
+  }
+
+  // --- 2. MỞ GAME TÀI XỈU: HIỆN LUẬT CHƠI + NÚT TÀI / XỈU / CHỌN GAME KHÁC ---
+  if (data === "game_taixiu") {
+    const rate = config.taixiu_payout_rate || 1.95;
+    const guideText = [
+      "🎲 <b>GAME TÀI XỈU - LẮC XÚC XẮC</b> 🎲",
+      "",
+      "📖 <b>Cách chơi:</b>",
+      "• Hệ thống tung ngẫu nhiên <b>3 viên xúc xắc</b> (🎲🎲🎲).",
+      "• Tổng điểm từ <b>4 đến 10</b>: Kết quả là <b>XỈU</b>.",
+      "• Tổng điểm từ <b>11 đến 17</b>: Kết quả là <b>TÀI</b>.",
+      "• <i>Lưu ý:</i> Bộ ba đồng nhất (Bão: 1-1-1 hoặc 6-6-6) tính nhà cái thắng.",
+      `• Tỷ lệ trả thưởng: <b>x${rate}</b> tiền cược.`,
+      "",
+      "👇 <b>Mời bạn chọn cửa đặt cược bên dưới:</b>",
+    ].join("\n");
+
+    await callTelegram(
+      "editMessageText",
+      {
+        chat_id: chatId,
+        message_id: messageId,
+        text: guideText,
+        parse_mode: "HTML",
+        reply_markup: {
+          inline_keyboard: [
+            [
+              { text: "⚫ ĐẶT TÀI (11-17)", callback_data: "tx_side_TAI" },
+              { text: "⚪ ĐẶT XỈU (4-10)", callback_data: "tx_side_XIU" },
+            ],
+            [{ text: "🔙 Chọn game khác", callback_data: "back_to_games" }],
+          ],
+        },
+      },
+      botToken
+    );
+    return;
+  }
+
+  // --- 3. NGƯỜI CHƠI ĐÃ CHỌN TÀI HOẶC XỈU -> HIỆN CÁC MỨC TIỀN CƯỢC ---
+  if (data === "tx_side_TAI" || data === "tx_side_XIU") {
+    const side = data === "tx_side_TAI" ? "TAI" : "XIU";
+    const sideLabel = side === "TAI" ? "⚫ TÀI (11 - 17)" : "⚪ XỈU (4 - 10)";
+
+    const betText = [
+      "🎲 <b>TÀI XỈU - CHỌN MỨC CƯỢC</b> 🎲",
+      "",
+      `🎯 Cửa bạn đã chọn: <b>${sideLabel}</b>`,
+      "💰 Chọn số tiền muốn đặt cược bên dưới để hệ thống lắc xúc xắc:",
+    ].join("\n");
+
+    // Chia 9 mức tiền thành 3 hàng x 3 nút gọn đẹp
+    const amountRows = [
+      [
+        { text: "10K", callback_data: `tx_bet_${side}_10000` },
+        { text: "20K", callback_data: `tx_bet_${side}_20000` },
+        { text: "30K", callback_data: `tx_bet_${side}_30000` },
+      ],
+      [
+        { text: "50K", callback_data: `tx_bet_${side}_50000` },
+        { text: "100K", callback_data: `tx_bet_${side}_100000` },
+        { text: "200K", callback_data: `tx_bet_${side}_200000` },
+      ],
+      [
+        { text: "300K", callback_data: `tx_bet_${side}_300000` },
+        { text: "500K", callback_data: `tx_bet_${side}_500000` },
+        { text: "999K", callback_data: `tx_bet_${side}_999000` },
+      ],
+      [
+        { text: "🔄 Đổi cửa Tài/Xỉu", callback_data: "game_taixiu" },
+        { text: "🔙 Chọn game khác", callback_data: "back_to_games" },
+      ],
+    ];
+
+    await callTelegram(
+      "editMessageText",
+      {
+        chat_id: chatId,
+        message_id: messageId,
+        text: betText,
+        parse_mode: "HTML",
+        reply_markup: {
+          inline_keyboard: amountRows,
+        },
+      },
+      botToken
+    );
+    return;
+  }
+
+  // --- 4. NGƯỜI CHƠI CHỌN MỨC TIỀN -> TUNG 3 VIÊN XÚC XẮC 🎲 TRÊN TELEGRAM ---
+  if (data.startsWith("tx_bet_")) {
+    const parts = data.split("_"); // ["tx", "bet", "TAI"|"XIU", "10000"]
+    const side = parts[2];
+    const amount = parseInt(parts[3], 10);
+    await playTaiXiuRound(chatId, messageId, side, amount, config, botToken);
+    return;
+  }
+
+  // --- 5. CÁC GAME KHÁC ĐANG PHÁT TRIỂN ---
   const allButtons = config.inline_keyboard.flat();
   const clickedBtn = allButtons.find((btn) => btn.callback_data === data);
   const label = clickedBtn ? clickedBtn.text : data;
 
-  // TODO: Sau này tách riêng từng module game (game_taixiu, game_xocdia...) tại đây
   await callTelegram(
     "sendMessage",
     {
@@ -286,6 +402,101 @@ async function handleCallbackQuery(callbackQuery, config, env, botToken) {
     },
     botToken
   );
+}
+
+// =========================================================================
+// LOGIC TUNG 3 VIÊN XÚC XẮC 🎲 VÀ TÍNH KẾT QUẢ TÀI XỈU
+// =========================================================================
+async function playTaiXiuRound(chatId, messageId, side, amount, config, botToken) {
+  const sideLabel = side === "TAI" ? "⚫ TÀI" : "⚪ XỈU";
+  const formattedBet = amount.toLocaleString("vi-VN") + "đ";
+  const rate = config.taixiu_payout_rate || 1.95;
+
+  // Cập nhật tin nhắn bảng cược thành trạng thái đang lắc
+  await callTelegram(
+    "editMessageText",
+    {
+      chat_id: chatId,
+      message_id: messageId,
+      text: [
+        "🎲 <b>ĐANG LẮC XÚC XẮC...</b> 🎲",
+        "",
+        `• Cửa đặt: <b>${sideLabel}</b>`,
+        `• Tiền cược: <b>${formattedBet}</b>`,
+      ].join("\n"),
+      parse_mode: "HTML",
+    },
+    botToken
+  );
+
+  // Gửi 3 xúc xắc động 🎲 trực tiếp lên khung chat Telegram (Telegram tự quay hoạt ảnh)
+  const dice1Res = await callTelegram("sendDice", { chat_id: chatId, emoji: "🎲" }, botToken);
+  const dice2Res = await callTelegram("sendDice", { chat_id: chatId, emoji: "🎲" }, botToken);
+  const dice3Res = await callTelegram("sendDice", { chat_id: chatId, emoji: "🎲" }, botToken);
+
+  const v1 = dice1Res?.result?.dice?.value || 1;
+  const v2 = dice2Res?.result?.dice?.value || 1;
+  const v3 = dice3Res?.result?.dice?.value || 1;
+  const total = v1 + v2 + v3;
+
+  // Đợi 3.2 giây để người chơi kịp nhìn hoạt ảnh 3 viên xúc xắc lắc xong trên màn hình
+  await sleep(3200);
+
+  // Xác định kết quả Tài / Xỉu / Bão
+  const isTriple = v1 === v2 && v2 === v3;
+  let resultSide = "";
+  let resultText = "";
+
+  if (isTriple) {
+    resultSide = "BAO";
+    resultText = `💥 BÃO (${v1}-${v2}-${v3}) - NHÀ CÁI THẮNG`;
+  } else if (total >= 11) {
+    resultSide = "TAI";
+    resultText = `⚫ TÀI (${total} điểm)`;
+  } else {
+    resultSide = "XIU";
+    resultText = `⚪ XỈU (${total} điểm)`;
+  }
+
+  const isWin = !isTriple && side === resultSide;
+  const winAmount = isWin ? Math.floor(amount * rate) : 0;
+
+  const summaryLines = [
+    "🎲 <b>KẾT QUẢ PHIÊN TÀI XỈU</b> 🎲",
+    "━━━━━━━━━━━━━━━━━━",
+    `🎲 Xúc xắc: <b>[ ${v1} ] - [ ${v2} ] - [ ${v3} ]</b>`,
+    `📊 Tổng điểm: <b>${total} điểm</b> ➔ <b>${resultText}</b>`,
+    "━━━━━━━━━━━━━━━━━━",
+    `🎯 Bạn chọn: <b>${sideLabel}</b> (${formattedBet})`,
+    isWin
+      ? `🎉 <b>CHÚC MỪNG BẠN THẮNG!</b> (+${winAmount.toLocaleString("vi-VN")}đ)`
+      : `😢 <b>CHƯA MAY MẮN RỒI!</b> (-${formattedBet})`,
+  ];
+
+  // Gửi bảng kết quả kèm nút chơi tiếp hoặc đổi game khác
+  await callTelegram(
+    "sendMessage",
+    {
+      chat_id: chatId,
+      text: summaryLines.join("\n"),
+      parse_mode: "HTML",
+      reply_markup: {
+        inline_keyboard: [
+          [
+            { text: "⚫ ĐẶT TÀI TIẾP", callback_data: "tx_side_TAI" },
+            { text: "⚪ ĐẶT XỈU TIẾP", callback_data: "tx_side_XIU" },
+          ],
+          [{ text: "🔙 Chọn game khác", callback_data: "back_to_games" }],
+        ],
+      },
+    },
+    botToken
+  );
+}
+
+// Hàm tạm dừng chờ hoạt ảnh xúc xắc chạy xong
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 // =========================================================================
