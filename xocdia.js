@@ -1,7 +1,5 @@
 // =========================================================================
-// MODULE GAME XÓC ĐĨA (xocdia.js)
-// Tách riêng toàn bộ Mini App Xóc Đĩa, API Server chung & Logic Bot Inline
-// Liên kết hai chiều với index.js qua các hàm export
+// MODULE GAME XÓC ĐĨA (TÁCH RIÊNG - LIÊN KẾT ĐỒNG BỘ VỚI INDEX.JS)
 // =========================================================================
 
 export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
@@ -2019,6 +2017,31 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
 </body>
 </html>`;
 
+
+const SHARED_ROUND_CYCLE = 40;
+const SHARED_BET_WINDOW = 30;
+const SHARED_LOCK_LAST = 5;
+
+function getSharedRoundClock() {
+  const nowSec = Math.floor(Date.now() / 1000);
+  const roundId = 7000000 + Math.floor(nowSec / SHARED_ROUND_CYCLE);
+  const elapsedInRound = nowSec % SHARED_ROUND_CYCLE;
+  const isBetting = elapsedInRound < SHARED_BET_WINDOW;
+  const timeLeft = isBetting
+    ? SHARED_BET_WINDOW - elapsedInRound
+    : SHARED_ROUND_CYCLE - elapsedInRound;
+  const canBet = isBetting && timeLeft > SHARED_LOCK_LAST;
+  return {
+    roundId,
+    elapsedInRound,
+    phase: isBetting ? "BETTING" : "RESULT",
+    timeLeft,
+    canBet,
+  };
+}
+
+const MEMORY_XOCDIA_ROUND_STORE = new Map();
+
 // =========================================================================
 // SERVER CHUNG XÓC ĐĨA ĐỒNG BỘ REAL-TIME CHO TOÀN BỘ NGƯỜI CHƠI
 // =========================================================================
@@ -2046,7 +2069,7 @@ async function getSharedXocDiaRecentHistory(currentRoundId, includeCurrent, env)
   return list;
 }
 
-function getAmbientXocDiaPoolStats(roundId, elapsedInRound, SHARED_BET_WINDOW, SHARED_LOCK_LAST) {
+function getAmbientXocDiaPoolStats(roundId, elapsedInRound) {
   const effectiveSec = Math.min(elapsedInRound, SHARED_BET_WINDOW - SHARED_LOCK_LAST);
   const baseChan = ((roundId * 8317) % 4500000) + 1200000;
   const baseLe = ((roundId * 6947) % 4500000) + 1200000;
@@ -2060,10 +2083,10 @@ function getAmbientXocDiaPoolStats(roundId, elapsedInRound, SHARED_BET_WINDOW, S
   };
 }
 
-async function getSharedXocDiaLedger(roundId, env, MEMORY_ROUND_STORE) {
+async function getSharedXocDiaLedger(roundId, env) {
   const key = `XD_ROUND_${roundId}`;
-  if (MEMORY_ROUND_STORE.has(key)) {
-    return MEMORY_ROUND_STORE.get(key);
+  if (MEMORY_XOCDIA_ROUND_STORE.has(key)) {
+    return MEMORY_XOCDIA_ROUND_STORE.get(key);
   }
   if (env.BOT_KV) {
     try {
@@ -2076,7 +2099,7 @@ async function getSharedXocDiaLedger(roundId, env, MEMORY_ROUND_STORE) {
           cntXiu: Number(raw.cntXiu || 0),
           users: raw.users || {},
         };
-        MEMORY_ROUND_STORE.set(key, parsed);
+        MEMORY_XOCDIA_ROUND_STORE.set(key, parsed);
         return parsed;
       }
     } catch (e) {}
@@ -2084,12 +2107,12 @@ async function getSharedXocDiaLedger(roundId, env, MEMORY_ROUND_STORE) {
   return { totalTai: 0, totalXiu: 0, cntTai: 0, cntXiu: 0, users: {} };
 }
 
-async function saveSharedXocDiaLedger(roundId, ledger, env, MEMORY_ROUND_STORE) {
+async function saveSharedXocDiaLedger(roundId, ledger, env) {
   const key = `XD_ROUND_${roundId}`;
-  MEMORY_ROUND_STORE.set(key, ledger);
-  if (MEMORY_ROUND_STORE.size > 40) {
-    const firstKey = MEMORY_ROUND_STORE.keys().next().value;
-    MEMORY_ROUND_STORE.delete(firstKey);
+  MEMORY_XOCDIA_ROUND_STORE.set(key, ledger);
+  if (MEMORY_XOCDIA_ROUND_STORE.size > 40) {
+    const firstKey = MEMORY_XOCDIA_ROUND_STORE.keys().next().value;
+    MEMORY_XOCDIA_ROUND_STORE.delete(firstKey);
   }
   if (!env.BOT_KV) return;
   try {
@@ -2099,8 +2122,7 @@ async function saveSharedXocDiaLedger(roundId, ledger, env, MEMORY_ROUND_STORE) 
   } catch (e) {}
 }
 
-async function settleUserForXocDiaRoundIfNeeded(roundId, userId, ledger, config, env, ctx) {
-  const { getUserBalance, setUserBalance, MEMORY_ROUND_STORE } = ctx;
+async function settleUserForXocDiaRoundIfNeeded(roundId, userId, ledger, config, env, getUserBalance, setUserBalance) {
   const userEntry = ledger.users[userId];
   if (!userEntry) return null;
   const betChan = Number(userEntry.tai || 0);
@@ -2136,7 +2158,7 @@ async function settleUserForXocDiaRoundIfNeeded(roundId, userId, ledger, config,
     userEntry.settled = true;
     userEntry.payout = payout;
     userEntry.net = net;
-    await saveSharedXocDiaLedger(roundId, ledger, env, MEMORY_ROUND_STORE);
+    await saveSharedXocDiaLedger(roundId, ledger, env);
     if (payout > 0) {
       const curBal = await getUserBalance(userId, config, env);
       await setUserBalance(userId, curBal + payout, env);
@@ -2150,15 +2172,14 @@ async function settleUserForXocDiaRoundIfNeeded(roundId, userId, ledger, config,
   };
 }
 
-async function buildSharedXocDiaClientState(userId, config, env, ctx, preloaded = {}) {
-  const { getSharedRoundClock, getUserBalance, MEMORY_ROUND_STORE, SHARED_BET_WINDOW, SHARED_LOCK_LAST } = ctx;
+async function buildSharedXocDiaClientState(userId, config, env, getUserBalance, setUserBalance, preloaded = {}) {
   const clock = preloaded.clock || getSharedRoundClock();
   const [ledger, history, balance] = await Promise.all([
-    preloaded.ledger ? Promise.resolve(preloaded.ledger) : getSharedXocDiaLedger(clock.roundId, env, MEMORY_ROUND_STORE),
+    preloaded.ledger ? Promise.resolve(preloaded.ledger) : getSharedXocDiaLedger(clock.roundId, env),
     getSharedXocDiaRecentHistory(clock.roundId, clock.phase === "RESULT", env),
     typeof preloaded.balance === "number" ? Promise.resolve(preloaded.balance) : getUserBalance(userId, config, env),
   ]);
-  const ambient = getAmbientXocDiaPoolStats(clock.roundId, clock.elapsedInRound, SHARED_BET_WINDOW, SHARED_LOCK_LAST);
+  const ambient = getAmbientXocDiaPoolStats(clock.roundId, clock.elapsedInRound);
   const userEntry = ledger.users[userId] || {};
 
   let coins = null;
@@ -2167,7 +2188,7 @@ async function buildSharedXocDiaClientState(userId, config, env, ctx, preloaded 
   if (clock.phase === "RESULT") {
     coins = await getDeterministicXocDiaCoins(clock.roundId, env);
     const wasSettled = Boolean(userEntry.settled);
-    settlement = await settleUserForXocDiaRoundIfNeeded(clock.roundId, userId, ledger, config, env, ctx);
+    settlement = await settleUserForXocDiaRoundIfNeeded(clock.roundId, userId, ledger, config, env);
     if (!wasSettled && settlement && settlement.payout > 0) {
       finalBalance = balance + settlement.payout;
     }
@@ -2198,22 +2219,22 @@ async function buildSharedXocDiaClientState(userId, config, env, ctx, preloaded 
   };
 }
 
-export async function handleSharedXocDiaState(request, env, ctx) {
-  const { loadBotConfig, extractVerifiedTelegramUserId, getSharedRoundClock, getUserBalance, setUserBalance, isAdmin, MEMORY_ROUND_STORE, SHARED_BET_WINDOW, SHARED_LOCK_LAST } = ctx;
+export async function handleSharedXocDiaState(request, env, deps) {
+  const { loadBotConfig, getUserBalance, setUserBalance, extractVerifiedTelegramUserId } = deps;
   const [config, body] = await Promise.all([
     loadBotConfig(env),
     request.json().catch(() => ({})),
   ]);
   const userId = extractVerifiedTelegramUserId(body);
-  const state = await buildSharedXocDiaClientState(userId, config, env, ctx);
+  const state = await buildSharedXocDiaClientState(userId, config, env, getUserBalance, setUserBalance);
   return new Response(JSON.stringify({ ok: true, state }), {
     status: 200,
     headers: { "Content-Type": "application/json" },
   });
 }
 
-export async function handleSharedXocDiaBet(request, env, ctx) {
-  const { loadBotConfig, extractVerifiedTelegramUserId, getSharedRoundClock, getUserBalance, setUserBalance, isAdmin, MEMORY_ROUND_STORE, SHARED_BET_WINDOW, SHARED_LOCK_LAST } = ctx;
+export async function handleSharedXocDiaBet(request, env, deps) {
+  const { loadBotConfig, getUserBalance, setUserBalance, extractVerifiedTelegramUserId, isAdmin } = deps;
   const [config, body] = await Promise.all([
     loadBotConfig(env),
     request.json().catch(() => ({})),
@@ -2239,7 +2260,7 @@ export async function handleSharedXocDiaBet(request, env, ctx) {
 
   const [currentBalance, ledger] = await Promise.all([
     getUserBalance(userId, config, env),
-    getSharedXocDiaLedger(clock.roundId, env, MEMORY_ROUND_STORE),
+    getSharedXocDiaLedger(clock.roundId, env),
   ]);
 
   let betAmount = 0;
@@ -2288,8 +2309,8 @@ export async function handleSharedXocDiaBet(request, env, ctx) {
 
   const [, , state] = await Promise.all([
     setUserBalance(userId, newBalance, env),
-    saveSharedXocDiaLedger(clock.roundId, ledger, env, MEMORY_ROUND_STORE),
-    buildSharedXocDiaClientState(userId, config, env, ctx, { clock, ledger, balance: newBalance }),
+    saveSharedXocDiaLedger(clock.roundId, ledger, env),
+    buildSharedXocDiaClientState(userId, config, env, { clock, ledger, balance: newBalance }),
   ]);
 
   return new Response(
@@ -2304,9 +2325,8 @@ export async function handleSharedXocDiaBet(request, env, ctx) {
 }
 
 
-export async function handleXocDiaCallback(params, ctx) {
-  const { chatId, messageId, userId, data, config, env, botToken } = params;
-  const { callTelegram, getUserBalance, setUserBalance, resolveBetAmount, buildBetAmountKeyboard, sleep } = ctx;
+export async function handleXocDiaCallback(data, chatId, messageId, userId, config, env, botToken, deps) {
+  const { getUserBalance, setUserBalance, resolveBetAmount, buildBetAmountKeyboard, callTelegram } = deps;
 
   // =========================================================================
   // GAME 2: XÓC ĐĨA ⚪ (CHẴN / LẺ + 5 CỬA VỊ - 4 ĐỒNG XU 🔴⚪️)
@@ -2358,7 +2378,7 @@ export async function handleXocDiaCallback(params, ctx) {
       },
       botToken
     );
-    return true;
+    return;
   }
 
   if (data.startsWith("xd_side_")) {
@@ -2396,7 +2416,7 @@ export async function handleXocDiaCallback(params, ctx) {
       },
       botToken
     );
-    return true;
+    return;
   }
 
   if (data.startsWith("xd_bet_")) {
@@ -2404,10 +2424,9 @@ export async function handleXocDiaCallback(params, ctx) {
     const side = parts[2];
     const amount = await resolveBetAmount(parts[3], userId, chatId, config, env, botToken);
     if (!amount) return;
-    await playXocDiaRound(chatId, messageId, userId, side, amount, parts[3] === "ALL", config, env, botToken, ctx);
-    return true;
+    await playXocDiaRound(chatId, messageId, userId, side, amount, parts[3] === "ALL", config, env, botToken, getUserBalance, setUserBalance, callTelegram);
+    return;
   }
-
 
   return false;
 }
@@ -2415,8 +2434,7 @@ export async function handleXocDiaCallback(params, ctx) {
 // =========================================================================
 // 2. LOGIC XÓC ĐĨA 🔴⚪️
 // =========================================================================
-export async function playXocDiaRound(chatId, messageId, userId, side, amount, isAllIn, config, env, botToken, ctx) {
-  const { callTelegram, getUserBalance, setUserBalance, sleep } = ctx;
+async function playXocDiaRound(chatId, messageId, userId, side, amount, isAllIn, config, env, botToken, getUserBalance, setUserBalance, callTelegram) {
   const xdLabels = {
     CHAN: "🔴 ĐẶT CHẴN",
     LE: "⚪️ ĐẶT LẺ",
@@ -2508,7 +2526,6 @@ export async function playXocDiaRound(chatId, messageId, userId, side, amount, i
   }
 
   const isEven = redCount % 2 === 0;
-  const isQuad = redCount === 0 || redCount === 4;
   let resultText = isEven
     ? `🔴 CHẴN (${redCount} Đỏ - ${whiteCount} Trắng)`
     : `⚪️ LẺ (${redCount} Đỏ - ${whiteCount} Trắng)`;
@@ -2550,7 +2567,7 @@ export async function playXocDiaRound(chatId, messageId, userId, side, amount, i
     "━━━━━━━━━━━━━━━━━━",
     `🎯 Bạn chọn: <b>${sideLabel}</b> (${betTag})`,
     isWin
-      ? isQuad
+      ? (side === "W4" || side === "R4")
         ? `💥 <b>NỔ TỨ TỬ! CHÚC MỪNG BẠN THẮNG X${tuRate}!</b> (+${winAmount.toLocaleString("vi-VN")}đ)`
         : `🎉 <b>CHÚC MỪNG BẠN THẮNG!</b> (+${winAmount.toLocaleString("vi-VN")}đ)`
       : `😢 <b>CHƯA MAY MẮN RỒI!</b> (-${amount.toLocaleString("vi-VN")}đ)`,
@@ -2575,4 +2592,9 @@ export async function playXocDiaRound(chatId, messageId, userId, side, amount, i
     },
     botToken
   );
+}
+
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
