@@ -930,7 +930,7 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
         </div>
         <div class="chat-feed" id="chatFeed"></div>
         <form class="chat-input-row" onsubmit="sendPlayerChat(event)">
-          <input type="text" class="chat-input" id="chatInput" maxlength="90" placeholder="Nhập nội dung chat..." autocomplete="off" />
+          <input type="text" class="chat-input" id="chatInput" maxlength="90" enterkeyhint="done" placeholder="Nhập nội dung chat..." autocomplete="off" />
           <button type="submit" class="chat-send-btn">Gửi</button>
         </form>
       </div>
@@ -1360,140 +1360,135 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       };
     }
 
-    function generateContextualChat() {
+    const CHAT_HISTORY_QUEUE = [];
+
+    function isTooSimilarToRecent(text) {
+      const norm = text.toLowerCase().trim();
+      if (CHAT_HISTORY_QUEUE.includes(norm)) return true;
+      const prefix = norm.slice(0, 12);
+      return CHAT_HISTORY_QUEUE.some(old => old.slice(0, 12) === prefix);
+    }
+
+    function recordChatHistory(text) {
+      const norm = text.toLowerCase().trim();
+      CHAT_HISTORY_QUEUE.push(norm);
+      if (CHAT_HISTORY_QUEUE.length > 80) {
+        CHAT_HISTORY_QUEUE.shift();
+      }
+    }
+
+    function pickOne(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function buildDynamicNaturalChat() {
       const h = serverState && serverState.history ? serverState.history : [1,0,1,1,0,0,1,0,1,1,1,0,1,0,1,1];
       const pat = analyzeBeadPattern(h);
       const isResultPhase = serverState && serverState.phase === "RESULT" && Array.isArray(serverState.dice);
-      const userA = pickRandomUser();
 
-      // 1. Thỉnh thoảng (khoảng 18%) mới có 1 phản hồi ngắn giữa 2 người, không cãi nhau triền miên
-      if (debateState && debateState.step === 1) {
-        const { userA: prevUser, sideA } = debateState;
-        debateState = null;
-        const userB = pickRandomUser(prevUser);
-        const oppShort = sideA === "T" ? "x" : "t";
-        const shortReplies = [
-          `@${prevUser} t lại kết ${oppShort} hơn`,
-          `@${prevUser} tay này ${oppShort} sáng cửa hơn ô ơi`,
-          `thử theo ${prevUser} xem sao`,
-          `t đi ngược ${oppShort} nhẹ 50k`
-        ];
-        return { user: userB, text: pickUniqueLine(shortReplies) };
-      }
-      debateState = null;
+      const s = Math.random() < 0.56 ? pat.side.toLowerCase() : pickOne(["t", "x"]);
+      const opp = s === "t" ? "x" : "t";
+      const sWord = s === "t" ? pickOne(["t", "tài"]) : pickOne(["x", "xỉu"]);
+      const amt = pickOne(["10k", "20k", "50k", "100k", "200k", "300k", "500k", "1m", "allin"]);
+      const verbBet = pickOne(["vã", "múc", "theo", "vào", "đập", "chốt", "quất", "nhồi", "lót"]);
+      const tailTag = pickOne(["", " ae", " ae ơi", " r", " nhé", " xem sao", " thử vận", " cho ấm", " nhẹ nhàng"]);
+      const emotion = pickOne(["vl", "vcl", "kìa", "thật sự", "ngọt", "căng đét", "nét", "phê"]);
 
-      // 2. Khi vừa mở bát (phase RESULT) -> chat ngắn gọn, viết tắt tự nhiên như người chơi thật
       if (isResultPhase) {
         const [d1, d2, d3] = serverState.dice;
         const sum = d1 + d2 + d3;
         const combo = `${d1}${d2}${d3}`;
-        const isBaoXiu = d1 === 1 && d2 === 1 && d3 === 1;
-        const isBaoTai = d1 === 6 && d2 === 6 && d3 === 6;
-        const winShort = sum >= 11 ? "t" : "x";
-        const loseShort = sum >= 11 ? "x" : "t";
-        const amounts = ["50k", "100k", "200k", "300k", "500k", "1m"];
-        const amt = amounts[Math.floor(Math.random() * amounts.length)];
+        const winS = sum >= 11 ? "t" : "x";
+        const loseS = sum >= 11 ? "x" : "t";
+        const winWord = sum >= 11 ? pickOne(["t", "tài"]) : pickOne(["x", "xỉu"]);
 
-        if (isBaoXiu) {
-          return {
-            user: userA,
-            text: pickUniqueLine([
-              "vl 111 bão xỉu x3",
-              "húp bão x111 ấm",
-              "dm ra 111 thật kìa",
-              "nổ 111 x3 ngon vkl"
-            ])
-          };
-        }
-        if (isBaoTai) {
-          return {
-            user: userA,
-            text: pickUniqueLine([
-              "vl 666 bão tài x3",
-              "húp t666 x3 phê",
-              "666 đỉnh thực sự",
-              "nổ bão tài r ae"
-            ])
-          };
+        if ((d1 === 1 && d2 === 1 && d3 === 1) || (d1 === 6 && d2 === 6 && d3 === 6)) {
+          return pickOne([
+            `nổ bão ${combo} ${winWord} x3 ${emotion}`,
+            `húp bão ${winS}${combo} ấm ${amt}`,
+            `ra ${combo} thật kìa x3 tiền`
+          ]);
         }
 
-        const resultPool = [
-          `húp ${winShort}${sum}`,
-          `húp ${winShort} ${amt}`,
-          `ăn ${winShort}${sum} ngọt`,
-          `${combo} ${winShort}${sum} nét`,
-          `ra ${combo} ${winShort}${sum} r`,
-          `lại húp ${winShort}`,
-          `gãy ${loseShort} r`,
-          `cay vl vừa đánh ${loseShort} xong`,
-          `may quá kịp quay xe sang ${winShort}`,
-          `nặn ${d1}${d2} tưởng gãy may ra ${d3}`,
-          `đúng cầu r húp ${winShort}${sum}`,
-          `thông 2 tay ${winShort} r`,
-          `toang ${loseShort} ${amt}`,
-          `gỡ dc tay này ${winShort}${sum}`
+        const resultMakers = [
+          () => `húp ${winS}${sum} ${emotion}`,
+          () => `ăn ${winS} ${amt} ngọt nước`,
+          () => `${combo} ${winWord} ${sum} nét`,
+          () => `ra ${combo} ${winS}${sum} r`,
+          () => `gãy ${loseS} ${amt} cay vl`,
+          () => `vừa bẻ sang ${winS} kịp lúc`,
+          () => `nặn ${d1}${d2} tưởng toang may ra ${d3}`,
+          () => `thông ${winS} r ae ơi`,
+          () => `gỡ dc tay ${winS}${sum} mừng rớt nc mắt`,
+          () => `đúng nhịp cầu ${winS}${sum} luôn`
         ];
-        return { user: userA, text: pickUniqueLine(resultPool) };
+        return pickOne(resultMakers)();
       }
 
-      // 3. Trong lúc đặt cược -> tự ghép câu mới đa dạng, ngắn gọn, viết tắt như người thật (không lặp, không cãi nhau liên tục)
-      const sides = ["t", "x"];
-      const s = Math.random() < 0.55 ? pat.side.toLowerCase() : sides[Math.floor(Math.random() * sides.length)];
-      const sFull = s === "t" ? "tài" : "xỉu";
-      const bets = ["20k", "50k", "100k", "200k", "500k", "1m", "allin"];
-      const bet = bets[Math.floor(Math.random() * bets.length)];
-
-      // Mở lời 1 câu để thỉnh thoảng người sau rep nhẹ (18% cơ hội)
-      if (Math.random() < 0.18) {
-        const openerPool = [
-          `tay này kết ${sFull} vãi`,
-          `ae thấy ${s} tay này ổn ko`,
-          `đang ${pat.desc} theo ${s} tiếp ko ae`,
-          `vừa vào ${s} ${bet} r`
-        ];
-        debateState = { userA, sideA: s.toUpperCase(), step: 1 };
-        return { user: userA, text: pickUniqueLine(openerPool) };
-      }
-
-      // Tự động tổ hợp câu mới từ nhiều nhóm ngữ cảnh thực tế của người chơi
-      const templates = [
-        () => `vã ${s} ${bet}`,
-        () => `theo ${s} ${bet} xem sao`,
-        () => `tay này ${s} đẹp`,
-        () => `${s} ${bet} nhẹ nhàng`,
+      const bettingMakers = [
+        () => `${verbBet} ${s} ${amt}${tailTag}`,
+        () => `tay này ${sWord} sáng cửa${tailTag}`,
         () => `đang ${pat.desc} cứ ${s} mà đi`,
-        () => `cầu 123 rõ thế này múc ${s}`,
-        () => `gãy 2 tay r tay này gỡ ${s}`,
-        () => `nay húp dc 2m nghỉ sớm hay chơi tiếp ae`,
-        () => `cầu đang mượt ae đừng bẻ vội`,
-        () => `tay này đánh nhỏ thăm dò ${s} ${bet}`,
-        () => `nãy h toàn về ${sFull}`,
-        () => `xin vía húp tay này`,
-        () => `vừa vào bàn thấy ${pat.desc}`,
-        () => `chốt ${s} r chờ mở bát`,
-        () => `tay trước ăn non tay này bồi thêm ${s}`,
-        () => `ae nào đang dây đỏ cho xin 1 cửa`,
-        () => `đặt ${s} xong r run tay quá`,
-        () => `tất tay ${s} nốt phát này nghỉ`,
-        () => `cầu ${pat.type} nay chạy chuẩn phết`,
-        () => `thôi tay này ngồi xem cầu đã`
+        () => `cầu 123 rõ thế này ${verbBet} ${s}`,
+        () => `gãy tay trước r tay này gỡ ${s} ${amt}`,
+        () => `${s} ${amt} r chờ mở bát thôi`,
+        () => `ae thấy cầu này ${sWord} ổn ko`,
+        () => `bẻ ${opp} sang ${s} phát xem sao`,
+        () => `xin vía húp tay ${s} này`,
+        () => `nay ăn non dc ${pickOne(["500k", "1m", "2m"])} r đánh nhỏ thôi`,
+        () => `cầu đang đẹp ae đừng bẻ vội`,
+        () => `vừa vào bàn thấy ${pat.desc} luôn`,
+        () => `tay này đánh thăm dò ${s} ${pickOne(["10k", "20k", "50k"])}`,
+        () => `chốt ${sWord} r run tay quá ae`,
+        () => `nãy h toàn về ${sWord} luôn ấy`,
+        () => `ai đang dây đỏ cho xin 1 cửa chuẩn`,
+        () => `nhịp ${pat.type} chạy mượt phết`,
+        () => `thôi tay này ngồi soi cầu đã`
       ];
+      return pickOne(bettingMakers)();
+    }
 
-      // Thử sinh tới 6 lần để chắc chắn ra câu mới chưa trùng gần đây
-      for (let attempt = 0; attempt < 6; attempt++) {
-        const candidate = templates[Math.floor(Math.random() * templates.length)]();
-        if (!usedRecentChats.has(candidate)) {
-          usedRecentChats.add(candidate);
-          if (usedRecentChats.size > 55) {
-            const first = usedRecentChats.values().next().value;
-            usedRecentChats.delete(first);
-          }
-          return { user: userA, text: candidate };
+    function generateContextualChat() {
+      const userA = pickRandomUser();
+
+      // Tối đa chỉ 12% cơ hội có 1 câu bình luận ngắn nối tiếp, tuyệt đối không cãi nhau triền miên
+      if (debateState && debateState.step === 1) {
+        const { userA: prevUser, sideA } = debateState;
+        debateState = null;
+        const userB = pickRandomUser(prevUser);
+        const oppS = sideA === "T" ? "x" : "t";
+        const reply = pickOne([
+          `@${prevUser} t lại nghiêng về ${oppS} hơn`,
+          `thử theo ${prevUser} tay này xem`,
+          `@${prevUser} cầu này ${oppS} cũng đẹp mà`
+        ]);
+        recordChatHistory(reply);
+        return { user: userB, text: reply };
+      }
+      debateState = null;
+
+      let chosen = "";
+      for (let i = 0; i < 15; i++) {
+        const cand = buildDynamicNaturalChat();
+        if (!isTooSimilarToRecent(cand)) {
+          chosen = cand;
+          break;
         }
       }
+      if (!chosen) {
+        chosen = buildDynamicNaturalChat();
+      }
+      recordChatHistory(chosen);
 
-      const fallback = `${s} ${bet} ae ơi`;
-      return { user: userA, text: fallback };
+      if (Math.random() < 0.12 && serverState && serverState.phase === "BETTING") {
+        debateState = {
+          userA,
+          sideA: chosen.includes("x") && !chosen.includes("t") ? "X" : "T",
+          step: 1
+        };
+      }
+
+      return { user: userA, text: chosen };
     }
 
     function getMyDisplayName() {
@@ -1528,19 +1523,34 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       feed.scrollTop = feed.scrollHeight;
     }
 
+    function dismissKeyboard() {
+      const input = document.getElementById("chatInput");
+      if (input) {
+        input.blur();
+        input.setAttribute("readonly", "readonly");
+        setTimeout(() => {
+          input.removeAttribute("readonly");
+        }, 60);
+      }
+      if (document.activeElement && typeof document.activeElement.blur === "function") {
+        document.activeElement.blur();
+      }
+      window.scrollTo(0, 0);
+    }
+
     function sendPlayerChat(e) {
-      e.preventDefault();
+      if (e) e.preventDefault();
       const input = document.getElementById("chatInput");
       const val = (input.value || "").trim();
-      if (!val) return;
+      if (!val) {
+        dismissKeyboard();
+        return;
+      }
       const myVipBadge = myTotalWonAmount >= 5000000 ? "VIP" : "";
       const myName = getMyDisplayName();
       appendChatMessage(myName, val, myVipBadge, true);
       input.value = "";
-      input.blur();
-      if (document.activeElement && typeof document.activeElement.blur === "function") {
-        document.activeElement.blur();
-      }
+      dismissKeyboard();
       if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred("light");
 
       // Nếu người chơi chat nhắc tới tài/xỉu/cầu -> người chơi khác phản hồi tự nhiên sau 1.2s
@@ -1641,6 +1651,22 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
         const initMsg = generateContextualChat();
         appendChatMessage(initMsg.user, initMsg.text, "", false);
       }
+      const chatInputEl = document.getElementById("chatInput");
+      if (chatInputEl) {
+        chatInputEl.addEventListener("keydown", (ev) => {
+          if (ev.key === "Enter" || ev.keyCode === 13) {
+            ev.preventDefault();
+            sendPlayerChat(ev);
+          }
+        });
+      }
+      document.addEventListener("touchstart", (ev) => {
+        const active = document.activeElement;
+        if (active && active.id === "chatInput" && ev.target !== active && !ev.target.closest(".chat-input-row")) {
+          dismissKeyboard();
+        }
+      }, { passive: true });
+
       setTimeout(syncServerState, 120);
       setInterval(() => {
         syncServerState().then(() => bumpLeaderboardOnRoundResult());
