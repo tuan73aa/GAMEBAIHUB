@@ -3,6 +3,8 @@
 // =========================================================================
 const DEFAULT_CONFIG = {
   banner_url: "https://cdn.upanhlaylink.com/i/RyqRBuwO.jpeg",
+  // Dán link ảnh cái chiếu của bạn vào dòng dưới đây:
+  chieu_bg_url: "https://cdn.upanhlaylink.com/i/DAN_LINK_ANH_CAI_CHIEU_CUA_BAN_VAO_DAY.jpg",
   welcome_caption: [
     "♠️ <b>CHÀO MỪNG BẠN ĐẾN VỚI GAME BÀI HUB!</b> ♠️",
     "",
@@ -194,16 +196,23 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       font-weight: 800;
     }
 
-    /* KHUNG BÀN CƯỢC CHÍNH */
+    /* KHUNG BÀN CƯỢC CHÍNH (NỀN ẢNH CÁI CHIẾU) */
     .table-board {
       position: relative;
-      background: linear-gradient(180deg, rgba(24, 28, 38, 0.96) 0%, rgba(12, 15, 22, 0.98) 100%);
-      border: 2px solid rgba(246, 196, 83, 0.65);
+      overflow: hidden;
+      background-color: #16181f;
+      background-image:
+        linear-gradient(180deg, rgba(10, 12, 18, 0.36) 0%, rgba(10, 12, 18, 0.52) 100%),
+        url("__CHIEU_BG_URL__");
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      border: 2px solid rgba(246, 196, 83, 0.72);
       border-radius: 26px;
       padding: 14px 12px 14px;
       box-shadow:
         0 14px 34px rgba(0, 0, 0, 0.78),
-        inset 0 0 22px rgba(246, 196, 83, 0.12);
+        inset 0 0 24px rgba(0, 0, 0, 0.45);
     }
 
     /* KHU VỰC ĐĨA SỨ + XÚC XẮC MỚI + BÁT ÚP LOGO GAME BÀI HUB */
@@ -346,7 +355,12 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       font-size: 11.5px;
       font-weight: 800;
       color: #fde68a;
-      margin-bottom: 10px;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+      background: rgba(10, 12, 18, 0.52);
+      border-radius: 999px;
+      padding: 3px 10px;
+      margin: 0 auto 10px;
+      width: fit-content;
       min-height: 18px;
       letter-spacing: 0.2px;
     }
@@ -366,7 +380,9 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       gap: 5px;
       padding: 8px 4px;
       border-radius: 16px;
-      border: 1.5px solid transparent;
+      background: rgba(10, 12, 18, 0.45);
+      backdrop-filter: blur(2px);
+      border: 1.5px solid rgba(255, 255, 255, 0.12);
       transition: all 0.16s ease;
     }
     .side-col.selected {
@@ -987,11 +1003,13 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       document.getElementById("statusStrip").textContent = \`Kết quả: \${outcomeText} [\${a}-\${b}-\${c}]\`;
 
       if (totalUserBet > 0) {
-        if (resData.isWin) {
+        if (resData && resData.ok === false) {
+          setToast(resData.error || "Không đủ số dư để đặt cược!", "lose");
+        } else if (resData.isWin) {
           setToast(\`🎉 Thắng \${outcomeText} +\${fmtMoney(resData.winAmount)}\`, "win");
           if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
         } else {
-          setToast(\`Thua \${outcomeText} -\${fmtMoney(resData.betAmount)}\`, "lose");
+          setToast(\`Thua \${outcomeText} -\${fmtMoney(resData.betAmount || totalUserBet)}\`, "lose");
           if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("error");
         }
       } else {
@@ -1099,7 +1117,10 @@ export default {
     // MINI APP DÀNH RIÊNG CHO TÀI XỈU
     // =========================================================================
     if (url.pathname === "/webapp" && request.method === "GET") {
-      return new Response(TAIXIU_WEBAPP_HTML, {
+      const cfg = await loadBotConfig(env);
+      const chieuUrl = cfg.chieu_bg_url || DEFAULT_CONFIG.chieu_bg_url;
+      const html = TAIXIU_WEBAPP_HTML.replace("__CHIEU_BG_URL__", chieuUrl);
+      return new Response(html, {
         status: 200,
         headers: {
           "Content-Type": "text/html; charset=utf-8",
