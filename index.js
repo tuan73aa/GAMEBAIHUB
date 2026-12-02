@@ -416,13 +416,18 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 4px;
-      padding: 8px 4px;
+      justify-content: center;
+      gap: 5px;
+      padding: 12px 4px;
       border-radius: 15px;
-      background: rgba(10, 12, 18, 0.52);
+      background: rgba(10, 12, 18, 0.56);
       backdrop-filter: blur(2px);
-      border: 1.5px solid rgba(255, 255, 255, 0.14);
-      transition: all 0.16s ease;
+      border: 1.5px solid rgba(255, 255, 255, 0.18);
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .side-col:active {
+      transform: scale(0.95);
     }
     .side-col.selected {
       background: rgba(246, 196, 83, 0.14);
@@ -539,18 +544,14 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       box-shadow: 0 0 0 2px #facc15;
     }
 
-    /* BẢNG CHỌN MỆNH GIÁ TIỀN (CHỌN TIỀN XONG NHẤN NÚT CƯỢC TRÊN TÀI VÀ XỈU MỚI CƯỢC THÀNH CÔNG) */
+    /* THANH CHỌN CHIP TIỀN LUÔN HIỂN THỊ NGAY DƯỚI BÀN CƯỢC */
     .controls-card {
-      margin-top: 10px;
-      background: var(--panel);
-      border: 1.5px solid rgba(246, 196, 83, 0.45);
-      border-radius: 18px;
-      padding: 11px 11px 9px;
-      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65);
-      display: none;
-      animation: slideUpBet 0.18s ease-out;
-    }
-    .controls-card.open {
+      margin-top: 8px;
+      background: rgba(18, 21, 30, 0.96);
+      border: 1.5px solid rgba(246, 196, 83, 0.55);
+      border-radius: 16px;
+      padding: 8px 8px;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.65);
       display: block;
     }
     @keyframes slideUpBet {
@@ -866,12 +867,11 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       <div class="status-strip" id="statusStrip">BẮT ĐẦU CƯỢC</div>
 
       <div class="arena-row">
-        <!-- CỘT TÀI -->
-        <div class="side-col tai" id="colTAI">
+        <!-- CỘT TÀI (NHẤP TRỰC TIẾP ĐỂ ĐẶT CHIP ĐANG CHỌN) -->
+        <div class="side-col tai" id="colTAI" onclick="placeDirectBet('TAI')">
           <div class="side-name">TÀI</div>
           <div class="side-pool" id="poolTAI">0</div>
           <div class="side-my-bet" id="myBetTAI"></div>
-          <button class="side-cuoc-btn" id="btnCuocTAI" type="button" onclick="handleSideCuocClick('TAI')">CƯỢC</button>
           <div class="side-players">👤 <span id="cntTAI">0</span></div>
         </div>
 
@@ -895,12 +895,11 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
           <div style="font-size:11px;font-weight:900;color:#fde68a;background:#18181b;border:1px solid rgba(246,196,83,0.55);padding:2px 10px;border-radius:999px;" id="hubTimerBadge">30s</div>
         </div>
 
-        <!-- CỘT XỈU -->
-        <div class="side-col xiu" id="colXIU">
+        <!-- CỘT XỈU (NHẤP TRỰC TIẾP ĐỂ ĐẶT CHIP ĐANG CHỌN) -->
+        <div class="side-col xiu" id="colXIU" onclick="placeDirectBet('XIU')">
           <div class="side-name">XỈU</div>
           <div class="side-pool" id="poolXIU">0</div>
           <div class="side-my-bet" id="myBetXIU"></div>
-          <button class="side-cuoc-btn" id="btnCuocXIU" type="button" onclick="handleSideCuocClick('XIU')">CƯỢC</button>
           <div class="side-players"><span id="cntXIU">0</span> 👤</div>
         </div>
       </div>
@@ -909,16 +908,9 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       <div class="bead-track" id="beadTrack"></div>
     </div>
 
-    <!-- KHUNG CHỌN MỆNH GIÁ TIỀN + NÚT MŨI TÊN THOÁT CHỌN TIỀN Ở DƯỚI -->
+    <!-- DÃY CHIP TIỀN NGAY BÊN DƯỚI BÀN CƯỢC (CHỌN CHIP RỒI NHẤP Ô CẦN ĐẶT) -->
     <div class="controls-card" id="betDrawer">
-      <div class="bet-panel-head" id="betPanelTitle">🎯 CHỌN MỨC TIỀN RỒI NHẤN NÚT CƯỢC</div>
       <div class="chip-row" id="chipRow"></div>
-      <div class="exit-arrow-wrap">
-        <button type="button" class="exit-arrow-btn" onclick="closeBetDrawer()" aria-label="Thoát chọn tiền">
-          <span>⬇️</span>
-          <span>Thoát chọn tiền</span>
-        </button>
-      </div>
     </div>
 
     <div class="toast-banner" id="toastBanner"></div>
@@ -986,8 +978,7 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       return (tg && tg.initData) ? tg.initData : "";
     }
 
-    let activeSide = null;     // Cửa đang mở bảng chọn tiền ('TAI' hoặc 'XIU')
-    let pendingChip = null;    // Mức tiền đã chọn nhưng chưa nhấn nút CƯỢC để chốt
+    let selectedChip = 10000;  // Mức chip tiền đang chọn (mặc định 10K, nhấp ô nào đặt thẳng ô đó)
     let lastRenderedRound = -1;
     let lastSettledRound = -1;
     let serverState = null;
@@ -1046,9 +1037,10 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
 
     function renderChips() {
       const row = document.getElementById("chipRow");
-      const disabledAttr = (!serverState || !serverState.canBet || isSubmitting) ? "disabled" : "";
+      if (!row) return;
+      const disabledAttr = (serverState && !serverState.canBet) || isSubmitting ? "disabled" : "";
       row.innerHTML = CHIPS.map(c => \`
-        <button type="button" class="chip-btn \${c.allin ? "allin" : ""} \${pendingChip === c.value ? "active" : ""}"
+        <button type="button" class="chip-btn \${c.allin ? "allin" : ""} \${selectedChip === c.value ? "active" : ""}"
           \${disabledAttr}
           onclick="selectChipAmount(\${typeof c.value === "string" ? \`'\${c.value}'\` : c.value})">
           \${c.label}
@@ -1056,41 +1048,28 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       \`).join("");
     }
 
-    // Bước 1: Chọn mức tiền (chưa gửi lệnh cược, hiển thị mức đang chọn lên nút CƯỢC của Tài/Xỉu)
+    // Chọn mức chip tiền bên dưới
     function selectChipAmount(chipVal) {
+      selectedChip = chipVal;
+      if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
+      renderChips();
+    }
+
+    // Nhấp trực tiếp vào ô cửa cược để đặt ngay mức chip đang chọn
+    async function placeDirectBet(side) {
       if (!serverState || !serverState.canBet) {
         setToast("⛔ Đã hết thời gian đặt cược phiên này!", "lose");
         return;
       }
-      pendingChip = chipVal;
-      if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
-      renderChips();
-      updateUI();
-    }
-
-    // Bước 2: Bấm nút CƯỢC trên cột Tài hoặc Xỉu:
-    // - Nếu chưa chọn tiền hoặc đang bấm sang cửa khác -> Mở bảng chọn tiền cho cửa đó
-    // - Nếu đã chọn mức tiền cho cửa đó -> Nhấn nút CƯỢC trên Tài/Xỉu để xác nhận cược thành công!
-    async function handleSideCuocClick(side) {
-      if (!serverState || !serverState.canBet) {
-        setToast("⛔ Đã hết thời gian đặt cược phiên này!", "lose");
+      if (!selectedChip) {
+        setToast("⚠️ Vui lòng chọn chip tiền bên dưới trước!", "lose");
         return;
       }
       if (isSubmitting) return;
 
-      if (activeSide !== side || !pendingChip) {
-        activeSide = side;
-        document.getElementById("betDrawer").classList.add("open");
-        if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
-        renderChips();
-        updateUI();
-        return;
-      }
-
-      // Đã chọn tiền xong và nhấn lại vào nút CƯỢC trên Tài hoặc Xỉu -> Gửi lệnh đặt cược!
       isSubmitting = true;
       renderChips();
-      const chosenChip = pendingChip;
+      const chosenChip = selectedChip;
 
       try {
         const res = await fetch("/api/taixiu/bet", {
@@ -1112,24 +1091,16 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
             serverState.balance = data.newBalance;
             document.getElementById("balanceDisplay").textContent = fmtMoney(data.newBalance);
           }
-          pendingChip = null;
           if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
           setToast(\`✅ Cược \${side === "TAI" ? "TÀI" : "XỈU"} -\${fmtMoney(data.placedAmount)} thành công!\`, "win");
-          closeBetDrawer();
         }
       } catch (e) {
         setToast("Lỗi kết nối server, thử lại!", "lose");
       } finally {
         isSubmitting = false;
+        renderChips();
         updateUI();
       }
-    }
-
-    function closeBetDrawer() {
-      activeSide = null;
-      pendingChip = null;
-      document.getElementById("betDrawer").classList.remove("open");
-      updateUI();
     }
 
     function setToast(msg, tone = "") {
@@ -1159,28 +1130,8 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       document.getElementById("myBetTAI").textContent = myTAI > 0 ? \`Đã cược: \${fmtNum(myTAI)}đ\` : "";
       document.getElementById("myBetXIU").textContent = myXIU > 0 ? \`Đã cược: \${fmtNum(myXIU)}đ\` : "";
 
-      const btnTai = document.getElementById("btnCuocTAI");
-      const btnXiu = document.getElementById("btnCuocXIU");
-
-      // Cập nhật hiển thị trên nút CƯỢC của Tài và Xỉu
-      if (activeSide === "TAI" && pendingChip) {
-        btnTai.textContent = \`CƯỢC \${getChipShortLabel(pendingChip)}\`;
-        btnTai.classList.add("ready-confirm");
-      } else {
-        btnTai.textContent = myTAI > 0 ? \`CƯỢC • \${fmtNum(myTAI)}\` : "CƯỢC";
-        btnTai.classList.remove("ready-confirm");
-      }
-
-      if (activeSide === "XIU" && pendingChip) {
-        btnXiu.textContent = \`CƯỢC \${getChipShortLabel(pendingChip)}\`;
-        btnXiu.classList.add("ready-confirm");
-      } else {
-        btnXiu.textContent = myXIU > 0 ? \`CƯỢC • \${fmtNum(myXIU)}\` : "CƯỢC";
-        btnXiu.classList.remove("ready-confirm");
-      }
-
-      document.getElementById("colTAI").classList.toggle("selected", activeSide === "TAI" || myTAI > 0);
-      document.getElementById("colXIU").classList.toggle("selected", activeSide === "XIU" || myXIU > 0);
+      document.getElementById("colTAI").classList.toggle("selected", myTAI > 0);
+      document.getElementById("colXIU").classList.toggle("selected", myXIU > 0);
 
       const badge = document.getElementById("hubTimerBadge");
       const statusEl = document.getElementById("statusStrip");
@@ -1229,9 +1180,6 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
         }
 
         badge.textContent = \`\${serverState.timeLeft}s\`;
-        if (activeSide) {
-          closeBetDrawer();
-        }
 
         if (serverState.settlement && lastSettledRound !== serverState.roundId) {
           lastSettledRound = serverState.roundId;
@@ -1243,16 +1191,7 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
         }
       }
 
-      if (activeSide) {
-        const sideLabel = activeSide === "TAI" ? "TÀI" : "XỈU";
-        const titleEl = document.getElementById("betPanelTitle");
-        if (pendingChip) {
-          titleEl.textContent = \`✅ ĐÃ CHỌN \${getChipShortLabel(pendingChip)} — NHẤN NÚT CƯỢC TRÊN \${sideLabel} ĐỂ CHỐT\`;
-        } else {
-          titleEl.textContent = \`🎯 ĐANG CHỌN CỬA \${sideLabel} — CHỌN MỨC TIỀN BÊN DƯỚI\`;
-        }
-        renderChips();
-      }
+      renderChips();
 
       if (typeof serverState.balance === "number") {
         document.getElementById("balanceDisplay").textContent = fmtMoney(serverState.balance);
