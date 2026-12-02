@@ -43,8 +43,10 @@ const DEFAULT_CONFIG = {
   // Cấu hình tỷ lệ trả thưởng toàn bộ 9 game (Bot Admin có thể chỉnh được)
   taixiu_payout_rate: 1.95,
   taixiu_bao_rate: 3.0,        // Nổ Bão Tài Xỉu thắng x3
-  xocdia_payout_rate: 1.95,    // Chẵn / Lẻ Xóc Đĩa
-  xocdia_tu_rate: 3.0,         // Tứ Tử (4 Đỏ / 4 Trắng) thắng x3
+  xocdia_payout_rate: 1.95,    // Chẵn / Lẻ Xóc Đĩa (1:1.95)
+  xocdia_tu_rate: 14.5,        // 4 Trắng (⚪️⚪️⚪️⚪️) / 4 Đỏ (🔴🔴🔴🔴) (1:14.5)
+  xocdia_ba_rate: 3.95,        // 3 Đỏ 1 Trắng (🔴🔴🔴⚪️) / 3 Trắng 1 Đỏ (⚪️⚪️⚪️🔴) (1:3.95)
+  xocdia_hai_rate: 2.5,        // 2 Đỏ 2 Trắng (🔴🔴⚪️⚪️) (1:2.5)
   dabong_payout_rate: 1.6,     // Đá Bóng ⚽️ (vào lưới thắng x1.6)
   banbia_payout_rate: 1.9,     // Bắn Bia 🎯 (vòng 5 & hồng tâm 6 thắng x1.9)
   banbia_bullseye_rate: 3.5,   // Hồng Tâm 🎯 (value 6) thắng x3.5
@@ -2145,6 +2147,78 @@ const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       gap: 3px;
     }
 
+    /* HÀNG 5 Ô CƯỢC VỊ BÊN DƯỚI CHẴN / ĐĨA / LẺ */
+    .xd-sub-grid {
+      margin-top: 8px;
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 4px;
+      width: 100%;
+    }
+    .xd-sub-btn {
+      min-width: 0;
+      background: rgba(10, 12, 18, 0.76);
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      border-radius: 11px;
+      padding: 5px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .xd-sub-btn:active {
+      transform: scale(0.95);
+    }
+    .xd-sub-btn.selected {
+      background: rgba(246, 196, 83, 0.22);
+      border-color: rgba(246, 196, 83, 0.92);
+      box-shadow: 0 0 10px rgba(246, 196, 83, 0.32);
+    }
+    .xd-sub-btn.ready-confirm {
+      border-color: #fef08a;
+      animation: pulseConfirmBtn 1s infinite alternate;
+    }
+    .xd-sub-icons {
+      font-size: 9.2px;
+      line-height: 1.1;
+      letter-spacing: -0.6px;
+      white-space: nowrap;
+    }
+    .xd-sub-rate {
+      font-size: 9.5px;
+      font-weight: 900;
+      color: var(--gold-bright);
+    }
+    .xd-sub-mybet {
+      font-size: 8.5px;
+      font-weight: 800;
+      color: #6ee7b7;
+      min-height: 11px;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .xd-sub-action {
+      font-size: 8.5px;
+      font-weight: 900;
+      color: #f9fafb;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      padding: 1.5px 5px;
+      max-width: 96%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .xd-sub-btn.selected .xd-sub-action {
+      background: linear-gradient(180deg, #fde047 0%, #d97706 100%);
+      color: #111827;
+    }
+
     /* THANH SO CẦU 16 CHẤM */
     .bead-track {
       margin: 10px auto 2px;
@@ -2506,9 +2580,9 @@ const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       <div class="bead-track" id="beadTrack" style="margin: 0 auto 8px;"></div>
       <div class="status-strip" id="statusStrip">BẮT ĐẦU CƯỢC</div>
 
-      <div class="arena-row">
-        <!-- CỘT TÀI -->
-        <div class="side-col tai" id="colTAI">
+      <div class="arena-row" style="align-items: start;">
+        <!-- CỘT CHẴN (NÂNG LÊN PHÍA TRÊN) -->
+        <div class="side-col tai" id="colTAI" style="margin-top: -6px;">
           <div class="side-name">CHẴN</div>
           <div class="side-pool" id="poolTAI">0</div>
           <div class="side-my-bet" id="myBetTAI"></div>
@@ -2516,8 +2590,8 @@ const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
           <div class="side-players">👤 <span id="cntTAI">0</span></div>
         </div>
 
-        <!-- TRUNG TÂM: ĐĨA + 3 XÚC XẮC + Ô TRÒN SỐ ĐIỂM + BÁT ÚP -->
-        <div class="center-col">
+        <!-- TRUNG TÂM: ĐĨA + 4 QUÂN VỊ + BÁT ÚP -->
+        <div class="center-col" style="padding-top: 14px;">
           <div class="plate-arena" id="plateArena">
             <div class="ceramic-plate">
               <div class="ceramic-plate-inner">
@@ -2528,7 +2602,7 @@ const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
               </div>
             </div>
 
-            <div class="score-badge-circle" id="scoreCircleBadge">15</div>
+            <div class="score-badge-circle" id="scoreCircleBadge">2Đ</div>
 
             <div class="ceramic-bowl" id="ceramicBowl">
               <div class="bowl-base-ring">GAME BÀI<br>HUB</div>
@@ -2537,14 +2611,48 @@ const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
           <div style="font-size:11px;font-weight:900;color:#fde68a;background:#18181b;border:1px solid rgba(246,196,83,0.55);padding:2px 10px;border-radius:999px;" id="hubTimerBadge">30s</div>
         </div>
 
-        <!-- CỘT XỈU -->
-        <div class="side-col xiu" id="colXIU">
+        <!-- CỘT LẺ (NÂNG LÊN PHÍA TRÊN) -->
+        <div class="side-col xiu" id="colXIU" style="margin-top: -6px;">
           <div class="side-name">LẺ</div>
           <div class="side-pool" id="poolXIU">0</div>
           <div class="side-my-bet" id="myBetXIU"></div>
           <button class="side-cuoc-btn" id="btnCuocXIU" type="button" onclick="handleSideCuocClick('XIU')">CƯỢC</button>
           <div class="side-players"><span id="cntXIU">0</span> 👤</div>
         </div>
+      </div>
+
+      <!-- HÀNG 5 Ô CƯỢC VỊ BÊN DƯỚI -->
+      <div class="xd-sub-grid">
+        <button type="button" class="xd-sub-btn" id="colW4" onclick="handleSideCuocClick('W4')">
+          <div class="xd-sub-icons">⚪️⚪️⚪️⚪️</div>
+          <div class="xd-sub-rate">1:14.5</div>
+          <div class="xd-sub-mybet" id="myBetW4"></div>
+          <div class="xd-sub-action" id="btnCuocW4">CƯỢC</div>
+        </button>
+        <button type="button" class="xd-sub-btn" id="colR4" onclick="handleSideCuocClick('R4')">
+          <div class="xd-sub-icons">🔴🔴🔴🔴</div>
+          <div class="xd-sub-rate">1:14.5</div>
+          <div class="xd-sub-mybet" id="myBetR4"></div>
+          <div class="xd-sub-action" id="btnCuocR4">CƯỢC</div>
+        </button>
+        <button type="button" class="xd-sub-btn" id="colR3W1" onclick="handleSideCuocClick('R3W1')">
+          <div class="xd-sub-icons">🔴🔴🔴⚪️</div>
+          <div class="xd-sub-rate">1:3.95</div>
+          <div class="xd-sub-mybet" id="myBetR3W1"></div>
+          <div class="xd-sub-action" id="btnCuocR3W1">CƯỢC</div>
+        </button>
+        <button type="button" class="xd-sub-btn" id="colW3R1" onclick="handleSideCuocClick('W3R1')">
+          <div class="xd-sub-icons">⚪️⚪️⚪️🔴</div>
+          <div class="xd-sub-rate">1:3.95</div>
+          <div class="xd-sub-mybet" id="myBetW3R1"></div>
+          <div class="xd-sub-action" id="btnCuocW3R1">CƯỢC</div>
+        </button>
+        <button type="button" class="xd-sub-btn" id="colR2W2" onclick="handleSideCuocClick('R2W2')">
+          <div class="xd-sub-icons">🔴🔴⚪️⚪️</div>
+          <div class="xd-sub-rate">1:2.5</div>
+          <div class="xd-sub-mybet" id="myBetR2W2"></div>
+          <div class="xd-sub-action" id="btnCuocR2W2">CƯỢC</div>
+        </button>
       </div>
 
 
@@ -2755,7 +2863,16 @@ const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
           }
           pendingChip = null;
           if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
-          setToast(\`✅ Cược \${side === "TAI" ? "CHẴN" : "LẺ"} -\${fmtMoney(data.placedAmount)} thành công!\`, "win");
+          const XD_SIDE_NAMES = {
+            TAI: "CHẴN",
+            XIU: "LẺ",
+            W4: "4 TRẮNG ⚪️⚪️⚪️⚪️",
+            R4: "4 ĐỎ 🔴🔴🔴🔴",
+            R3W1: "3 ĐỎ 1 TRẮNG 🔴🔴🔴⚪️",
+            W3R1: "3 TRẮNG 1 ĐỎ ⚪️⚪️⚪️🔴",
+            R2W2: "2 ĐỎ 2 TRẮNG 🔴🔴⚪️⚪️"
+          };
+          setToast(\`✅ Cược \${XD_SIDE_NAMES[side] || side} -\${fmtMoney(data.placedAmount)} thành công!\`, "win");
           closeBetDrawer();
         }
       } catch (e) {
@@ -2823,6 +2940,25 @@ const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       document.getElementById("colTAI").classList.toggle("selected", activeSide === "TAI" || myTAI > 0);
       document.getElementById("colXIU").classList.toggle("selected", activeSide === "XIU" || myXIU > 0);
 
+      const subKeys = ["W4", "R4", "R3W1", "W3R1", "R2W2"];
+      subKeys.forEach((k) => {
+        const betVal = Number(serverState["myBet" + k] || 0);
+        const colEl = document.getElementById("col" + k);
+        const myEl = document.getElementById("myBet" + k);
+        const btnEl = document.getElementById("btnCuoc" + k);
+        if (myEl) myEl.textContent = betVal > 0 ? fmtNum(betVal) + "đ" : "";
+        if (colEl) colEl.classList.toggle("selected", activeSide === k || betVal > 0);
+        if (btnEl) {
+          if (activeSide === k && pendingChip) {
+            btnEl.textContent = "CƯỢC " + getChipShortLabel(pendingChip);
+            colEl && colEl.classList.add("ready-confirm");
+          } else {
+            btnEl.textContent = betVal > 0 ? fmtNum(betVal) : "CƯỢC";
+            colEl && colEl.classList.remove("ready-confirm");
+          }
+        }
+      });
+
       const badge = document.getElementById("hubTimerBadge");
       const statusEl = document.getElementById("statusStrip");
       const bowl = document.getElementById("ceramicBowl");
@@ -2888,7 +3024,16 @@ const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       }
 
       if (activeSide) {
-        const sideLabel = activeSide === "TAI" ? "CHẴN" : "LẺ";
+        const XD_LABELS = {
+          TAI: "CHẴN (1:1.95)",
+          XIU: "LẺ (1:1.95)",
+          W4: "4 TRẮNG ⚪️⚪️⚪️⚪️ (1:14.5)",
+          R4: "4 ĐỎ 🔴🔴🔴🔴 (1:14.5)",
+          R3W1: "3 ĐỎ 1 TRẮNG 🔴🔴🔴⚪️ (1:3.95)",
+          W3R1: "3 TRẮNG 1 ĐỎ ⚪️⚪️⚪️🔴 (1:3.95)",
+          R2W2: "2 ĐỎ 2 TRẮNG 🔴🔴⚪️⚪️ (1:2.5)"
+        };
+        const sideLabel = XD_LABELS[activeSide] || activeSide;
         const titleEl = document.getElementById("betPanelTitle");
         if (pendingChip) {
           titleEl.textContent = \`✅ ĐÃ CHỌN \${getChipShortLabel(pendingChip)} — NHẤN NÚT CƯỢC TRÊN \${sideLabel} ĐỂ CHỐT\`;
@@ -3911,24 +4056,30 @@ async function settleUserForXocDiaRoundIfNeeded(roundId, userId, ledger, config,
   if (!userEntry) return null;
   const betChan = Number(userEntry.tai || 0);
   const betLe = Number(userEntry.xiu || 0);
-  const totalBet = betChan + betLe;
+  const betW4 = Number(userEntry.W4 || 0);
+  const betR4 = Number(userEntry.R4 || 0);
+  const betR3W1 = Number(userEntry.R3W1 || 0);
+  const betW3R1 = Number(userEntry.W3R1 || 0);
+  const betR2W2 = Number(userEntry.R2W2 || 0);
+  const totalBet = betChan + betLe + betW4 + betR4 + betR3W1 + betW3R1 + betR2W2;
   if (totalBet <= 0) return null;
 
   const coins = await getDeterministicXocDiaCoins(roundId, env);
   const redCnt = coins.reduce((s, v) => s + v, 0);
-  const isQuad = redCnt === 4 || redCnt === 0;
   const isEven = redCnt % 2 === 0;
   const rate = config.xocdia_payout_rate || 1.95;
-  const tuRate = config.xocdia_tu_rate || 3.0;
+  const tuRate = config.xocdia_tu_rate || 14.5;
+  const baRate = config.xocdia_ba_rate || 3.95;
+  const haiRate = config.xocdia_hai_rate || 2.5;
 
   let payout = 0;
-  if (isQuad) {
-    payout = betChan > 0 ? Math.floor(betChan * tuRate) : 0;
-  } else if (isEven) {
-    payout = betChan > 0 ? Math.floor(betChan * rate) : 0;
-  } else {
-    payout = betLe > 0 ? Math.floor(betLe * rate) : 0;
-  }
+  if (isEven && betChan > 0) payout += Math.floor(betChan * rate);
+  if (!isEven && betLe > 0) payout += Math.floor(betLe * rate);
+  if (redCnt === 0 && betW4 > 0) payout += Math.floor(betW4 * tuRate);       // 4 Trắng 1:14.5
+  if (redCnt === 4 && betR4 > 0) payout += Math.floor(betR4 * tuRate);       // 4 Đỏ 1:14.5
+  if (redCnt === 3 && betR3W1 > 0) payout += Math.floor(betR3W1 * baRate);   // 3 Đỏ 1 Trắng 1:3.95
+  if (redCnt === 1 && betW3R1 > 0) payout += Math.floor(betW3R1 * baRate);   // 3 Trắng 1 Đỏ 1:3.95
+  if (redCnt === 2 && betR2W2 > 0) payout += Math.floor(betR2W2 * haiRate);  // 2 Đỏ 2 Trắng 1:2.5
 
   const net = payout - totalBet;
 
@@ -3954,7 +4105,7 @@ async function buildSharedXocDiaClientState(userId, config, env) {
   const clock = getSharedRoundClock();
   const ledger = await getSharedXocDiaLedger(clock.roundId, env);
   const ambient = getAmbientXocDiaPoolStats(clock.roundId, clock.elapsedInRound);
-  const userEntry = ledger.users[userId] || { tai: 0, xiu: 0 };
+  const userEntry = ledger.users[userId] || {};
 
   let coins = null;
   let settlement = null;
@@ -3978,6 +4129,11 @@ async function buildSharedXocDiaClientState(userId, config, env) {
     cntXIU: ambient.ambientCntLe + ledger.cntXiu,
     myBetTAI: Number(userEntry.tai || 0),
     myBetXIU: Number(userEntry.xiu || 0),
+    myBetW4: Number(userEntry.W4 || 0),
+    myBetR4: Number(userEntry.R4 || 0),
+    myBetR3W1: Number(userEntry.R3W1 || 0),
+    myBetW3R1: Number(userEntry.W3R1 || 0),
+    myBetR2W2: Number(userEntry.R2W2 || 0),
     coins,
     settlement,
     history,
@@ -4000,7 +4156,8 @@ async function handleSharedXocDiaBet(request, env) {
   const config = await loadBotConfig(env);
   const body = await request.json().catch(() => ({}));
   const userId = extractVerifiedTelegramUserId(body);
-  const side = body.side === "XIU" ? "XIU" : "TAI"; // TAI = CHẴN, XIU = LẺ
+  const allowedSides = ["TAI", "XIU", "W4", "R4", "R3W1", "W3R1", "R2W2"];
+  const side = allowedSides.includes(body.side) ? body.side : "TAI";
 
   if (config.maintenance_mode && !isAdmin(userId, env)) {
     return new Response(JSON.stringify({ ok: false, error: config.maintenance_msg }), {
@@ -4045,16 +4202,23 @@ async function handleSharedXocDiaBet(request, env) {
 
   const ledger = await getSharedXocDiaLedger(clock.roundId, env);
   if (!ledger.users[userId]) {
-    ledger.users[userId] = { tai: 0, xiu: 0, settled: false };
+    ledger.users[userId] = { tai: 0, xiu: 0, W4: 0, R4: 0, R3W1: 0, W3R1: 0, R2W2: 0, settled: false };
   }
   if (side === "TAI") {
-    if (ledger.users[userId].tai === 0) ledger.cntTai += 1;
-    ledger.users[userId].tai += betAmount;
+    if (!ledger.users[userId].tai) ledger.cntTai += 1;
+    ledger.users[userId].tai = (ledger.users[userId].tai || 0) + betAmount;
     ledger.totalTai += betAmount;
-  } else {
-    if (ledger.users[userId].xiu === 0) ledger.cntXiu += 1;
-    ledger.users[userId].xiu += betAmount;
+  } else if (side === "XIU") {
+    if (!ledger.users[userId].xiu) ledger.cntXiu += 1;
+    ledger.users[userId].xiu = (ledger.users[userId].xiu || 0) + betAmount;
     ledger.totalXiu += betAmount;
+  } else {
+    ledger.users[userId][side] = (ledger.users[userId][side] || 0) + betAmount;
+    if (side === "W4" || side === "R4" || side === "R2W2") {
+      ledger.totalTai += betAmount;
+    } else {
+      ledger.totalXiu += betAmount;
+    }
   }
   await saveSharedXocDiaLedger(clock.roundId, ledger, env);
 
@@ -4555,20 +4719,21 @@ async function handleCallbackQuery(callbackQuery, origin, config, env, botToken)
   }
 
   // =========================================================================
-  // GAME 2: XÓC ĐĨA ⚪ (CHẴN / LẺ - 4 ĐỒNG XU 🔴⚪️)
+  // GAME 2: XÓC ĐĨA ⚪ (CHẴN / LẺ + 5 CỬA VỊ - 4 ĐỒNG XU 🔴⚪️)
   // =========================================================================
   if (data === "game_xocdia") {
     const rate = config.xocdia_payout_rate || 1.95;
-    const tuRate = config.xocdia_tu_rate || 3.0;
+    const tuRate = config.xocdia_tu_rate || 14.5;
+    const baRate = config.xocdia_ba_rate || 3.95;
+    const haiRate = config.xocdia_hai_rate || 2.5;
     const guideText = [
       "⚪ <b>GAME XÓC ĐĨA - XÓC 4 ĐỒNG XU 🔴⚪️</b> ⚪",
       "",
-      "📖 <b>Cách chơi:</b>",
-      "• Hệ thống xóc ngẫu nhiên <b>4 đồng xu</b> hai mặt <b>Đỏ (🔴)</b> và <b>Trắng (⚪️)</b>.",
-      "• <b>CHẴN:</b> 4 Trắng (⚪️⚪️⚪️⚪️), 4 Đỏ (🔴🔴🔴🔴) hoặc 2 Đỏ 2 Trắng (🔴🔴⚪️⚪️).",
-      "• <b>LẺ:</b> 3 Đỏ 1 Trắng (🔴🔴🔴⚪️) hoặc 3 Trắng 1 Đỏ (⚪️⚪️⚪️🔴).",
-      `• Tỷ lệ trả thưởng thường: <b>x${rate}</b> tiền cược.`,
-      `• 💥 <b>NỔ TỨ TỬ</b> (4 Đỏ 🔴🔴🔴🔴 hoặc 4 Trắng ⚪️⚪️⚪️⚪️): Người chơi <b>THẮNG x${tuRate}</b> tiền cược!`,
+      "📖 <b>Tỷ lệ trả thưởng:</b>",
+      `• <b>CHẴN / LẺ:</b> <b>1:${rate}</b>`,
+      `• <b>⚪️⚪️⚪️⚪️ (4 Trắng) / 🔴🔴🔴🔴 (4 Đỏ):</b> <b>1:${tuRate}</b>`,
+      `• <b>🔴🔴🔴⚪️ (3 Đỏ) / ⚪️⚪️⚪️🔴 (3 Trắng):</b> <b>1:${baRate}</b>`,
+      `• <b>🔴🔴⚪️⚪️ (2 Đỏ 2 Trắng):</b> <b>1:${haiRate}</b>`,
       "",
       "👇 <b>Mời bạn chọn cửa đặt cược bên dưới:</b>",
     ].join("\n");
@@ -4586,6 +4751,17 @@ async function handleCallbackQuery(callbackQuery, origin, config, env, botToken)
               { text: "🔴 ĐẶT CHẴN", callback_data: "xd_side_CHAN" },
               { text: "⚪️ ĐẶT LẺ", callback_data: "xd_side_LE" },
             ],
+            [
+              { text: `⚪️⚪️⚪️⚪️ (1:${tuRate})`, callback_data: "xd_side_W4" },
+              { text: `🔴🔴🔴🔴 (1:${tuRate})`, callback_data: "xd_side_R4" },
+            ],
+            [
+              { text: `🔴🔴🔴⚪️ (1:${baRate})`, callback_data: "xd_side_R3W1" },
+              { text: `⚪️⚪️⚪️🔴 (1:${baRate})`, callback_data: "xd_side_W3R1" },
+            ],
+            [
+              { text: `🔴🔴⚪️⚪️ (1:${haiRate})`, callback_data: "xd_side_R2W2" },
+            ],
             [{ text: "🎮 Chọn game khác", callback_data: "back_to_games" }],
           ],
         },
@@ -4595,9 +4771,18 @@ async function handleCallbackQuery(callbackQuery, origin, config, env, botToken)
     return;
   }
 
-  if (data === "xd_side_CHAN" || data === "xd_side_LE") {
-    const side = data === "xd_side_CHAN" ? "CHAN" : "LE";
-    const sideLabel = side === "CHAN" ? "🔴 ĐẶT CHẴN" : "⚪️ ĐẶT LẺ";
+  if (data.startsWith("xd_side_")) {
+    const side = data.replace("xd_side_", "");
+    const xdLabels = {
+      CHAN: "🔴 ĐẶT CHẴN",
+      LE: "⚪️ ĐẶT LẺ",
+      W4: "⚪️⚪️⚪️⚪️ (4 Trắng)",
+      R4: "🔴🔴🔴🔴 (4 Đỏ)",
+      R3W1: "🔴🔴🔴⚪️ (3 Đỏ 1 Trắng)",
+      W3R1: "⚪️⚪️⚪️🔴 (3 Trắng 1 Đỏ)",
+      R2W2: "🔴🔴⚪️⚪️ (2 Đỏ 2 Trắng)",
+    };
+    const sideLabel = xdLabels[side] || side;
     const balance = await getUserBalance(userId, config, env);
 
     const betText = [
@@ -5157,10 +5342,21 @@ async function playTaiXiuRound(chatId, messageId, userId, side, amount, isAllIn,
 // 2. LOGIC XÓC ĐĨA 🔴⚪️
 // =========================================================================
 async function playXocDiaRound(chatId, messageId, userId, side, amount, isAllIn, config, env, botToken) {
-  const sideLabel = side === "CHAN" ? "🔴 ĐẶT CHẴN" : "⚪️ ĐẶT LẺ";
+  const xdLabels = {
+    CHAN: "🔴 ĐẶT CHẴN",
+    LE: "⚪️ ĐẶT LẺ",
+    W4: "⚪️⚪️⚪️⚪️ (4 Trắng)",
+    R4: "🔴🔴🔴🔴 (4 Đỏ)",
+    R3W1: "🔴🔴🔴⚪️ (3 Đỏ 1 Trắng)",
+    W3R1: "⚪️⚪️⚪️🔴 (3 Trắng 1 Đỏ)",
+    R2W2: "🔴🔴⚪️⚪️ (2 Đỏ 2 Trắng)",
+  };
+  const sideLabel = xdLabels[side] || side;
   const betTag = isAllIn ? `🔥 TẤT TAY (${amount.toLocaleString("vi-VN")}đ)` : `${amount.toLocaleString("vi-VN")}đ`;
   const rate = config.xocdia_payout_rate || 1.95;
-  const tuRate = config.xocdia_tu_rate || 3.0;
+  const tuRate = config.xocdia_tu_rate || 14.5;
+  const baRate = config.xocdia_ba_rate || 3.95;
+  const haiRate = config.xocdia_hai_rate || 2.5;
   const currentBalance = await getUserBalance(userId, config, env);
 
   await callTelegram(
@@ -5236,25 +5432,34 @@ async function playXocDiaRound(chatId, messageId, userId, side, amount, isAllIn,
     );
   }
 
-  const isQuad = redCount === 4 || redCount === 0;
   const isEven = redCount % 2 === 0;
-  let resultText = "";
+  let resultText = isEven
+    ? `🔴 CHẴN (${redCount} Đỏ - ${whiteCount} Trắng)`
+    : `⚪️ LẺ (${redCount} Đỏ - ${whiteCount} Trắng)`;
   let isWin = false;
   let winAmount = 0;
 
-  if (isQuad) {
+  if (side === "CHAN" && isEven) {
+    isWin = true;
+    winAmount = Math.floor(amount * rate);
+  } else if (side === "LE" && !isEven) {
+    isWin = true;
+    winAmount = Math.floor(amount * rate);
+  } else if (side === "W4" && redCount === 0) {
     isWin = true;
     winAmount = Math.floor(amount * tuRate);
-    const quadLabel = redCount === 4 ? "4 ĐỎ 🔴🔴🔴🔴" : "4 TRẮNG ⚪️⚪️⚪️⚪️";
-    resultText = `💥 NỔ TỨ TỬ (${quadLabel}) - THẮNG X${tuRate}`;
-  } else if (isEven) {
-    resultText = `🔴 CHẴN (${redCount} Đỏ - ${whiteCount} Trắng)`;
-    isWin = side === "CHAN";
-    winAmount = isWin ? Math.floor(amount * rate) : 0;
-  } else {
-    resultText = `⚪️ LẺ (${redCount} Đỏ - ${whiteCount} Trắng)`;
-    isWin = side === "LE";
-    winAmount = isWin ? Math.floor(amount * rate) : 0;
+  } else if (side === "R4" && redCount === 4) {
+    isWin = true;
+    winAmount = Math.floor(amount * tuRate);
+  } else if (side === "R3W1" && redCount === 3) {
+    isWin = true;
+    winAmount = Math.floor(amount * baRate);
+  } else if (side === "W3R1" && redCount === 1) {
+    isWin = true;
+    winAmount = Math.floor(amount * baRate);
+  } else if (side === "R2W2" && redCount === 2) {
+    isWin = true;
+    winAmount = Math.floor(amount * haiRate);
   }
 
   const netProfit = isWin ? winAmount - amount : -amount;
