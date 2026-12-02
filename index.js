@@ -2091,29 +2091,31 @@ const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       gap: 3px;
     }
 
-    /* HÀNG 5 Ô CƯỢC VỊ VUÔNG GÓC TO RÕ: [4T, 4Đ] | [2Đ 2T GIỮA] | [3Đ 1T, 3T 1Đ] */
+    /* HÀNG 5 Ô CƯỢC VỊ THU GỌN: [4T, 4Đ] | [2Đ 2T GIỮA] | [3Đ 1T, 3T 1Đ] */
     .xd-sub-grid {
-      margin-top: 8px;
+      margin-top: 6px;
       display: grid;
       grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 5px;
-      width: 100%;
+      gap: 4px;
+      width: 96%;
+      margin-left: auto;
+      margin-right: auto;
     }
     .xd-sub-btn {
       min-width: 0;
-      min-height: 68px;
+      min-height: 50px;
       background: rgba(10, 12, 18, 0.84);
-      border: 1.8px solid rgba(246, 196, 83, 0.36);
-      border-radius: 15px;
-      padding: 7px 2px 6px;
+      border: 1.5px solid rgba(246, 196, 83, 0.36);
+      border-radius: 12px;
+      padding: 4px 2px 4px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 4px;
+      gap: 2px;
       cursor: pointer;
       transition: all 0.15s ease;
-      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.55);
     }
     .xd-sub-btn.center-mid {
       border-color: rgba(246, 196, 83, 0.72);
@@ -2132,21 +2134,23 @@ const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       animation: pulseConfirmBtn 1s infinite alternate;
     }
     .xd-sub-icons {
-      font-size: 11.5px;
-      line-height: 1.15;
-      letter-spacing: -0.4px;
+      font-size: 9.8px;
+      line-height: 1.1;
+      letter-spacing: -0.6px;
       white-space: nowrap;
     }
     .xd-sub-rate {
-      font-size: 11px;
+      font-size: 9.5px;
       font-weight: 950;
       color: var(--gold-bright);
+      line-height: 1.1;
     }
     .xd-sub-mybet {
-      font-size: 9px;
+      font-size: 8px;
       font-weight: 800;
       color: #6ee7b7;
-      min-height: 12px;
+      min-height: 10px;
+      line-height: 1.1;
       max-width: 100%;
       overflow: hidden;
       text-overflow: ellipsis;
