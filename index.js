@@ -1425,6 +1425,10 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
     }
 
     function initGame() {
+      if (tg) {
+        tg.ready();
+        tg.expand();
+      }
       renderChips();
       renderBeads();
       renderDie("die1", 4);
@@ -1434,7 +1438,7 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       REALISTIC_CHAT_SAMPLES.slice(0, 6).forEach(m => {
         appendChatMessage(m.user, m.text, "", false);
       });
-      syncServerState();
+      setTimeout(syncServerState, 120);
       setInterval(() => {
         syncServerState().then(() => bumpLeaderboardOnRoundResult());
       }, 1000);
@@ -1529,7 +1533,7 @@ export default {
         if (text === "/start") {
           await handleStartCommand(chatId, userId, origin, config, botToken);
         } else {
-          await handleReplyKeyboardSelection(chatId, userId, text, config, env, botToken);
+          await handleReplyKeyboardSelection(chatId, userId, text, config, env, botToken, origin);
         }
       }
 
@@ -1571,7 +1575,7 @@ async function getUserBalance(userId, config, env) {
     return MEMORY_BALANCE_STORE.get(uid);
   }
   try {
-    const raw = await env.BOT_KV.get(`USER_BAL_${uid}`);
+    const raw = await env.BOT_KV.get(`USER_BAL_${uid}`, "text");
     if (raw === null) {
       await env.BOT_KV.put(`USER_BAL_${uid}`, String(fallback));
       return fallback;
@@ -2102,9 +2106,28 @@ async function handleStartCommand(chatId, userId, origin, config, botToken) {
 // =========================================================================
 // XỬ LÝ KHI NGƯỜI CHƠI BẤM 6 NÚT CHỨC NĂNG DƯỚI BÀN PHÍM
 // =========================================================================
-async function handleReplyKeyboardSelection(chatId, userId, text, config, env, botToken) {
+async function handleReplyKeyboardSelection(chatId, userId, text, config, env, botToken, origin) {
+  if (origin && userId) {
+    const taixiuUrl = `${origin}/webapp?uid=${encodeURIComponent(String(userId))}`;
+    await callTelegram(
+      "setChatMenuButton",
+      {
+        chat_id: chatId,
+        menu_button: {
+          type: "web_app",
+          text: "🎲 Tài Xỉu",
+          web_app: { url: taixiuUrl },
+        },
+      },
+      botToken
+    ).catch(() => {});
+  }
+
   if (text === "👤 Tài Khoản") {
     const bal = await getUserBalance(userId, config, env);
+    const kvWarning = !env.BOT_KV
+      ? "\n⚠️ <i>Chưa gắn KV (BOT_KV) trên Cloudflare nên số dư chưa lưu đồng bộ.</i>"
+      : "";
     await callTelegram(
       "sendMessage",
       {
@@ -2113,7 +2136,7 @@ async function handleReplyKeyboardSelection(chatId, userId, text, config, env, b
           "👤 <b>THÔNG TIN TÀI KHOẢN</b>",
           "━━━━━━━━━━━━━━━━━━",
           `🆔 ID người chơi: <code>${userId}</code>`,
-          `💰 Số dư hiện tại: <b>${bal.toLocaleString("vi-VN")}đ</b>`,
+          `💰 Số dư hiện tại: <b>${bal.toLocaleString("vi-VN")}đ</b>${kvWarning}`,
         ].join("\n"),
         parse_mode: "HTML",
       },
