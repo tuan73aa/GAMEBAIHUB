@@ -3348,16 +3348,19 @@ function buildInlineKeyboard(config, origin, userId) {
 }
 
 function buildReplyKeyboard(config, origin, userId) {
-  const uidParam = encodeURIComponent(String(userId));
-  const taixiuUrl = `${origin}/webapp?uid=${uidParam}`;
   const baseRows = (config.reply_keyboard || DEFAULT_CONFIG.reply_keyboard).filter(
-    (row) => !row.some((b) => b.text === "Bắt đầu" || b.text === "🚀 Bắt Đầu" || b.text === "🎲 Tài Xỉu")
+    (row) =>
+      !row.some(
+        (b) =>
+          b.text === "Bắt đầu" ||
+          b.text === "🚀 Bắt Đầu" ||
+          b.text === "🎲 Tài Xỉu" ||
+          b.text === "📋 Danh sách game" ||
+          b.text === "Danh sách game"
+      )
   );
   return [
-    [
-      { text: "🎲 Tài Xỉu", web_app: { url: taixiuUrl } },
-      { text: "Bắt đầu" },
-    ],
+    [{ text: "📋 Danh sách game" }],
     ...baseRows,
   ];
 }
@@ -4233,6 +4236,8 @@ async function handleStartCommand(chatId, userId, origin, config, botToken) {
       {
         commands: [
           { command: "start", description: "Bắt đầu / Mở sảnh Game Bài Hub" },
+          { command: "games", description: "Mở danh sách trò chơi" },
+          { command: "account", description: "Xem thông tin tài khoản & số dư" },
         ],
       },
       botToken
@@ -4242,9 +4247,7 @@ async function handleStartCommand(chatId, userId, origin, config, botToken) {
       {
         chat_id: chatId,
         menu_button: {
-          type: "web_app",
-          text: "🎲 Tài Xỉu",
-          web_app: { url: taixiuUrl },
+          type: "commands",
         },
       },
       botToken
@@ -4311,19 +4314,50 @@ async function handleStartCommand(chatId, userId, origin, config, botToken) {
 // =========================================================================
 async function handleReplyKeyboardSelection(chatId, userId, text, config, env, botToken, origin) {
   if (origin && userId) {
-    const taixiuUrl = `${origin}/webapp?uid=${encodeURIComponent(String(userId))}`;
     await callTelegram(
       "setChatMenuButton",
       {
         chat_id: chatId,
         menu_button: {
-          type: "web_app",
-          text: "🎲 Tài Xỉu",
-          web_app: { url: taixiuUrl },
+          type: "commands",
         },
       },
       botToken
     ).catch(() => {});
+  }
+
+  if (text === "📋 Danh sách game" || text === "Danh sách game" || /^\/games(@\w+)?$/i.test(text)) {
+    await callTelegram(
+      "sendMessage",
+      {
+        chat_id: chatId,
+        text: config.menu_prompt || "⚡ Chọn trò chơi hoặc chức năng bên dưới:",
+        reply_markup: {
+          inline_keyboard: buildInlineKeyboard(config, origin, userId),
+        },
+      },
+      botToken
+    );
+    return;
+  }
+
+  if (/^\/account(@\w+)?$/i.test(text)) {
+    const bal = await getUserBalance(userId, config, env);
+    await callTelegram(
+      "sendMessage",
+      {
+        chat_id: chatId,
+        text: [
+          "👤 <b>THÔNG TIN TÀI KHOẢN</b>",
+          "━━━━━━━━━━━━━━━━━━",
+          `🆔 ID người chơi: <code>${userId}</code>`,
+          `💰 Số dư hiện tại: <b>${bal.toLocaleString("vi-VN")}đ</b>`,
+        ].join("\n"),
+        parse_mode: "HTML",
+      },
+      botToken
+    );
+    return;
   }
 
   if (text === "👤 Tài Khoản") {
