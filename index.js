@@ -798,7 +798,7 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       const pat = PIP_PATTERNS[val] || PIP_PATTERNS[1];
       const red = val === 1 || val === 4;
       el.innerHTML = pat.map(p =>
-        p ? `<span class="pip ${red ? "red" : ""}"></span>` : `<span class="pip empty"></span>`
+        p ? \`<span class="pip \${red ? "red" : ""}"></span>\` : \`<span class="pip empty"></span>\`
       ).join("");
     }
 
@@ -807,29 +807,29 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       track.innerHTML = beadHistory.slice(-16).map((v, idx, arr) => {
         const cls = v === 1 ? "tai" : "xiu";
         const isLast = idx === arr.length - 1 ? "latest" : "";
-        return `<span class="bead-dot ${cls} ${isLast}"></span>`;
+        return \`<span class="bead-dot \${cls} \${isLast}"></span>\`;
       }).join("");
     }
 
     function renderChips() {
       const row = document.getElementById("chipRow");
-      row.innerHTML = CHIPS.map(c => `
-        <button type="button" class="chip-btn ${c.allin ? "allin" : ""} ${selectedChip === c.value ? "active" : ""}"
-          onclick="chooseChip(${typeof c.value === "string" ? `'${c.value}'` : c.value})">
-          ${c.label}
+      row.innerHTML = CHIPS.map(c => \`
+        <button type="button" class="chip-btn \${c.allin ? "allin" : ""} \${selectedChip === c.value ? "active" : ""}"
+          onclick="chooseChip(\${typeof c.value === "string" ? \`'\${c.value}'\` : c.value})">
+          \${c.label}
         </button>
-      `).join("");
+      \`).join("");
     }
 
     function updateTableUI() {
-      document.getElementById("roundCode").textContent = `#${roundNumber}`;
+      document.getElementById("roundCode").textContent = \`#\${roundNumber}\`;
       document.getElementById("poolTAI").textContent = fmtNum(poolTAI);
       document.getElementById("poolXIU").textContent = fmtNum(poolXIU);
       document.getElementById("cntTAI").textContent = cntTAI;
       document.getElementById("cntXIU").textContent = cntXIU;
 
-      document.getElementById("myBetTAI").textContent = myBetTAI > 0 ? `Cược: ${fmtNum(myBetTAI)}` : "";
-      document.getElementById("myBetXIU").textContent = myBetXIU > 0 ? `Cược: ${fmtNum(myBetXIU)}` : "";
+      document.getElementById("myBetTAI").textContent = myBetTAI > 0 ? \`Cược: \${fmtNum(myBetTAI)}\` : "";
+      document.getElementById("myBetXIU").textContent = myBetXIU > 0 ? \`Cược: \${fmtNum(myBetXIU)}\` : "";
 
       document.getElementById("colTAI").classList.toggle("selected", selectedSide === "TAI");
       document.getElementById("colXIU").classList.toggle("selected", selectedSide === "XIU");
@@ -839,15 +839,15 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
 
       if (phase === "BETTING") {
         badge.textContent = timerSec <= LOCK_BET_SECONDS
-          ? `🔒 ${Math.max(0, timerSec)}s`
-          : `⏱ ${Math.max(0, timerSec)}s`;
+          ? \`🔒 \${Math.max(0, timerSec)}s\`
+          : \`⏱ \${Math.max(0, timerSec)}s\`;
         document.getElementById("statusStrip").textContent = timerSec <= LOCK_BET_SECONDS
           ? "⛔ 5 giây cuối — Ngừng nhận cược!"
           : "Mời bạn đặt cược • Chúc may mắn!";
       } else if (phase === "OPENING") {
         badge.textContent = "🥣 MỞ BÁT";
       } else {
-        badge.textContent = `⏳ ${Math.max(0, timerSec)}s`;
+        badge.textContent = \`⏳ \${Math.max(0, timerSec)}s\`;
       }
 
       const confirmBtn = document.getElementById("confirmBtn");
@@ -857,8 +857,8 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
 
       if (phase === "BETTING") {
         confirmBtn.textContent = canBet
-          ? `💰 CƯỢC ${sideLabel} • ${chipLabel}`
-          : `🔒 ĐÃ KHÓA CƯỢC (5S CUỐI: ${Math.max(0, timerSec)}s)`;
+          ? \`💰 CƯỢC \${sideLabel} • \${chipLabel}\`
+          : \`🔒 ĐÃ KHÓA CƯỢC (5S CUỐI: \${Math.max(0, timerSec)}s)\`;
       } else {
         confirmBtn.textContent = "⏳ ĐANG MỞ BÁT / TÍNH KẾT QUẢ...";
       }
@@ -893,7 +893,7 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
 
       let amountToAdd = 0;
       if (selectedChip === "ALL") {
-        const balText = document.getElementById("balanceDisplay").textContent.replace(/[^\d]/g, "");
+        const balText = document.getElementById("balanceDisplay").textContent.replace(/[^\\d]/g, "");
         amountToAdd = parseInt(balText, 10) || 10000;
       } else {
         amountToAdd = selectedChip;
@@ -910,7 +910,7 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       }
 
       if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred("light");
-      setToast(`Đã ghi nhận cược ${selectedSide === "TAI" ? "TÀI" : "XỈU"} +${fmtMoney(amountToAdd)}`, "win");
+      setToast(\`Đã ghi nhận cược \${selectedSide === "TAI" ? "TÀI" : "XỈU"} +\${fmtMoney(amountToAdd)}\`, "win");
       updateTableUI();
     }
 
@@ -983,15 +983,15 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
         document.getElementById("balanceDisplay").textContent = fmtMoney(resData.newBalance);
       }
 
-      const outcomeText = isTaiResult ? `TÀI ${sum}` : `XỈU ${sum}`;
-      document.getElementById("statusStrip").textContent = `Kết quả: ${outcomeText} [${a}-${b}-${c}]`;
+      const outcomeText = isTaiResult ? \`TÀI \${sum}\` : \`XỈU \${sum}\`;
+      document.getElementById("statusStrip").textContent = \`Kết quả: \${outcomeText} [\${a}-\${b}-\${c}]\`;
 
       if (totalUserBet > 0) {
         if (resData.isWin) {
-          setToast(`🎉 Thắng ${outcomeText} +${fmtMoney(resData.winAmount)}`, "win");
+          setToast(\`🎉 Thắng \${outcomeText} +\${fmtMoney(resData.winAmount)}\`, "win");
           if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
         } else {
-          setToast(`Thua ${outcomeText} -${fmtMoney(resData.betAmount)}`, "lose");
+          setToast(\`Thua \${outcomeText} -\${fmtMoney(resData.betAmount)}\`, "lose");
           if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("error");
         }
       } else {
