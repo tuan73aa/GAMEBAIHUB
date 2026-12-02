@@ -240,6 +240,37 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       position: relative;
     }
 
+    /* Ô TRÒN SỐ ĐIỂM GÓC PHẢI TRÊN CỦA ĐĨA (VỊ TRÍ KHOANH ĐỎ) */
+    .score-badge-circle {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 25%, #ef4444 0%, #b91c1c 80%, #7f1d1d 100%);
+      border: 2px solid #fef08a;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 950;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 15;
+      box-shadow:
+        0 4px 10px rgba(0, 0, 0, 0.75),
+        inset 0 1px 2px rgba(255, 255, 255, 0.45);
+      font-variant-numeric: tabular-nums;
+    }
+    .score-badge-circle.visible {
+      display: flex;
+      animation: popScore 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes popScore {
+      from { transform: scale(0.4); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
     .die-3d {
       position: absolute;
       width: 32px;
@@ -318,13 +349,18 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       padding: 4px;
     }
 
-    .plate-arena.shaking {
-      animation: arenaShake 0.12s infinite alternate;
+    /* LẮC BÁT CHỈ 1 LẦN KHI ĐẬY NẮP PHIÊN MỚI */
+    .plate-arena.shake-once {
+      animation: arenaShakeOnce 0.55s cubic-bezier(0.36, 0.07, 0.19, 0.97) 1;
     }
-    @keyframes arenaShake {
-      0% { transform: translate(-5px, -3px) rotate(-4deg) scale(1.03); }
-      50% { transform: translate(4px, 3px) rotate(4deg) scale(1.03); }
-      100% { transform: translate(-3px, 4px) rotate(-3deg) scale(1.03); }
+    @keyframes arenaShakeOnce {
+      0%   { transform: translate(0, 0) rotate(0deg) scale(1); }
+      15%  { transform: translate(-6px, -4px) rotate(-5deg) scale(1.04); }
+      32%  { transform: translate(6px, 3px) rotate(5deg) scale(1.04); }
+      48%  { transform: translate(-5px, 4px) rotate(-4deg) scale(1.03); }
+      65%  { transform: translate(5px, -3px) rotate(4deg) scale(1.03); }
+      82%  { transform: translate(-3px, 2px) rotate(-2deg) scale(1.01); }
+      100% { transform: translate(0, 0) rotate(0deg) scale(1); }
     }
 
     .ceramic-bowl.opened {
@@ -333,7 +369,7 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       pointer-events: none;
     }
 
-    /* DÒNG TRẠNG THÁI CHỈ HIỆN KHI ĐẬY NẮP / MỞ BÁT (ĐÃ XOÁ "MỜI BẠN ĐẶT CƯỢC • CHÚC MAY MẮN!") */
+    /* DÒNG TRẠNG THÁI: CHỈ HIỆN "BẮT ĐẦU CƯỢC" KHI ĐẬY NẮP LẠI (ĐÃ XOÁ HOÀN TOÀN DÒNG "ĐANG MỞ BÁT...") */
     .status-strip {
       text-align: center;
       font-size: 12px;
@@ -413,12 +449,14 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       color: #ffffff;
       font-size: 11px;
       font-weight: 900;
-      letter-spacing: 0.6px;
-      padding: 6px 15px;
+      letter-spacing: 0.4px;
+      padding: 6px 12px;
       border-radius: 999px;
       cursor: pointer;
       box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55);
       transition: transform 0.1s ease, border-color 0.15s ease;
+      max-width: 100%;
+      white-space: nowrap;
     }
     .side-col.selected .side-cuoc-btn {
       background: linear-gradient(180deg, #fde047 0%, #d97706 100%);
@@ -469,7 +507,7 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       box-shadow: 0 0 0 2px #facc15;
     }
 
-    /* KHỐI CHỌN MỆNH GIÁ CƯỢC — CHỈ HIỆN KHI BẤM NÚT "CƯỢC" TRÊN TÀI HOẶC XỈU */
+    /* KHỐI CHỌN MỆNH GIÁ CƯỢC — ĐÃ XOÁ NÚT ĐẶT CƯỢC Ở DƯỚI, CHỌN MỨC TIỀN LÀ ĐẶT TRỰC TIẾP LÊN NÚT CƯỢC CỦA TÀI / XỈU */
     .controls-card {
       margin-top: 12px;
       background: var(--panel);
@@ -510,17 +548,20 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       gap: 7px;
-      margin-bottom: 10px;
     }
     .chip-btn {
       background: var(--panel-2);
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.14);
       color: var(--text);
-      padding: 9px 4px;
+      padding: 10px 4px;
       border-radius: 10px;
       font-size: 12px;
       font-weight: 800;
       cursor: pointer;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+    .chip-btn:active {
+      transform: scale(0.95);
     }
     .chip-btn.active {
       background: linear-gradient(135deg, #fde047 0%, #d97706 100%);
@@ -535,20 +576,7 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       background: linear-gradient(135deg, #ef4444, #b91c1c);
       color: #ffffff;
     }
-    .confirm-btn {
-      width: 100%;
-      padding: 13px;
-      border: none;
-      border-radius: 13px;
-      background: linear-gradient(135deg, #f5b942 0%, #d97706 100%);
-      color: #111827;
-      font-size: 14px;
-      font-weight: 950;
-      letter-spacing: 0.4px;
-      cursor: pointer;
-      box-shadow: 0 6px 18px rgba(217, 119, 6, 0.35);
-    }
-    .confirm-btn:disabled {
+    .chip-btn:disabled {
       opacity: 0.5;
       cursor: not-allowed;
     }
@@ -586,7 +614,7 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
     </div>
 
     <div class="table-board">
-      <!-- CHỈ HIỆN "BẮT ĐẦU CƯỢC" KHI ĐẬY NẮP LẠI HOẶC KẾT QUẢ KHI MỞ BÁT -->
+      <!-- CHỈ HIỆN "BẮT ĐẦU CƯỢC" KHI ĐẬY NẮP LẠI (ĐÃ XOÁ DÒNG "ĐANG MỞ BÁT...") -->
       <div class="status-strip" id="statusStrip">🥣 BẮT ĐẦU CƯỢC</div>
 
       <div class="arena-row">
@@ -599,7 +627,7 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
           <div class="side-players">👤 <span id="cntTAI">0</span></div>
         </div>
 
-        <!-- TRUNG TÂM: ĐĨA + 3 XÚC XẮC + BÁT ÚP -->
+        <!-- TRUNG TÂM: ĐĨA + 3 XÚC XẮC + Ô TRÒN SỐ ĐIỂM + BÁT ÚP -->
         <div style="display:flex;flex-direction:column;align-items:center;gap:4px;">
           <div class="plate-arena" id="plateArena">
             <div class="ceramic-plate">
@@ -609,6 +637,9 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
                 <div class="die-3d die-3" id="die3"></div>
               </div>
             </div>
+
+            <!-- Ô TRÒN ĐỎ HIỂN THỊ TỔNG ĐIỂM NGAY GÓC PHẢI TRÊN CỦA ĐĨA -->
+            <div class="score-badge-circle" id="scoreCircleBadge">15</div>
 
             <div class="ceramic-bowl" id="ceramicBowl">
               <div class="bowl-base-ring">GAME BÀI<br>HUB</div>
@@ -631,14 +662,13 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       <div class="bead-track" id="beadTrack"></div>
     </div>
 
-    <!-- KHUNG CHỌN MỆNH GIÁ TIỀN (CHỈ MỞ RA KHI NHẤN VÀO NÚT CƯỢC TRÊN TÀI HOẶC XỈU) -->
+    <!-- KHUNG CHỌN MỆNH GIÁ TIỀN (CHỈ HIỆN MỨC TIỀN, CHỌN MỨC TIỀN LÀ ĐẶT CƯỢC TRỰC TIẾP LÊN NÚT CƯỢC CỦA TÀI / XỈU) -->
     <div class="controls-card" id="betDrawer">
       <div class="bet-panel-head">
         <span id="betPanelTitle">🎯 CHỌN MỨC TIỀN CƯỢC</span>
         <button type="button" class="close-bet-btn" onclick="closeBetDrawer()">✕ Đóng</button>
       </div>
       <div class="chip-row" id="chipRow"></div>
-      <button class="confirm-btn" id="confirmBtn" onclick="submitBet()">💰 XÁC NHẬN CƯỢC</button>
     </div>
 
     <div class="toast-banner" id="toastBanner"></div>
@@ -652,19 +682,15 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
     }
 
     const urlParams = new URLSearchParams(window.location.search);
-    const userId = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id)
+    const tgUserId = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id)
       ? String(tg.initDataUnsafe.user.id)
-      : (urlParams.get("uid") || "guest_demo");
+      : "";
+    const queryUid = urlParams.get("uid") || "";
+    const userId = tgUserId || (queryUid && queryUid !== "undefined" ? queryUid : "guest_demo");
 
-    // Đồng bộ phiên server chung theo mốc thời gian chuẩn UTC (chu kỳ 40s = 30s cược + 10s mở bát)
-    const ROUND_CYCLE_SEC = 40;
-    const BET_DURATION = 30;
-    const LOCK_BET_SECONDS = 5;
-
-    let selectedSide = null; // Chỉ có giá trị khi người dùng bấm nút CƯỢC trên TÀI hoặc XỈU
-    let selectedChip = 10000;
+    let selectedSide = null;
+    let selectedChip = null;
     let lastRenderedRound = -1;
-    let lastPhase = "";
     let lastSettledRound = -1;
     let serverState = null;
     let isSubmitting = false;
@@ -718,9 +744,11 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
 
     function renderChips() {
       const row = document.getElementById("chipRow");
+      const disabledAttr = (!serverState || !serverState.canBet || isSubmitting) ? "disabled" : "";
       row.innerHTML = CHIPS.map(c => \`
         <button type="button" class="chip-btn \${c.allin ? "allin" : ""} \${selectedChip === c.value ? "active" : ""}"
-          onclick="chooseChip(\${typeof c.value === "string" ? \`'\${c.value}'\` : c.value})">
+          \${disabledAttr}
+          onclick="selectAndPlaceBet(\${typeof c.value === "string" ? \`'\${c.value}'\` : c.value})">
           \${c.label}
         </button>
       \`).join("");
@@ -734,6 +762,7 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       selectedSide = side;
       if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
       document.getElementById("betDrawer").classList.add("open");
+      renderChips();
       updateUI();
     }
 
@@ -743,17 +772,17 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       updateUI();
     }
 
-    function chooseChip(val) {
-      selectedChip = val;
-      if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
-      renderChips();
-      updateUI();
-    }
-
     function setToast(msg, tone = "") {
       const el = document.getElementById("toastBanner");
       el.className = "toast-banner" + (tone ? " " + tone : "");
       el.textContent = msg;
+    }
+
+    function triggerSingleBowlShake() {
+      const arena = document.getElementById("plateArena");
+      arena.classList.remove("shake-once");
+      void arena.offsetWidth;
+      arena.classList.add("shake-once");
     }
 
     function updateUI() {
@@ -767,36 +796,39 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
 
       const myTAI = serverState.myBetTAI || 0;
       const myXIU = serverState.myBetXIU || 0;
-      document.getElementById("myBetTAI").textContent = myTAI > 0 ? \`Bạn cược: \${fmtNum(myTAI)}\` : "";
-      document.getElementById("myBetXIU").textContent = myXIU > 0 ? \`Bạn cược: \${fmtNum(myXIU)}\` : "";
+      document.getElementById("myBetTAI").textContent = myTAI > 0 ? \`Đã đặt: \${fmtNum(myTAI)}đ\` : "";
+      document.getElementById("myBetXIU").textContent = myXIU > 0 ? \`Đã đặt: \${fmtNum(myXIU)}đ\` : "";
 
-      // Cập nhật chữ trên nút CƯỢC của Tài và Xỉu
+      // Hiển thị số tiền đặt cược trực tiếp trên nút CƯỢC của Tài và Xỉu
       const btnTai = document.getElementById("btnCuocTAI");
       const btnXiu = document.getElementById("btnCuocXIU");
-      btnTai.textContent = myTAI > 0 ? \`CƯỢC (\${fmtNum(myTAI)})\` : "CƯỢC";
-      btnXiu.textContent = myXIU > 0 ? \`CƯỢC (\${fmtNum(myXIU)})\` : "CƯỢC";
+      btnTai.textContent = myTAI > 0 ? \`CƯỢC • \${fmtNum(myTAI)}\` : "CƯỢC";
+      btnXiu.textContent = myXIU > 0 ? \`CƯỢC • \${fmtNum(myXIU)}\` : "CƯỢC";
 
-      document.getElementById("colTAI").classList.toggle("selected", selectedSide === "TAI");
-      document.getElementById("colXIU").classList.toggle("selected", selectedSide === "XIU");
+      document.getElementById("colTAI").classList.toggle("selected", selectedSide === "TAI" || myTAI > 0);
+      document.getElementById("colXIU").classList.toggle("selected", selectedSide === "XIU" || myXIU > 0);
 
       const badge = document.getElementById("hubTimerBadge");
       const statusEl = document.getElementById("statusStrip");
       const bowl = document.getElementById("ceramicBowl");
-      const arena = document.getElementById("plateArena");
+      const scoreCircle = document.getElementById("scoreCircleBadge");
 
-      // Khi chuyển sang phiên mới -> Đậy nắp bát lại và hiện dòng "BẮT ĐẦU CƯỢC"
+      // Khi bắt đầu phiên mới -> Đậy nắp lại, lắc bát đúng 1 lần duy nhất, hiện "BẮT ĐẦU CƯỢC"
       if (lastRenderedRound !== serverState.roundId) {
         lastRenderedRound = serverState.roundId;
         bowl.classList.remove("opened");
-        arena.classList.remove("shaking");
+        scoreCircle.classList.remove("visible");
         setToast("");
+        if (serverState.phase === "BETTING") {
+          triggerSingleBowlShake();
+        }
       }
 
       if (serverState.phase === "BETTING") {
         bowl.classList.remove("opened");
-        arena.classList.remove("shaking");
+        scoreCircle.classList.remove("visible");
 
-        // Khi đậy nắp lại ở đầu phiên (5 giây đầu) hiện "🥣 BẮT ĐẦU CƯỢC", sau đó ẩn đi (không hiện mời bạn đặt cược)
+        // Khi đậy nắp lại ở đầu phiên hiện "🥣 BẮT ĐẦU CƯỢC", không bao giờ hiện "ĐANG MỞ BÁT..."
         if (serverState.elapsedInRound < 6) {
           statusEl.classList.remove("hidden");
           statusEl.textContent = "🥣 BẮT ĐẦU CƯỢC";
@@ -811,72 +843,40 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
           ? \`⏱ \${serverState.timeLeft}s\`
           : \`🔒 \${serverState.timeLeft}s\`;
       } else {
-        // Phase RESULT: Mở bát công bố kết quả server chung
-        if (lastPhase !== "RESULT") {
-          arena.classList.add("shaking");
-          statusEl.classList.remove("hidden");
-          statusEl.textContent = "🥣 ĐANG MỞ BÁT...";
-          setTimeout(() => {
-            arena.classList.remove("shaking");
-            if (serverState && serverState.dice) {
-              const [a, b, c] = serverState.dice;
-              renderDie("die1", a);
-              renderDie("die2", b);
-              renderDie("die3", c);
-              const sum = a + b + c;
-              const isTriple = a === b && b === c;
-              const outcomeText = isTriple
-                ? \`💥 BÃO \${a}-\${b}-\${c}\`
-                : (sum >= 11 ? \`TÀI \${sum}\` : \`XỈU \${sum}\`);
-              statusEl.classList.remove("hidden");
-              statusEl.textContent = \`Kết quả: \${outcomeText} [\${a}-\${b}-\${c}]\`;
-            }
-            bowl.classList.add("opened");
-          }, 700);
-        } else if (serverState.dice) {
+        // Phase RESULT: Mở bát ngay (không lắc lặp lại, không hiện dòng "ĐANG MỞ BÁT...")
+        statusEl.classList.add("hidden");
+        bowl.classList.add("opened");
+
+        if (serverState.dice) {
           const [a, b, c] = serverState.dice;
           renderDie("die1", a);
           renderDie("die2", b);
           renderDie("die3", c);
           const sum = a + b + c;
-          const isTriple = a === b && b === c;
-          const outcomeText = isTriple
-            ? \`💥 BÃO \${a}-\${b}-\${c}\`
-            : (sum >= 11 ? \`TÀI \${sum}\` : \`XỈU \${sum}\`);
-          statusEl.classList.remove("hidden");
-          statusEl.textContent = \`Kết quả: \${outcomeText} [\${a}-\${b}-\${c}]\`;
-          bowl.classList.add("opened");
+          scoreCircle.textContent = String(sum);
+          scoreCircle.classList.add("visible");
         }
 
         badge.textContent = \`⏳ \${serverState.timeLeft}s\`;
-        closeBetDrawer();
+        if (selectedSide) {
+          closeBetDrawer();
+        }
 
-        // Hiển thị thông báo thắng/thua cá nhân nếu có cược ở phiên này
+        // Chỉ thông báo cộng tiền thắng khi người chơi thắng (không báo trừ tiền thua)
         if (serverState.settlement && lastSettledRound !== serverState.roundId) {
           lastSettledRound = serverState.roundId;
           const st = serverState.settlement;
-          if (st.net > 0) {
-            setToast(\`🎉 BẠN THẮNG +\${fmtMoney(st.net)} (Trả thưởng \${fmtMoney(st.payout)})\`, "win");
+          if (st.payout > 0) {
+            setToast(\`🎉 CHÚC MỪNG BẠN THẮNG +\${fmtMoney(st.payout)}!\`, "win");
             if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
-          } else if (st.net < 0) {
-            setToast(\`😢 BẠN THUA \${fmtMoney(Math.abs(st.net))}\`, "lose");
-            if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("error");
           }
         }
       }
 
-      lastPhase = serverState.phase;
-
-      // Cập nhật khung chọn tiền nếu đang mở
       if (selectedSide) {
         const sideLabel = selectedSide === "TAI" ? "TÀI" : "XỈU";
-        const chipLabel = selectedChip === "ALL" ? "ALL IN" : fmtNum(selectedChip);
         document.getElementById("betPanelTitle").textContent = \`🎯 ĐẶT CỬA \${sideLabel} • CHỌN MỨC TIỀN\`;
-        const confirmBtn = document.getElementById("confirmBtn");
-        confirmBtn.disabled = !serverState.canBet || isSubmitting;
-        confirmBtn.textContent = serverState.canBet
-          ? \`💰 ĐẶT CƯỢC \${sideLabel} • \${chipLabel}\`
-          : "🔒 ĐÃ KHÓA CƯỢC";
+        renderChips();
       }
 
       if (typeof serverState.balance === "number") {
@@ -887,15 +887,20 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       }
     }
 
-    async function submitBet() {
+    // Chọn mức tiền là đặt cược trực tiếp lên nút CƯỢC của Tài hoặc Xỉu (không cần nút xác nhận ở dưới)
+    async function selectAndPlaceBet(chipVal) {
       if (!selectedSide) return;
       if (!serverState || !serverState.canBet) {
         setToast("⛔ Đã hết thời gian đặt cược!", "lose");
         return;
       }
       if (isSubmitting) return;
+
+      selectedChip = chipVal;
       isSubmitting = true;
-      updateUI();
+      renderChips();
+
+      const targetSide = selectedSide;
 
       try {
         const res = await fetch("/api/taixiu/bet", {
@@ -903,8 +908,8 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             userId,
-            side: selectedSide,
-            bet: selectedChip
+            side: targetSide,
+            bet: chipVal
           })
         });
         const data = await res.json();
@@ -913,7 +918,7 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
         } else {
           serverState = data.state;
           if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred("medium");
-          setToast(\`✅ Đã đặt \${selectedSide === "TAI" ? "TÀI" : "XỈU"} +\${fmtMoney(data.placedAmount)}\`, "win");
+          setToast(\`✅ Đã đặt \${targetSide === "TAI" ? "TÀI" : "XỈU"} +\${fmtMoney(data.placedAmount)}\`, "win");
           closeBetDrawer();
         }
       } catch (e) {
@@ -955,7 +960,7 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
 </html>`;
 
 function buildInlineKeyboard(config, origin, userId) {
-  const taixiuUrl = `${origin}/webapp?uid=${userId}`;
+  const taixiuUrl = `${origin}/webapp?uid=${encodeURIComponent(String(userId))}`;
   return (config.inline_keyboard || DEFAULT_CONFIG.inline_keyboard).map((row) =>
     row.map((btn) =>
       btn.callback_data === "game_taixiu"
@@ -1070,24 +1075,33 @@ async function loadBotConfig(env) {
 }
 
 async function getUserBalance(userId, config, env) {
+  const uid = String(userId || "guest_demo");
   const fallback = config.default_balance || 1000000;
-  if (!env.BOT_KV) return fallback;
+  if (!env.BOT_KV) {
+    if (!MEMORY_BALANCE_STORE.has(uid)) {
+      MEMORY_BALANCE_STORE.set(uid, fallback);
+    }
+    return MEMORY_BALANCE_STORE.get(uid);
+  }
   try {
-    const raw = await env.BOT_KV.get(`USER_BAL_${userId}`);
+    const raw = await env.BOT_KV.get(`USER_BAL_${uid}`);
     if (raw === null) {
-      await env.BOT_KV.put(`USER_BAL_${userId}`, String(fallback));
+      await env.BOT_KV.put(`USER_BAL_${uid}`, String(fallback));
       return fallback;
     }
     return parseInt(raw, 10) || 0;
   } catch (e) {
-    return fallback;
+    return MEMORY_BALANCE_STORE.has(uid) ? MEMORY_BALANCE_STORE.get(uid) : fallback;
   }
 }
 
 async function setUserBalance(userId, newBalance, env) {
+  const uid = String(userId || "guest_demo");
+  const cleanBal = Math.max(0, Math.floor(newBalance));
+  MEMORY_BALANCE_STORE.set(uid, cleanBal);
   if (!env.BOT_KV) return;
   try {
-    await env.BOT_KV.put(`USER_BAL_${userId}`, String(Math.max(0, Math.floor(newBalance))));
+    await env.BOT_KV.put(`USER_BAL_${uid}`, String(cleanBal));
   } catch (e) {}
 }
 
@@ -1161,29 +1175,41 @@ function getAmbientPoolStats(roundId, elapsedInRound) {
   };
 }
 
+const MEMORY_ROUND_STORE = new Map();
+const MEMORY_BALANCE_STORE = new Map();
+
 async function getSharedRoundLedger(roundId, env) {
-  if (!env.BOT_KV) {
-    return { totalTai: 0, totalXiu: 0, cntTai: 0, cntXiu: 0, users: {} };
+  const key = `TX_ROUND_${roundId}`;
+  if (env.BOT_KV) {
+    try {
+      const raw = await env.BOT_KV.get(key, { type: "json" });
+      if (raw && typeof raw === "object") {
+        return {
+          totalTai: Number(raw.totalTai || 0),
+          totalXiu: Number(raw.totalXiu || 0),
+          cntTai: Number(raw.cntTai || 0),
+          cntXiu: Number(raw.cntXiu || 0),
+          users: raw.users || {},
+        };
+      }
+    } catch (e) {}
   }
-  try {
-    const raw = await env.BOT_KV.get(`TX_ROUND_${roundId}`, { type: "json" });
-    if (raw && typeof raw === "object") {
-      return {
-        totalTai: Number(raw.totalTai || 0),
-        totalXiu: Number(raw.totalXiu || 0),
-        cntTai: Number(raw.cntTai || 0),
-        cntXiu: Number(raw.cntXiu || 0),
-        users: raw.users || {},
-      };
-    }
-  } catch (e) {}
+  if (MEMORY_ROUND_STORE.has(key)) {
+    return MEMORY_ROUND_STORE.get(key);
+  }
   return { totalTai: 0, totalXiu: 0, cntTai: 0, cntXiu: 0, users: {} };
 }
 
 async function saveSharedRoundLedger(roundId, ledger, env) {
+  const key = `TX_ROUND_${roundId}`;
+  MEMORY_ROUND_STORE.set(key, ledger);
+  if (MEMORY_ROUND_STORE.size > 20) {
+    const firstKey = MEMORY_ROUND_STORE.keys().next().value;
+    MEMORY_ROUND_STORE.delete(firstKey);
+  }
   if (!env.BOT_KV) return;
   try {
-    await env.BOT_KV.put(`TX_ROUND_${roundId}`, JSON.stringify(ledger), {
+    await env.BOT_KV.put(key, JSON.stringify(ledger), {
       expirationTtl: 600,
     });
   } catch (e) {}
@@ -1219,6 +1245,7 @@ async function settleUserForRoundIfNeeded(roundId, userId, ledger, config, env) 
     userEntry.payout = payout;
     userEntry.net = net;
     await saveSharedRoundLedger(roundId, ledger, env);
+    // Chỉ cộng tiền thắng vào tài khoản Telegram liên kết
     if (payout > 0) {
       const curBal = await getUserBalance(userId, config, env);
       await setUserBalance(userId, curBal + payout, env);
@@ -1322,9 +1349,7 @@ async function handleSharedTaiXiuBet(request, env) {
     }
   }
 
-  // Trừ tiền ngay khi xác nhận cược vào phiên chung
-  const newBalance = Math.max(0, currentBalance - betAmount);
-  await setUserBalance(userId, newBalance, env);
+  // Giữ nguyên số dư hiện tại khi đặt cược (chỉ cộng tiền thắng vào tài khoản Telegram khi mở bát)
 
   const ledger = await getSharedRoundLedger(clock.roundId, env);
   if (!ledger.users[userId]) {
@@ -1657,7 +1682,7 @@ async function handleCallbackQuery(callbackQuery, origin, config, env, botToken)
         message_id: messageId,
         text: config.menu_prompt,
         reply_markup: {
-          inline_keyboard: config.inline_keyboard,
+          inline_keyboard: buildInlineKeyboard(config, origin, userId),
         },
       },
       botToken
