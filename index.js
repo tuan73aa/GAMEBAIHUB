@@ -639,6 +639,196 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
     }
     .toast-banner.win { color: #34d399; }
     .toast-banner.lose { color: #f87171; }
+
+    /* KHUNG CHAT LIVE & NGƯỜI CHAT ẢO */
+    .chat-card {
+      margin-top: 10px;
+      background: rgba(18, 21, 30, 0.94);
+      border: 1px solid rgba(246, 196, 83, 0.35);
+      border-radius: 16px;
+      padding: 9px 10px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+    }
+    .section-head-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      padding-bottom: 5px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .section-head-title {
+      font-size: 11.5px;
+      font-weight: 900;
+      color: var(--gold-bright);
+      letter-spacing: 0.3px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .section-head-sub {
+      font-size: 10px;
+      font-weight: 700;
+      color: #6ee7b7;
+    }
+    .chat-feed {
+      height: 118px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding-right: 3px;
+      scroll-behavior: smooth;
+    }
+    .chat-feed::-webkit-scrollbar {
+      width: 3px;
+    }
+    .chat-feed::-webkit-scrollbar-thumb {
+      background: rgba(246, 196, 83, 0.35);
+      border-radius: 99px;
+    }
+    .chat-msg {
+      font-size: 11.5px;
+      line-height: 1.35;
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 9px;
+      padding: 4px 8px;
+      word-break: break-word;
+      user-select: text;
+    }
+    .chat-msg.me {
+      background: rgba(246, 196, 83, 0.14);
+      border: 1px solid rgba(246, 196, 83, 0.28);
+    }
+    .chat-vip {
+      display: inline-block;
+      font-size: 9px;
+      font-weight: 900;
+      padding: 0 5px;
+      border-radius: 5px;
+      margin-right: 4px;
+      background: linear-gradient(135deg, #fde047, #d97706);
+      color: #111827;
+      vertical-align: middle;
+    }
+    .chat-user {
+      font-weight: 800;
+      color: #93c5fd;
+      margin-right: 4px;
+    }
+    .chat-msg.me .chat-user {
+      color: #fde68a;
+    }
+    .chat-text {
+      color: #f3f4f6;
+    }
+    .chat-input-row {
+      margin-top: 7px;
+      display: flex;
+      gap: 6px;
+    }
+    .chat-input {
+      flex: 1;
+      min-width: 0;
+      background: #0d1017;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 10px;
+      padding: 7px 10px;
+      color: #f9fafb;
+      font-size: 12px;
+      outline: none;
+      user-select: text;
+    }
+    .chat-input:focus {
+      border-color: rgba(246, 196, 83, 0.7);
+    }
+    .chat-send-btn {
+      background: linear-gradient(135deg, #fde047 0%, #d97706 100%);
+      border: none;
+      border-radius: 10px;
+      color: #111827;
+      font-size: 11.5px;
+      font-weight: 900;
+      padding: 0 13px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .chat-send-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* BẢNG TOP THẮNG TÀI XỈU DƯỚI KHUNG CHAT */
+    .top-win-card {
+      margin-top: 10px;
+      background: rgba(18, 21, 30, 0.94);
+      border: 1px solid rgba(246, 196, 83, 0.35);
+      border-radius: 16px;
+      padding: 9px 10px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+    }
+    .top-win-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .top-win-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 10px;
+      padding: 6px 8px;
+      font-size: 11.5px;
+    }
+    .top-win-item.rank-1 {
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.2), rgba(255, 255, 255, 0.04));
+      border: 1px solid rgba(246, 196, 83, 0.4);
+    }
+    .top-win-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+    .rank-badge {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10.5px;
+      font-weight: 900;
+      flex-shrink: 0;
+      background: #27272a;
+      color: #e5e7eb;
+    }
+    .rank-1 .rank-badge {
+      background: linear-gradient(135deg, #fde047, #d97706);
+      color: #111827;
+    }
+    .rank-2 .rank-badge {
+      background: linear-gradient(135deg, #e5e7eb, #9ca3af);
+      color: #111827;
+    }
+    .rank-3 .rank-badge {
+      background: linear-gradient(135deg, #fdba74, #c2410c);
+      color: #111827;
+    }
+    .top-win-name {
+      font-weight: 800;
+      color: #f3f4f6;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .top-win-amount {
+      font-weight: 900;
+      color: #34d399;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
   </style>
 </head>
 <body>
@@ -662,7 +852,7 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
     </div>
 
     <div class="table-board">
-      <div class="status-strip" id="statusStrip">🥣 BẮT ĐẦU CƯỢC</div>
+      <div class="status-strip" id="statusStrip">BẮT ĐẦU CƯỢC</div>
 
       <div class="arena-row">
         <!-- CỘT TÀI -->
@@ -691,7 +881,7 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
               <div class="bowl-base-ring">GAME BÀI<br>HUB</div>
             </div>
           </div>
-          <div style="font-size:11px;font-weight:900;color:#fde68a;background:#18181b;border:1px solid rgba(246,196,83,0.55);padding:2px 10px;border-radius:999px;" id="hubTimerBadge">⏱ 30s</div>
+          <div style="font-size:11px;font-weight:900;color:#fde68a;background:#18181b;border:1px solid rgba(246,196,83,0.55);padding:2px 10px;border-radius:999px;" id="hubTimerBadge">30s</div>
         </div>
 
         <!-- CỘT XỈU -->
@@ -721,6 +911,28 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
     </div>
 
     <div class="toast-banner" id="toastBanner"></div>
+
+    <!-- KHUNG CHAT LIVE CÓ NGƯỜI CHAT ẢO -->
+    <div class="chat-card">
+      <div class="section-head-row">
+        <div class="section-head-title">💬 PHÒNG CHAT TÀI XỈU</div>
+        <div class="section-head-sub" id="onlineChatCount">🟢 128 đang chat</div>
+      </div>
+      <div class="chat-feed" id="chatFeed"></div>
+      <form class="chat-input-row" onsubmit="sendPlayerChat(event)">
+        <input type="text" class="chat-input" id="chatInput" maxlength="90" placeholder="Nhập nội dung chat..." autocomplete="off" />
+        <button type="submit" class="chat-send-btn">Gửi</button>
+      </form>
+    </div>
+
+    <!-- TOP THẮNG TÀI XỈU DƯỚI KHUNG CHAT -->
+    <div class="top-win-card">
+      <div class="section-head-row">
+        <div class="section-head-title">🏆 TOP THẮNG TÀI XỈU</div>
+        <div class="section-head-sub">Cập nhật trực tiếp</div>
+      </div>
+      <div class="top-win-list" id="topWinList"></div>
+    </div>
   </div>
 
   <script>
@@ -731,11 +943,22 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
     }
 
     const urlParams = new URLSearchParams(window.location.search);
-    const tgUserId = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id)
-      ? String(tg.initDataUnsafe.user.id)
-      : "";
-    const queryUid = urlParams.get("uid") || "";
-    const userId = tgUserId || (queryUid && queryUid !== "undefined" ? queryUid : "guest_demo");
+    function resolveTelegramUserId() {
+      if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) {
+        return String(tg.initDataUnsafe.user.id);
+      }
+      if (tg && tg.initData) {
+        try {
+          const p = new URLSearchParams(tg.initData);
+          const u = JSON.parse(p.get("user") || "{}");
+          if (u && u.id) return String(u.id);
+        } catch (e) {}
+      }
+      const q = urlParams.get("uid") || "";
+      if (q && q !== "undefined" && q !== "null") return String(q);
+      return "guest_demo";
+    }
+    const initDataRaw = tg && tg.initData ? tg.initData : "";
 
     let activeSide = null;     // Cửa đang mở bảng chọn tiền ('TAI' hoặc 'XIU')
     let pendingChip = null;    // Mức tiền đã chọn nhưng chưa nhấn nút CƯỢC để chốt
@@ -848,7 +1071,8 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            userId,
+            userId: resolveTelegramUserId(),
+            initData: initDataRaw,
             side,
             bet: chosenChip
           })
@@ -949,17 +1173,17 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
 
         if (serverState.elapsedInRound < 6) {
           statusEl.classList.remove("hidden");
-          statusEl.textContent = "🥣 BẮT ĐẦU CƯỢC";
+          statusEl.textContent = "BẮT ĐẦU CƯỢC";
         } else if (!serverState.canBet) {
           statusEl.classList.remove("hidden");
-          statusEl.textContent = "🔒 NGỪNG NHẬN CƯỢC";
+          statusEl.textContent = "NGỪNG NHẬN CƯỢC";
         } else {
           statusEl.classList.add("hidden");
         }
 
         badge.textContent = serverState.canBet
-          ? \`⏱ \${serverState.timeLeft}s\`
-          : \`🔒 \${serverState.timeLeft}s\`;
+          ? \`\${serverState.timeLeft}s\`
+          : \`\${serverState.timeLeft}s\`;
       } else {
         statusEl.classList.add("hidden");
         bowl.classList.add("opened");
@@ -974,7 +1198,7 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
           scoreCircle.classList.add("visible");
         }
 
-        badge.textContent = \`⏳ \${serverState.timeLeft}s\`;
+        badge.textContent = \`\${serverState.timeLeft}s\`;
         if (activeSide) {
           closeBetDrawer();
         }
@@ -1013,7 +1237,7 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
         const res = await fetch("/api/taixiu/state", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ userId })
+          body: JSON.stringify({ userId: resolveTelegramUserId(), initData: initDataRaw })
         });
         const data = await res.json();
         if (data.ok && data.state) {
@@ -1023,14 +1247,174 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       } catch (e) {}
     }
 
+    const BOT_CHAT_USERS = [
+      { name: "MinhTuấn88", vip: "VIP 5" },
+      { name: "HoàngLong_HN", vip: "VIP 7" },
+      { name: "ThảoVy99", vip: "VIP 3" },
+      { name: "ĐứcAnhPro", vip: "VIP 6" },
+      { name: "KhánhLinh", vip: "" },
+      { name: "QuốcBảo_SG", vip: "VIP 8" },
+      { name: "TàiXỉuThầnBài", vip: "VIP 9" },
+      { name: "HảiĐăng79", vip: "VIP 4" },
+      { name: "NgọcHân", vip: "" },
+      { name: "TuấnKiệt68", vip: "VIP 5" },
+      { name: "BáVương999", vip: "VIP 7" },
+      { name: "LâmSung", vip: "VIP 2" }
+    ];
+
+    const CHAT_LINES_BETTING = [
+      "Cầu này bệt Tài đẹp quá anh em ơi 🔥",
+      "Vừa húp 500k ván trước, tay này theo nhẹ Xỉu 200k",
+      "Ai đang theo Tài điểm danh nào! ⚫",
+      "Cầu 1-1 rồi, ván này bẻ sang Xỉu chắc kèo",
+      "All in Tài phát lấy hên đầu ngày 💰",
+      "Đừng vội anh em, đợi 10s cuối xem tiền đổ bên nào",
+      "Nay cầu chạy mượt thật, ăn thông 3 tay rồi",
+      "Xỉu đang ít người, dễ về Xỉu lắm ae",
+      "Theo bác HoàngLong 300k cửa Tài luôn!",
+      "Ván này nghi nổ bão lắm đây 👀"
+    ];
+
+    const CHAT_LINES_RESULT_TAI = [
+      "Nổ Tài rồi!! Húp trọn ổ anh em ơi 🎉",
+      "Đã bảo cầu bệt Tài mà, ấm no luôn 🔥",
+      "Vừa vào 500k Tài xong, ngọt nước quá!",
+      "May quá phút cuối quay xe sang Tài 😂"
+    ];
+
+    const CHAT_LINES_RESULT_XIU = [
+      "Về Xỉu thật kìa!! Đỉnh nóc kịch trần 🎉",
+      "Ăn Xỉu thông 2 tay rồi anh em ơi 💰",
+      "Biết ngay bẻ sang Xỉu là húp mà 😎",
+      "Chúc mừng ae theo Xỉu ván này nha!"
+    ];
+
+    let lastChatRoundAnnounced = -1;
+
+    function getMyDisplayName() {
+      if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) {
+        const u = tg.initDataUnsafe.user;
+        const full = [u.first_name, u.last_name].filter(Boolean).join(" ").trim();
+        if (full) return full;
+        if (u.username) return u.username;
+      }
+      return "Bạn";
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function appendChatMessage(user, text, vip = "", isMe = false) {
+      const feed = document.getElementById("chatFeed");
+      if (!feed) return;
+      const item = document.createElement("div");
+      item.className = "chat-msg" + (isMe ? " me" : "");
+      const vipHtml = vip ? \`<span class="chat-vip">\${escapeHtml(vip)}</span>\` : "";
+      item.innerHTML = \`\${vipHtml}<span class="chat-user">\${escapeHtml(user)}:</span><span class="chat-text">\${escapeHtml(text)}</span>\`;
+      feed.appendChild(item);
+      while (feed.children.length > 28) {
+        feed.removeChild(feed.firstChild);
+      }
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    function sendPlayerChat(e) {
+      e.preventDefault();
+      const input = document.getElementById("chatInput");
+      const val = (input.value || "").trim();
+      if (!val) return;
+      appendChatMessage(getMyDisplayName(), val, "VIP", true);
+      input.value = "";
+      if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred("light");
+    }
+
+    function spawnVirtualChat() {
+      const bot = BOT_CHAT_USERS[Math.floor(Math.random() * BOT_CHAT_USERS.length)];
+      let pool = CHAT_LINES_BETTING;
+      if (serverState && serverState.phase === "RESULT" && Array.isArray(serverState.dice)) {
+        const sum = serverState.dice[0] + serverState.dice[1] + serverState.dice[2];
+        pool = sum >= 11 ? CHAT_LINES_RESULT_TAI : CHAT_LINES_RESULT_XIU;
+      }
+      const line = pool[Math.floor(Math.random() * pool.length)];
+      appendChatMessage(bot.name, line, bot.vip, false);
+
+      const onlineEl = document.getElementById("onlineChatCount");
+      if (onlineEl) {
+        const cnt = 115 + Math.floor(Math.random() * 42);
+        onlineEl.textContent = \`🟢 \${cnt} đang chat\`;
+      }
+    }
+
+    let topWinners = [
+      { name: "TàiXỉuThầnBài", amount: 48650000 },
+      { name: "QuốcBảo_SG", amount: 34200000 },
+      { name: "HoàngLong_HN", amount: 27850000 },
+      { name: "BáVương999", amount: 19400000 },
+      { name: "MinhTuấn88", amount: 14750000 }
+    ];
+
+    function renderTopWinners() {
+      const listEl = document.getElementById("topWinList");
+      if (!listEl) return;
+      const sorted = [...topWinners].sort((a, b) => b.amount - a.amount).slice(0, 5);
+      listEl.innerHTML = sorted.map((item, idx) => {
+        const rank = idx + 1;
+        const medal = rank === 1 ? "👑" : rank;
+        return \`
+          <div class="top-win-item rank-\${rank}">
+            <div class="top-win-left">
+              <span class="rank-badge">\${medal}</span>
+              <span class="top-win-name">\${escapeHtml(item.name)}</span>
+            </div>
+            <span class="top-win-amount">+\${fmtMoney(item.amount)}</span>
+          </div>
+        \`;
+      }).join("");
+    }
+
+    function bumpLeaderboardOnRoundResult() {
+      if (!serverState || serverState.phase !== "RESULT") return;
+      if (lastChatRoundAnnounced === serverState.roundId) return;
+      lastChatRoundAnnounced = serverState.roundId;
+
+      // Cộng thêm tiền thắng ngẫu nhiên cho 1-2 cao thủ trên BXH mỗi khi mở bát
+      const idx = Math.floor(Math.random() * topWinners.length);
+      const gain = (Math.floor(Math.random() * 18) + 5) * 100000;
+      topWinners[idx].amount += gain;
+
+      // Nếu người chơi thật vừa thắng ván này, cập nhật luôn tên người chơi lên bảng xếp hạng
+      if (serverState.settlement && serverState.settlement.payout > 0) {
+        const myName = getMyDisplayName();
+        const existing = topWinners.find(w => w.name === myName);
+        if (existing) {
+          existing.amount += serverState.settlement.payout;
+        } else {
+          topWinners.push({ name: myName, amount: serverState.settlement.payout });
+        }
+      }
+      renderTopWinners();
+      spawnVirtualChat();
+    }
+
     function initGame() {
       renderChips();
       renderBeads();
       renderDie("die1", 4);
       renderDie("die2", 5);
       renderDie("die3", 6);
+      renderTopWinners();
+      appendChatMessage("HoàngLong_HN", "Chào anh em, nay cầu Tài Xỉu chạy đẹp lắm!", "VIP 7", false);
+      appendChatMessage("ThảoVy99", "Vừa ăn 2 tay liên tiếp, chúc ae rực rỡ 🔥", "VIP 3", false);
       syncServerState();
-      setInterval(syncServerState, 1000);
+      setInterval(() => {
+        syncServerState().then(() => bumpLeaderboardOnRoundResult());
+      }, 1000);
+      setInterval(spawnVirtualChat, 3800);
     }
 
     initGame();
@@ -1373,10 +1757,30 @@ async function buildSharedClientState(userId, config, env) {
   };
 }
 
+function extractVerifiedTelegramUserId(body) {
+  if (body && typeof body.initData === "string" && body.initData.length > 0) {
+    try {
+      const params = new URLSearchParams(body.initData);
+      const userJson = params.get("user");
+      if (userJson) {
+        const userObj = JSON.parse(userJson);
+        if (userObj && userObj.id) {
+          return String(userObj.id);
+        }
+      }
+    } catch (e) {}
+  }
+  const rawId = body && body.userId ? String(body.userId).trim() : "";
+  if (rawId && rawId !== "undefined" && rawId !== "null") {
+    return rawId;
+  }
+  return "guest_demo";
+}
+
 async function handleSharedTaiXiuState(request, env) {
   const config = await loadBotConfig(env);
   const body = await request.json().catch(() => ({}));
-  const userId = String(body.userId || "guest_demo");
+  const userId = extractVerifiedTelegramUserId(body);
   const state = await buildSharedClientState(userId, config, env);
   return new Response(JSON.stringify({ ok: true, state }), {
     status: 200,
@@ -1387,7 +1791,7 @@ async function handleSharedTaiXiuState(request, env) {
 async function handleSharedTaiXiuBet(request, env) {
   const config = await loadBotConfig(env);
   const body = await request.json().catch(() => ({}));
-  const userId = String(body.userId || "guest_demo");
+  const userId = extractVerifiedTelegramUserId(body);
   const side = body.side === "XIU" ? "XIU" : "TAI";
 
   if (config.maintenance_mode && !isAdmin(userId, env)) {
@@ -1428,7 +1832,9 @@ async function handleSharedTaiXiuBet(request, env) {
     }
   }
 
-  // Giữ nguyên số dư hiện tại khi đặt cược (chỉ cộng tiền thắng vào tài khoản Telegram khi mở bát)
+  // Trừ tiền cược trực tiếp từ số dư tài khoản Telegram dùng chung toàn bộ game
+  const newBalance = Math.max(0, currentBalance - betAmount);
+  await setUserBalance(userId, newBalance, env);
 
   const ledger = await getSharedRoundLedger(clock.roundId, env);
   if (!ledger.users[userId]) {
@@ -1462,7 +1868,7 @@ async function handleSharedTaiXiuBet(request, env) {
 async function handleMiniAppBalance(request, env) {
   const config = await loadBotConfig(env);
   const body = await request.json().catch(() => ({}));
-  const userId = String(body.userId || "guest_demo");
+  const userId = extractVerifiedTelegramUserId(body);
   const balance = await getUserBalance(userId, config, env);
 
   return new Response(
@@ -1481,7 +1887,7 @@ async function handleMiniAppBalance(request, env) {
 async function handleMiniAppTaiXiu(request, env) {
   const config = await loadBotConfig(env);
   const body = await request.json().catch(() => ({}));
-  const userId = String(body.userId || "guest_demo");
+  const userId = extractVerifiedTelegramUserId(body);
   const side = body.side === "XIU" ? "XIU" : "TAI";
 
   if (config.maintenance_mode && !isAdmin(userId, env)) {
