@@ -1397,53 +1397,53 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       if (isResultPhase) {
         const [d1, d2, d3] = serverState.dice;
         const sum = d1 + d2 + d3;
-        const combo = `${d1}${d2}${d3}`;
+        const combo = \`\${d1}\${d2}\${d3}\`;
         const winS = sum >= 11 ? "t" : "x";
         const loseS = sum >= 11 ? "x" : "t";
         const winWord = sum >= 11 ? pickOne(["t", "tài"]) : pickOne(["x", "xỉu"]);
 
         if ((d1 === 1 && d2 === 1 && d3 === 1) || (d1 === 6 && d2 === 6 && d3 === 6)) {
           return pickOne([
-            `nổ bão ${combo} ${winWord} x3 ${emotion}`,
-            `húp bão ${winS}${combo} ấm ${amt}`,
-            `ra ${combo} thật kìa x3 tiền`
+            \`nổ bão \${combo} \${winWord} x3 \${emotion}\`,
+            \`húp bão \${winS}\${combo} ấm \${amt}\`,
+            \`ra \${combo} thật kìa x3 tiền\`
           ]);
         }
 
         const resultMakers = [
-          () => `húp ${winS}${sum} ${emotion}`,
-          () => `ăn ${winS} ${amt} ngọt nước`,
-          () => `${combo} ${winWord} ${sum} nét`,
-          () => `ra ${combo} ${winS}${sum} r`,
-          () => `gãy ${loseS} ${amt} cay vl`,
-          () => `vừa bẻ sang ${winS} kịp lúc`,
-          () => `nặn ${d1}${d2} tưởng toang may ra ${d3}`,
-          () => `thông ${winS} r ae ơi`,
-          () => `gỡ dc tay ${winS}${sum} mừng rớt nc mắt`,
-          () => `đúng nhịp cầu ${winS}${sum} luôn`
+          () => \`húp \${winS}\${sum} \${emotion}\`,
+          () => \`ăn \${winS} \${amt} ngọt nước\`,
+          () => \`\${combo} \${winWord} \${sum} nét\`,
+          () => \`ra \${combo} \${winS}\${sum} r\`,
+          () => \`gãy \${loseS} \${amt} cay vl\`,
+          () => \`vừa bẻ sang \${winS} kịp lúc\`,
+          () => \`nặn \${d1}\${d2} tưởng toang may ra \${d3}\`,
+          () => \`thông \${winS} r ae ơi\`,
+          () => \`gỡ dc tay \${winS}\${sum} mừng rớt nc mắt\`,
+          () => \`đúng nhịp cầu \${winS}\${sum} luôn\`
         ];
         return pickOne(resultMakers)();
       }
 
       const bettingMakers = [
-        () => `${verbBet} ${s} ${amt}${tailTag}`,
-        () => `tay này ${sWord} sáng cửa${tailTag}`,
-        () => `đang ${pat.desc} cứ ${s} mà đi`,
-        () => `cầu 123 rõ thế này ${verbBet} ${s}`,
-        () => `gãy tay trước r tay này gỡ ${s} ${amt}`,
-        () => `${s} ${amt} r chờ mở bát thôi`,
-        () => `ae thấy cầu này ${sWord} ổn ko`,
-        () => `bẻ ${opp} sang ${s} phát xem sao`,
-        () => `xin vía húp tay ${s} này`,
-        () => `nay ăn non dc ${pickOne(["500k", "1m", "2m"])} r đánh nhỏ thôi`,
-        () => `cầu đang đẹp ae đừng bẻ vội`,
-        () => `vừa vào bàn thấy ${pat.desc} luôn`,
-        () => `tay này đánh thăm dò ${s} ${pickOne(["10k", "20k", "50k"])}`,
-        () => `chốt ${sWord} r run tay quá ae`,
-        () => `nãy h toàn về ${sWord} luôn ấy`,
-        () => `ai đang dây đỏ cho xin 1 cửa chuẩn`,
-        () => `nhịp ${pat.type} chạy mượt phết`,
-        () => `thôi tay này ngồi soi cầu đã`
+        () => \`\${verbBet} \${s} \${amt}\${tailTag}\`,
+        () => \`tay này \${sWord} sáng cửa\${tailTag}\`,
+        () => \`đang \${pat.desc} cứ \${s} mà đi\`,
+        () => \`cầu 123 rõ thế này \${verbBet} \${s}\`,
+        () => \`gãy tay trước r tay này gỡ \${s} \${amt}\`,
+        () => \`\${s} \${amt} r chờ mở bát thôi\`,
+        () => \`ae thấy cầu này \${sWord} ổn ko\`,
+        () => \`bẻ \${opp} sang \${s} phát xem sao\`,
+        () => \`xin vía húp tay \${s} này\`,
+        () => \`nay ăn non dc \${pickOne(["500k", "1m", "2m"])} r đánh nhỏ thôi\`,
+        () => \`cầu đang đẹp ae đừng bẻ vội\`,
+        () => \`vừa vào bàn thấy \${pat.desc} luôn\`,
+        () => \`tay này đánh thăm dò \${s} \${pickOne(["10k", "20k", "50k"])}\`,
+        () => \`chốt \${sWord} r run tay quá ae\`,
+        () => \`nãy h toàn về \${sWord} luôn ấy\`,
+        () => \`ai đang dây đỏ cho xin 1 cửa chuẩn\`,
+        () => \`nhịp \${pat.type} chạy mượt phết\`,
+        () => \`thôi tay này ngồi soi cầu đã\`
       ];
       return pickOne(bettingMakers)();
     }
@@ -1458,9 +1458,9 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
         const userB = pickRandomUser(prevUser);
         const oppS = sideA === "T" ? "x" : "t";
         const reply = pickOne([
-          `@${prevUser} t lại nghiêng về ${oppS} hơn`,
-          `thử theo ${prevUser} tay này xem`,
-          `@${prevUser} cầu này ${oppS} cũng đẹp mà`
+          \`@\${prevUser} t lại nghiêng về \${oppS} hơn\`,
+          \`thử theo \${prevUser} tay này xem\`,
+          \`@\${prevUser} cầu này \${oppS} cũng đẹp mà\`
         ]);
         recordChatHistory(reply);
         return { user: userB, text: reply };
@@ -3046,49 +3046,49 @@ const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
         const winS = isEven ? "c" : "l";
         const loseS = isEven ? "l" : "c";
         const winWord = isEven ? pickOne(["c", "chẵn"]) : pickOne(["l", "lẻ"]);
-        const desc = redCnt === 4 ? "4 đỏ" : redCnt === 0 ? "4 trắng" : `${redCnt} đỏ ${4 - redCnt} trắng`;
+        const desc = redCnt === 4 ? "4 đỏ" : redCnt === 0 ? "4 trắng" : \`\${redCnt} đỏ \${4 - redCnt} trắng\`;
 
         if (redCnt === 4 || redCnt === 0) {
           return pickOne([
-            `nổ tứ tử ${desc} x3 ${emotion}`,
-            `húp tứ ${desc} ấm ${amt}`,
-            `ra ${desc} thật kìa x3 tiền`
+            \`nổ tứ tử \${desc} x3 \${emotion}\`,
+            \`húp tứ \${desc} ấm \${amt}\`,
+            \`ra \${desc} thật kìa x3 tiền\`
           ]);
         }
 
         const resultMakers = [
-          () => `húp ${winWord} ${desc} ${emotion}`,
-          () => `ăn ${winS} ${amt} ngọt nước`,
-          () => `${desc} ${winWord} nét`,
-          () => `ra ${desc} ${winWord} r`,
-          () => `gãy ${loseS} ${amt} cay vl`,
-          () => `vừa bẻ sang ${winS} kịp lúc`,
-          () => `thông ${winS} r ae ơi`,
-          () => `gỡ dc tay ${winWord} mừng rớt nc mắt`,
-          () => `đúng nhịp cầu ${winWord} luôn`
+          () => \`húp \${winWord} \${desc} \${emotion}\`,
+          () => \`ăn \${winS} \${amt} ngọt nước\`,
+          () => \`\${desc} \${winWord} nét\`,
+          () => \`ra \${desc} \${winWord} r\`,
+          () => \`gãy \${loseS} \${amt} cay vl\`,
+          () => \`vừa bẻ sang \${winS} kịp lúc\`,
+          () => \`thông \${winS} r ae ơi\`,
+          () => \`gỡ dc tay \${winWord} mừng rớt nc mắt\`,
+          () => \`đúng nhịp cầu \${winWord} luôn\`
         ];
         return pickOne(resultMakers)();
       }
 
       const bettingMakers = [
-        () => `${verbBet} ${s} ${amt}${tailTag}`,
-        () => `tay này ${sWord} sáng cửa${tailTag}`,
-        () => `đang ${pat.desc} cứ ${s} mà đi`,
-        () => `cầu 123 rõ thế này ${verbBet} ${s}`,
-        () => `gãy tay trước r tay này gỡ ${s} ${amt}`,
-        () => `${s} ${amt} r chờ mở bát thôi`,
-        () => `ae thấy cầu này ${sWord} ổn ko`,
-        () => `bẻ ${opp} sang ${s} phát xem sao`,
-        () => `xin vía húp tay ${s} này`,
-        () => `nay ăn non dc ${pickOne(["500k", "1m", "2m"])} r đánh nhỏ thôi`,
-        () => `cầu đang đẹp ae đừng bẻ vội`,
-        () => `vừa vào bàn thấy ${pat.desc} luôn`,
-        () => `tay này đánh thăm dò ${s} ${pickOne(["10k", "20k", "50k"])}`,
-        () => `chốt ${sWord} r run tay quá ae`,
-        () => `nãy h toàn về ${sWord} luôn ấy`,
-        () => `ai đang dây đỏ cho xin 1 cửa chuẩn`,
-        () => `nhịp ${pat.type} chạy mượt phết`,
-        () => `thôi tay này ngồi soi cầu đã`
+        () => \`\${verbBet} \${s} \${amt}\${tailTag}\`,
+        () => \`tay này \${sWord} sáng cửa\${tailTag}\`,
+        () => \`đang \${pat.desc} cứ \${s} mà đi\`,
+        () => \`cầu 123 rõ thế này \${verbBet} \${s}\`,
+        () => \`gãy tay trước r tay này gỡ \${s} \${amt}\`,
+        () => \`\${s} \${amt} r chờ mở bát thôi\`,
+        () => \`ae thấy cầu này \${sWord} ổn ko\`,
+        () => \`bẻ \${opp} sang \${s} phát xem sao\`,
+        () => \`xin vía húp tay \${s} này\`,
+        () => \`nay ăn non dc \${pickOne(["500k", "1m", "2m"])} r đánh nhỏ thôi\`,
+        () => \`cầu đang đẹp ae đừng bẻ vội\`,
+        () => \`vừa vào bàn thấy \${pat.desc} luôn\`,
+        () => \`tay này đánh thăm dò \${s} \${pickOne(["10k", "20k", "50k"])}\`,
+        () => \`chốt \${sWord} r run tay quá ae\`,
+        () => \`nãy h toàn về \${sWord} luôn ấy\`,
+        () => \`ai đang dây đỏ cho xin 1 cửa chuẩn\`,
+        () => \`nhịp \${pat.type} chạy mượt phết\`,
+        () => \`thôi tay này ngồi soi cầu đã\`
       ];
       return pickOne(bettingMakers)();
     }
@@ -3103,9 +3103,9 @@ const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
         const userB = pickRandomUser(prevUser);
         const oppS = sideA === "C" ? "l" : "c";
         const reply = pickOne([
-          `@${prevUser} t lại nghiêng về ${oppS} hơn`,
-          `thử theo ${prevUser} tay này xem`,
-          `@${prevUser} cầu này ${oppS} cũng đẹp mà`
+          \`@\${prevUser} t lại nghiêng về \${oppS} hơn\`,
+          \`thử theo \${prevUser} tay này xem\`,
+          \`@\${prevUser} cầu này \${oppS} cũng đẹp mà\`
         ]);
         recordChatHistory(reply);
         return { user: userB, text: reply };
