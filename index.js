@@ -3347,6 +3347,21 @@ function buildInlineKeyboard(config, origin, userId) {
   );
 }
 
+function buildReplyKeyboard(config, origin, userId) {
+  const uidParam = encodeURIComponent(String(userId));
+  const taixiuUrl = `${origin}/webapp?uid=${uidParam}`;
+  const baseRows = (config.reply_keyboard || DEFAULT_CONFIG.reply_keyboard).filter(
+    (row) => !row.some((b) => b.text === "Bắt đầu" || b.text === "🚀 Bắt Đầu" || b.text === "🎲 Tài Xỉu")
+  );
+  return [
+    [
+      { text: "🎲 Tài Xỉu", web_app: { url: taixiuUrl } },
+      { text: "Bắt đầu" },
+    ],
+    ...baseRows,
+  ];
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -3437,10 +3452,16 @@ export default {
           return new Response("OK", { status: 200 });
         }
 
-        if (text === "/start") {
+        const normalizedCmd = text.replace(/\s+/g, " ").trim();
+        if (
+          /^\/start(@\w+)?(\s|$)/i.test(normalizedCmd) ||
+          normalizedCmd === "Bắt đầu" ||
+          normalizedCmd.toLowerCase() === "bắt đầu" ||
+          normalizedCmd.toLowerCase() === "start"
+        ) {
           await handleStartCommand(chatId, userId, origin, config, botToken);
         } else {
-          await handleReplyKeyboardSelection(chatId, userId, text, config, env, botToken, origin);
+          await handleReplyKeyboardSelection(chatId, userId, normalizedCmd, config, env, botToken, origin);
         }
       }
 
@@ -4204,36 +4225,58 @@ async function handleAdminApi(request, env) {
 // =========================================================================
 async function handleStartCommand(chatId, userId, origin, config, botToken) {
   const taixiuUrl = `${origin}/webapp?uid=${encodeURIComponent(String(userId))}`;
-  await callTelegram(
-    "setChatMenuButton",
-    {
-      chat_id: chatId,
-      menu_button: {
-        type: "web_app",
-        text: "🎲 Tài Xỉu",
-        web_app: { url: taixiuUrl },
-      },
-    },
-    botToken
-  ).catch(() => {});
+  const replyKb = buildReplyKeyboard(config, origin, userId);
 
-  const photoRes = await callTelegram(
-    "sendPhoto",
-    {
-      chat_id: chatId,
-      photo: config.banner_url,
-      caption: config.welcome_caption,
-      parse_mode: "HTML",
-      reply_markup: {
-        keyboard: config.reply_keyboard,
-        resize_keyboard: true,
-        is_persistent: true,
+  await Promise.allSettled([
+    callTelegram(
+      "setMyCommands",
+      {
+        commands: [
+          { command: "start", description: "Bắt đầu / Mở sảnh Game Bài Hub" },
+        ],
       },
-    },
-    botToken
-  );
+      botToken
+    ),
+    callTelegram(
+      "setChatMenuButton",
+      {
+        chat_id: chatId,
+        menu_button: {
+          type: "web_app",
+          text: "🎲 Tài Xỉu",
+          web_app: { url: taixiuUrl },
+        },
+      },
+      botToken
+    ),
+  ]);
 
-  if (!photoRes || !photoRes.ok) {
+  let sentWelcome = false;
+  if (config.banner_url) {
+    try {
+      const photoRes = await callTelegram(
+        "sendPhoto",
+        {
+          chat_id: chatId,
+          photo: config.banner_url,
+          caption: config.welcome_caption,
+          parse_mode: "HTML",
+          reply_markup: {
+            keyboard: replyKb,
+            resize_keyboard: true,
+            is_persistent: true,
+          },
+        },
+        botToken,
+        4500
+      );
+      if (photoRes && photoRes.ok) {
+        sentWelcome = true;
+      }
+    } catch (e) {}
+  }
+
+  if (!sentWelcome) {
     await callTelegram(
       "sendMessage",
       {
@@ -4241,7 +4284,7 @@ async function handleStartCommand(chatId, userId, origin, config, botToken) {
         text: config.welcome_caption,
         parse_mode: "HTML",
         reply_markup: {
-          keyboard: config.reply_keyboard,
+          keyboard: replyKb,
           resize_keyboard: true,
           is_persistent: true,
         },
@@ -5793,12 +5836,19 @@ function sleep(ms) {
 // =========================================================================
 // HÀM GỌI TELEGRAM BOT API
 // =========================================================================
-async function callTelegram(method, payload, botToken) {
+async function callTelegram(method, payload, botToken, timeoutMs = 8000) {
   const url = `https://api.telegram.org/bot${botToken}/${method}`;
-  const response = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-  return response.json();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    });
+    return await response.json();
+  } finally {
+    clearTimeout(timer);
+  }
 }
