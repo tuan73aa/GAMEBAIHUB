@@ -1,3 +1,10 @@
+import {
+  XOCDIA_WEBAPP_HTML,
+  handleSharedXocDiaState,
+  handleSharedXocDiaBet,
+  handleXocDiaCallback,
+} from "./xocdia.js";
+
 import { LODE_WEBAPP_HTML, handleLodeApi } from "./lode.js";
 
 // =========================================================================
