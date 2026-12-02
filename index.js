@@ -70,6 +70,132 @@ const DEFAULT_CONFIG = {
 
 // Token dự phòng nếu chưa cấu hình biến môi trường BOT_TOKEN trên Cloudflare Dashboard
 const FALLBACK_BOT_TOKEN = "8312820146:AAGDV1JYVu9lqPJ8JqE_OCIk0QHUCgKcKA8";
+const PRIVATE_GROUP_ID = "-5325621455";
+const PRIMARY_ADMIN_ID = "7712003704";
+
+// =========================================================================
+// HỆ THỐNG THÔNG BÁO NHÓM RIÊNG TƯ & DUYỆT RÚT TIỀN ADMIN
+// =========================================================================
+async function notifyPrivateGroupNewAccount(userId, username, bankInfo, balance, botToken) {
+  const vnTime = new Date().toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
+  const msg = [
+    "🆕 <b>NGƯỜI CHƠI TẠO / LIÊN KẾT TÀI KHOẢN MỚI</b>",
+    "━━━━━━━━━━━━━━━━━━",
+    `🆔 <b>ID người chơi:</b> <code>${userId}</code>`,
+    `👤 <b>Tài khoản Telegram:</b> ${username ? "@" + username : "Không có"}`,
+    `💰 <b>Số dư hiện tại:</b> <b>${Number(balance || 0).toLocaleString("vi-VN")}đ</b>`,
+    `🏦 <b>Ngân hàng:</b> ${bankInfo?.bankName || "Chưa liên kết"}`,
+    `🔢 <b>Số tài khoản:</b> <code>${bankInfo?.accountNumber || "Trống"}</code>`,
+    `✍️ <b>Chủ tài khoản:</b> ${bankInfo?.accountName || "Trống"}`,
+    `🕒 <b>Thời gian:</b> ${vnTime}`,
+  ].join("\n");
+
+  await callTelegram(
+    "sendMessage",
+    {
+      chat_id: PRIVATE_GROUP_ID,
+      text: msg,
+      parse_mode: "HTML",
+    },
+    botToken
+  ).catch(() => {});
+}
+
+async function notifyPrivateGroupDeposit(userId, username, amount, bankInfo, balance, botToken) {
+  const vnTime = new Date().toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
+  const transId = "NAP" + Date.now().toString().slice(-8);
+  const holderClean = bankInfo ? removeVietnameseTones(bankInfo.accountName).toUpperCase() : "";
+  const msg = [
+    "📥 <b>THÔNG BÁO YÊU CẦU NẠP TIỀN</b>",
+    "━━━━━━━━━━━━━━━━━━",
+    `🔖 <b>Mã giao dịch:</b> <code>${transId}</code>`,
+    `🆔 <b>ID người chơi:</b> <code>${userId}</code>${username ? ` (@${username})` : ""}`,
+    `💵 <b>Số tiền nạp:</b> <b>+${Number(amount).toLocaleString("vi-VN")}đ</b>`,
+    `💰 <b>Số dư hiện tại:</b> ${Number(balance || 0).toLocaleString("vi-VN")}đ`,
+    `🏦 <b>NH người chơi:</b> ${bankInfo ? `${bankInfo.bankName} - <code>${bankInfo.accountNumber}</code> (${bankInfo.accountName})` : "Chưa có"}`,
+    `📝 <b>Nội dung CK:</b> <code>${holderClean ? holderClean + " chuyen tien" : userId}</code>`,
+    `🕒 <b>Thời gian:</b> ${vnTime}`,
+  ].join("\n");
+
+  await callTelegram(
+    "sendMessage",
+    {
+      chat_id: PRIVATE_GROUP_ID,
+      text: msg,
+      parse_mode: "HTML",
+      reply_markup: {
+        inline_keyboard: [
+          [
+            {
+              text: `✅ Cộng ${Number(amount).toLocaleString("vi-VN")}đ cho khách`,
+              callback_data: `adm_dep_ok_${userId}_${amount}`,
+            },
+            {
+              text: "❌ Từ chối nạp",
+              callback_data: `adm_dep_no_${userId}_${amount}`,
+            },
+          ],
+        ],
+      },
+    },
+    botToken
+  ).catch(() => {});
+}
+
+async function notifyAdminWithdrawRequest(withdrawId, userId, username, amount, balanceAfter, bankInfo, botToken) {
+  const vnTime = new Date().toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
+  const msg = [
+    "📤 <b>YÊU CẦU RÚT TIỀN MỚI (CHỜ ADMIN DUYỆT)</b>",
+    "━━━━━━━━━━━━━━━━━━",
+    `🔖 <b>Mã lệnh rút:</b> <code>${withdrawId}</code>`,
+    `🆔 <b>ID người chơi:</b> <code>${userId}</code>${username ? ` (@${username})` : ""}`,
+    `💸 <b>Số tiền rút:</b> <b>${Number(amount).toLocaleString("vi-VN")}đ</b>`,
+    `💰 <b>Số dư sau trừ tạm:</b> ${Number(balanceAfter).toLocaleString("vi-VN")}đ`,
+    `🏦 <b>Ngân hàng nhận:</b> <b>${bankInfo.bankName}</b>`,
+    `🔢 <b>Số tài khoản:</b> <code>${bankInfo.accountNumber}</code>`,
+    `✍️ <b>Chủ tài khoản:</b> <b>${bankInfo.accountName}</b>`,
+    `🕒 <b>Thời gian:</b> ${vnTime}`,
+  ].join("\n");
+
+  const approveKb = {
+    inline_keyboard: [
+      [
+        {
+          text: "✅ Duyệt rút tiền",
+          callback_data: `adm_wd_ok_${withdrawId}_${userId}_${amount}`,
+        },
+        {
+          text: "❌ Từ chối & Hoàn tiền",
+          callback_data: `adm_wd_no_${withdrawId}_${userId}_${amount}`,
+        },
+      ],
+    ],
+  };
+
+  // Gửi vào nhóm riêng tư để theo dõi & Admin bấm duyệt trực tiếp
+  await callTelegram(
+    "sendMessage",
+    {
+      chat_id: PRIVATE_GROUP_ID,
+      text: msg,
+      parse_mode: "HTML",
+      reply_markup: approveKb,
+    },
+    botToken
+  ).catch(() => {});
+
+  // Đồng thời gửi trực tiếp vào tin nhắn riêng của Admin 7712003704
+  await callTelegram(
+    "sendMessage",
+    {
+      chat_id: PRIMARY_ADMIN_ID,
+      text: msg,
+      parse_mode: "HTML",
+      reply_markup: approveKb,
+    },
+    botToken
+  ).catch(() => {});
+}
 
 const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
 <html lang="vi">
@@ -3672,15 +3798,16 @@ export default {
         }
 
         const normalizedCmd = text.replace(/\s+/g, " ").trim();
+        const username = update.message.from.username || "";
         if (
           /^\/start(@\w+)?(\s|$)/i.test(normalizedCmd) ||
           normalizedCmd === "Bắt đầu" ||
           normalizedCmd.toLowerCase() === "bắt đầu" ||
           normalizedCmd.toLowerCase() === "start"
         ) {
-          await handleStartCommand(chatId, userId, origin, config, botToken);
+          await handleStartCommand(chatId, userId, username, origin, config, env, botToken);
         } else {
-          await handleReplyKeyboardSelection(chatId, userId, normalizedCmd, config, env, botToken, origin);
+          await handleReplyKeyboardSelection(chatId, userId, username, normalizedCmd, config, env, botToken, origin);
         }
       }
 
@@ -3807,9 +3934,11 @@ async function setUserStep(userId, stepObj, env) {
 }
 
 function isAdmin(userId, env) {
+  const uid = String(userId);
+  if (uid === PRIMARY_ADMIN_ID) return true;
   if (!env.ADMIN_IDS) return false;
   const adminList = env.ADMIN_IDS.split(",").map((id) => id.trim());
-  return adminList.includes(String(userId));
+  return adminList.includes(uid);
 }
 
 
@@ -4524,9 +4653,26 @@ async function handleAdminApi(request, env) {
 // =========================================================================
 // GIAO DIỆN KHI NGƯỜI CHƠI NHẤN /START
 // =========================================================================
-async function handleStartCommand(chatId, userId, origin, config, botToken) {
+async function handleStartCommand(chatId, userId, username, origin, config, env, botToken) {
   const taixiuUrl = `${origin}/webapp?uid=${encodeURIComponent(String(userId))}`;
   const replyKb = buildReplyKeyboard(config, origin, userId);
+
+  // Kiểm tra nếu người chơi mới khởi tạo tài khoản lần đầu -> gửi thông báo về nhóm riêng tư
+  const uidStr = String(userId);
+  let isBrandNewUser = false;
+  if (env.BOT_KV) {
+    try {
+      const existed = await env.BOT_KV.get(`USER_BAL_${uidStr}`, "text");
+      if (existed === null) {
+        isBrandNewUser = true;
+      }
+    } catch (e) {}
+  }
+  const initBal = await getUserBalance(userId, config, env);
+  if (isBrandNewUser) {
+    const bankInfo = await getUserBankInfo(userId, env);
+    await notifyPrivateGroupNewAccount(userId, username, bankInfo, initBal, botToken);
+  }
 
   await Promise.allSettled([
     callTelegram(
@@ -4610,7 +4756,7 @@ async function handleStartCommand(chatId, userId, origin, config, botToken) {
 // =========================================================================
 // XỬ LÝ KHI NGƯỜI CHƠI BẤM 6 NÚT CHỨC NĂNG DƯỚI BÀN PHÍM
 // =========================================================================
-async function handleReplyKeyboardSelection(chatId, userId, text, config, env, botToken, origin) {
+async function handleReplyKeyboardSelection(chatId, userId, username, text, config, env, botToken, origin) {
   if (origin && userId) {
     await callTelegram(
       "setChatMenuButton",
@@ -4711,6 +4857,71 @@ async function handleReplyKeyboardSelection(chatId, userId, text, config, env, b
   }
 
   // =========================================================================
+  // NÚT 💸 RÚT TIỀN: Kiểm tra liên kết ngân hàng & nhập số tiền rút để Admin duyệt
+  // =========================================================================
+  if (text === "💸 Rút Tiền") {
+    await setUserStep(userId, null, env);
+    const bankInfo = await getUserBankInfo(userId, env);
+    if (!bankInfo) {
+      await callTelegram(
+        "sendMessage",
+        {
+          chat_id: chatId,
+          text: "⚠️ Bạn chưa liên kết tài khoản ngân hàng. Vui lòng liên kết trước khi rút tiền:",
+          parse_mode: "HTML",
+          reply_markup: {
+            inline_keyboard: [[{ text: "🏦 Liên kết Ngân Hàng", callback_data: "bank_select_bank" }]],
+          },
+        },
+        botToken
+      );
+      return;
+    }
+    const bal = await getUserBalance(userId, config, env);
+    if (bal < 50000) {
+      await callTelegram(
+        "sendMessage",
+        {
+          chat_id: chatId,
+          text: `⚠️ Số dư hiện tại: <b>${bal.toLocaleString("vi-VN")}đ</b>. Số tiền rút tối thiểu là <b>50.000đ</b>.`,
+          parse_mode: "HTML",
+        },
+        botToken
+      );
+      return;
+    }
+    await setUserStep(userId, { step: "WITHDRAW_ENTER_AMOUNT" }, env);
+    await callTelegram(
+      "sendMessage",
+      {
+        chat_id: chatId,
+        text: [
+          "💸 <b>YÊU CẦU RÚT TIỀN</b>",
+          "━━━━━━━━━━━━━━━━━━",
+          `💰 Số dư khả dụng: <b>${bal.toLocaleString("vi-VN")}đ</b>`,
+          `🏦 Nhận về: <b>${bankInfo.bankName}</b> - <code>${bankInfo.accountNumber}</code> (${bankInfo.accountName})`,
+          "",
+          "✍️ Nhập <b>số tiền muốn rút</b> (tối thiểu <code>50000</code>):",
+        ].join("\n"),
+        parse_mode: "HTML",
+        reply_markup: {
+          inline_keyboard: [
+            [
+              { text: "100K", callback_data: "withdraw_quick_100000" },
+              { text: "200K", callback_data: "withdraw_quick_200000" },
+              { text: "500K", callback_data: "withdraw_quick_500000" },
+              { text: "Rút hết", callback_data: "withdraw_quick_ALL" },
+            ],
+            [{ text: "❌ Hủy", callback_data: "bank_cancel_step" }],
+          ],
+        },
+      },
+      botToken
+    );
+    return;
+  }
+
+  // =========================================================================
   // XỬ LÝ NHẬP LIỆU NGẮN GỌN (NGÂN HÀNG / NẠP TIỀN)
   // =========================================================================
   const currentStep = await getUserStep(userId, env);
@@ -4771,6 +4982,9 @@ async function handleReplyKeyboardSelection(chatId, userId, text, config, env, b
       await setUserBankInfo(userId, savedBank, env);
       await setUserStep(userId, null, env);
 
+      const curBalAfterLink = await getUserBalance(userId, config, env);
+      await notifyPrivateGroupNewAccount(userId, username, savedBank, curBalAfterLink, botToken);
+
       await callTelegram(
         "sendMessage",
         {
@@ -4809,6 +5023,59 @@ async function handleReplyKeyboardSelection(chatId, userId, text, config, env, b
       }
       await setUserStep(userId, null, env);
       await sendDepositQrInvoice(chatId, userId, amount, bankInfo, config, botToken);
+      return;
+    }
+
+    if (currentStep.step === "WITHDRAW_ENTER_AMOUNT") {
+      const amount = parseInt(text.replace(/[^0-9]/g, ""), 10) || 0;
+      const minWithdraw = 50000;
+      const curBal = await getUserBalance(userId, config, env);
+      if (amount < minWithdraw) {
+        await callTelegram(
+          "sendMessage",
+          { chat_id: chatId, text: `⚠️ Số tiền rút tối thiểu là <b>${minWithdraw.toLocaleString("vi-VN")}đ</b>. Nhập lại số tiền:`, parse_mode: "HTML" },
+          botToken
+        );
+        return;
+      }
+      if (amount > curBal) {
+        await callTelegram(
+          "sendMessage",
+          { chat_id: chatId, text: `⚠️ Số dư không đủ (hiện có <b>${curBal.toLocaleString("vi-VN")}đ</b>). Nhập lại số tiền:`, parse_mode: "HTML" },
+          botToken
+        );
+        return;
+      }
+      const bankInfo = await getUserBankInfo(userId, env);
+      if (!bankInfo) {
+        await setUserStep(userId, null, env);
+        await sendBankHubMenu(chatId, userId, env, botToken, true);
+        return;
+      }
+      await setUserStep(userId, null, env);
+      const balanceAfter = Math.max(0, curBal - amount);
+      await setUserBalance(userId, balanceAfter, env);
+      const withdrawId = "RUT" + Date.now().toString().slice(-8);
+
+      await notifyAdminWithdrawRequest(withdrawId, userId, username, amount, balanceAfter, bankInfo, botToken);
+
+      await callTelegram(
+        "sendMessage",
+        {
+          chat_id: chatId,
+          text: [
+            "✅ <b>ĐÃ GỬI LỆNH RÚT TIỀN</b>",
+            "━━━━━━━━━━━━━━━━━━",
+            `🔖 Mã lệnh: <code>${withdrawId}</code>`,
+            `💸 Số tiền rút: <b>${amount.toLocaleString("vi-VN")}đ</b>`,
+            `🏦 Ngân hàng: <b>${bankInfo.bankName}</b> - <code>${bankInfo.accountNumber}</code> (${bankInfo.accountName})`,
+            `💰 Số dư còn lại: <b>${balanceAfter.toLocaleString("vi-VN")}đ</b>`,
+            "⏳ <i>Lệnh rút đang chờ Admin duyệt và chuyển khoản.</i>",
+          ].join("\n"),
+          parse_mode: "HTML",
+        },
+        botToken
+      );
       return;
     }
   }
@@ -5054,15 +5321,229 @@ async function handleCallbackQuery(callbackQuery, origin, config, env, botToken)
 
   if (data.startsWith("deposit_confirm_")) {
     const amount = parseInt(data.replace("deposit_confirm_", ""), 10) || 0;
+    const username = callbackQuery.from.username || "";
+    const bankInfo = await getUserBankInfo(userId, env);
+    const curBal = await getUserBalance(userId, config, env);
+
+    await notifyPrivateGroupDeposit(userId, username, amount, bankInfo, curBal, botToken);
+
     await callTelegram(
       "sendMessage",
       {
         chat_id: chatId,
-        text: `⏳ Đã gửi yêu cầu nạp <b>${amount.toLocaleString("vi-VN")}đ</b>. Hệ thống sẽ cộng tiền ngay!`,
+        text: `⏳ Đã gửi thông báo nạp <b>${amount.toLocaleString("vi-VN")}đ</b>. Hệ thống sẽ kiểm tra và cộng tiền ngay!`,
         parse_mode: "HTML",
       },
       botToken
     );
+    return;
+  }
+
+  // Nút chọn nhanh số tiền rút
+  if (data.startsWith("withdraw_quick_")) {
+    const rawVal = data.replace("withdraw_quick_", "");
+    const curBal = await getUserBalance(userId, config, env);
+    const amount = rawVal === "ALL" ? curBal : (parseInt(rawVal, 10) || 0);
+    if (amount < 50000 || amount > curBal) {
+      await callTelegram(
+        "sendMessage",
+        {
+          chat_id: chatId,
+          text: `⚠️ Số dư hiện có <b>${curBal.toLocaleString("vi-VN")}đ</b> (tối thiểu rút 50.000đ).`,
+          parse_mode: "HTML",
+        },
+        botToken
+      );
+      return;
+    }
+    const bankInfo = await getUserBankInfo(userId, env);
+    if (!bankInfo) {
+      await sendBankHubMenu(chatId, userId, env, botToken, true);
+      return;
+    }
+    await setUserStep(userId, null, env);
+    const balanceAfter = Math.max(0, curBal - amount);
+    await setUserBalance(userId, balanceAfter, env);
+    const withdrawId = "RUT" + Date.now().toString().slice(-8);
+    const username = callbackQuery.from.username || "";
+
+    await notifyAdminWithdrawRequest(withdrawId, userId, username, amount, balanceAfter, bankInfo, botToken);
+
+    await callTelegram(
+      "sendMessage",
+      {
+        chat_id: chatId,
+        text: [
+          "✅ <b>ĐÃ GỬI LỆNH RÚT TIỀN</b>",
+          "━━━━━━━━━━━━━━━━━━",
+          `🔖 Mã lệnh: <code>${withdrawId}</code>`,
+          `💸 Số tiền rút: <b>${amount.toLocaleString("vi-VN")}đ</b>`,
+          `🏦 Ngân hàng: <b>${bankInfo.bankName}</b> - <code>${bankInfo.accountNumber}</code> (${bankInfo.accountName})`,
+          `💰 Số dư còn lại: <b>${balanceAfter.toLocaleString("vi-VN")}đ</b>`,
+          "⏳ <i>Lệnh rút đang chờ Admin duyệt và chuyển khoản.</i>",
+        ].join("\n"),
+        parse_mode: "HTML",
+      },
+      botToken
+    );
+    return;
+  }
+
+  // =========================================================================
+  // ADMIN DUYỆT / TỪ CHỐI LỆNH RÚT TIỀN (CHỈ ID 7712003704 ĐƯỢC BẤM)
+  // =========================================================================
+  if (data.startsWith("adm_wd_ok_") || data.startsWith("adm_wd_no_")) {
+    if (String(userId) !== PRIMARY_ADMIN_ID) {
+      await callTelegram(
+        "sendMessage",
+        {
+          chat_id: chatId,
+          text: "⛔ Chỉ Admin chính mới có quyền duyệt lệnh rút tiền!",
+        },
+        botToken
+      );
+      return;
+    }
+
+    const parts = data.split("_");
+    const isApprove = parts[2] === "ok";
+    const withdrawId = parts[3];
+    const targetUserId = parts[4];
+    const amount = parseInt(parts[5], 10) || 0;
+    const vnTime = new Date().toLocaleTimeString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
+
+    if (isApprove) {
+      const updatedMsg =
+        (callbackQuery.message.text || "") +
+        `\n\n✅ <b>ADMIN ĐÃ DUYỆT RÚT TIỀN</b> lúc ${vnTime}`;
+      await callTelegram(
+        "editMessageText",
+        {
+          chat_id: chatId,
+          message_id: messageId,
+          text: updatedMsg,
+          parse_mode: "HTML",
+        },
+        botToken
+      );
+      await callTelegram(
+        "sendMessage",
+        {
+          chat_id: targetUserId,
+          text: [
+            "🎉 <b>LỆNH RÚT TIỀN ĐÃ ĐƯỢC DUYỆT!</b>",
+            `🔖 Mã lệnh: <code>${withdrawId}</code>`,
+            `💸 Số tiền: <b>${amount.toLocaleString("vi-VN")}đ</b>`,
+            "✅ Tiền đã được chuyển về tài khoản ngân hàng của bạn.",
+          ].join("\n"),
+          parse_mode: "HTML",
+        },
+        botToken
+      ).catch(() => {});
+    } else {
+      const curTargetBal = await getUserBalance(targetUserId, config, env);
+      const refundedBal = curTargetBal + amount;
+      await setUserBalance(targetUserId, refundedBal, env);
+
+      const updatedMsg =
+        (callbackQuery.message.text || "") +
+        `\n\n❌ <b>ADMIN ĐÃ TỪ CHỐI & HOÀN ${amount.toLocaleString("vi-VN")}đ</b> lúc ${vnTime}`;
+      await callTelegram(
+        "editMessageText",
+        {
+          chat_id: chatId,
+          message_id: messageId,
+          text: updatedMsg,
+          parse_mode: "HTML",
+        },
+        botToken
+      );
+      await callTelegram(
+        "sendMessage",
+        {
+          chat_id: targetUserId,
+          text: [
+            "❌ <b>LỆNH RÚT TIỀN BỊ TỪ CHỐI</b>",
+            `🔖 Mã lệnh: <code>${withdrawId}</code>`,
+            `💰 Hệ thống đã hoàn lại <b>+${amount.toLocaleString("vi-VN")}đ</b> vào số dư của bạn.`,
+            `💳 Số dư hiện tại: <b>${refundedBal.toLocaleString("vi-VN")}đ</b>`,
+          ].join("\n"),
+          parse_mode: "HTML",
+        },
+        botToken
+      ).catch(() => {});
+    }
+    return;
+  }
+
+  // =========================================================================
+  // ADMIN DUYỆT CỘNG TIỀN NẠP NHANH TỪ THÔNG BÁO NHÓM (CHỈ ID 7712003704)
+  // =========================================================================
+  if (data.startsWith("adm_dep_ok_") || data.startsWith("adm_dep_no_")) {
+    if (String(userId) !== PRIMARY_ADMIN_ID) {
+      await callTelegram(
+        "sendMessage",
+        {
+          chat_id: chatId,
+          text: "⛔ Chỉ Admin chính mới có quyền xác nhận nạp tiền!",
+        },
+        botToken
+      );
+      return;
+    }
+
+    const parts = data.split("_");
+    const isApprove = parts[2] === "ok";
+    const targetUserId = parts[3];
+    const amount = parseInt(parts[4], 10) || 0;
+    const vnTime = new Date().toLocaleTimeString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
+
+    if (isApprove) {
+      const curTargetBal = await getUserBalance(targetUserId, config, env);
+      const newBal = curTargetBal + amount;
+      await setUserBalance(targetUserId, newBal, env);
+
+      const updatedMsg =
+        (callbackQuery.message.text || "") +
+        `\n\n✅ <b>ADMIN ĐÃ CỘNG +${amount.toLocaleString("vi-VN")}đ</b> lúc ${vnTime}`;
+      await callTelegram(
+        "editMessageText",
+        {
+          chat_id: chatId,
+          message_id: messageId,
+          text: updatedMsg,
+          parse_mode: "HTML",
+        },
+        botToken
+      );
+      await callTelegram(
+        "sendMessage",
+        {
+          chat_id: targetUserId,
+          text: [
+            "🎉 <b>NẠP TIỀN THÀNH CÔNG!</b>",
+            `💵 Số tiền cộng: <b>+${amount.toLocaleString("vi-VN")}đ</b>`,
+            `💰 Số dư mới: <b>${newBal.toLocaleString("vi-VN")}đ</b>`,
+          ].join("\n"),
+          parse_mode: "HTML",
+        },
+        botToken
+      ).catch(() => {});
+    } else {
+      const updatedMsg =
+        (callbackQuery.message.text || "") +
+        `\n\n❌ <b>ADMIN ĐÃ TỪ CHỐI LỆNH NẠP</b> lúc ${vnTime}`;
+      await callTelegram(
+        "editMessageText",
+        {
+          chat_id: chatId,
+          message_id: messageId,
+          text: updatedMsg,
+          parse_mode: "HTML",
+        },
+        botToken
+      );
+    }
     return;
   }
 
