@@ -4,7 +4,7 @@
 const DEFAULT_CONFIG = {
   banner_url: "https://cdn.upanhlaylink.com/i/RyqRBuwO.jpeg",
   // Dán link ảnh cái chiếu của bạn vào dòng dưới đây:
-  chieu_bg_url: "https://cdn.upanhlaylink.com/i/DAN_LINK_ANH_CAI_CHIEU_CUA_BAN_VAO_DAY.jpg",
+  chieu_bg_url: "https://cdn.upanhlaylink.com/i/6XjQeHMx.png",
   welcome_caption: [
     "♠️ <b>CHÀO MỪNG BẠN ĐẾN VỚI GAME BÀI HUB!</b> ♠️",
     "",
