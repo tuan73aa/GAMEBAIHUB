@@ -1167,10 +1167,12 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       }).join("");
     }
 
+    let pendingBetsCount = 0;
+
     function renderChips() {
       const row = document.getElementById("chipRow");
       if (!row) return;
-      const disabledAttr = (serverState && !serverState.canBet) || isSubmitting ? "disabled" : "";
+      const disabledAttr = (serverState && !serverState.canBet) ? "disabled" : "";
       row.innerHTML = CHIPS.map(c => \`
         <button type="button" class="chip-btn \${c.allin ? "allin" : ""} \${selectedChip === c.value ? "active" : ""}"
           \${disabledAttr}
@@ -1187,7 +1189,7 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       renderChips();
     }
 
-    // Nhấp trực tiếp vào ô cửa cược để đặt ngay mức chip đang chọn
+    // Nhấp trực tiếp vào ô cửa cược: cập nhật giao diện tức thì (0ms) + gửi server ngầm
     async function placeDirectBet(side) {
       if (!serverState || !serverState.canBet) {
         setToast("⛔ Đã hết thời gian đặt cược phiên này!", "lose");
@@ -1197,12 +1199,43 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
         setToast("⚠️ Vui lòng chọn chip tiền bên dưới trước!", "lose");
         return;
       }
-      if (isSubmitting) return;
 
-      isSubmitting = true;
-      renderChips();
       const chosenChip = selectedChip;
+      const curBal = Number(serverState.balance || 0);
+      const estAmount = chosenChip === "ALL" ? curBal : Number(chosenChip || 0);
+      if (estAmount <= 0 || curBal < estAmount) {
+        setToast(\`Số dư không đủ (\${fmtMoney(curBal)})!\`, "lose");
+        return;
+      }
 
+      // Phản hồi tức thì ngay khi bấm (Optimistic UI)
+      const prevSnapshot = {
+        balance: curBal,
+        myBetTAI: Number(serverState.myBetTAI || 0),
+        myBetXIU: Number(serverState.myBetXIU || 0),
+        poolTAI: Number(serverState.poolTAI || 0),
+        poolXIU: Number(serverState.poolXIU || 0),
+        cntTAI: Number(serverState.cntTAI || 0),
+        cntXIU: Number(serverState.cntXIU || 0),
+      };
+
+      serverState.balance = Math.max(0, curBal - estAmount);
+      if (side === "TAI") {
+        if (serverState.myBetTAI === 0) serverState.cntTAI += 1;
+        serverState.myBetTAI += estAmount;
+        serverState.poolTAI += estAmount;
+      } else {
+        if (serverState.myBetXIU === 0) serverState.cntXIU += 1;
+        serverState.myBetXIU += estAmount;
+        serverState.poolXIU += estAmount;
+      }
+
+      if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred("light");
+      setToast(\`✅ Cược \${side === "TAI" ? "TÀI" : "XỈU"} -\${fmtMoney(estAmount)} thành công!\`, "win");
+      updateUI();
+
+      pendingBetsCount += 1;
+      isSubmitting = true;
       try {
         const res = await fetch("/api/taixiu/bet", {
           method: "POST",
@@ -1216,21 +1249,23 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
         });
         const data = await res.json();
         if (!data.ok) {
+          Object.assign(serverState, prevSnapshot);
           setToast(data.error || "Không thể đặt cược!", "lose");
-        } else {
+        } else if (pendingBetsCount <= 1) {
+          if (data.state && typeof data.state.serverNow === "number") {
+            serverTimeOffsetMs = data.state.serverNow - Date.now();
+          }
           serverState = data.state;
           if (typeof data.newBalance === "number") {
             serverState.balance = data.newBalance;
-            document.getElementById("balanceDisplay").textContent = fmtMoney(data.newBalance);
           }
-          if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
-          setToast(\`✅ Cược \${side === "TAI" ? "TÀI" : "XỈU"} -\${fmtMoney(data.placedAmount)} thành công!\`, "win");
         }
       } catch (e) {
+        Object.assign(serverState, prevSnapshot);
         setToast("Lỗi kết nối server, thử lại!", "lose");
       } finally {
-        isSubmitting = false;
-        renderChips();
+        pendingBetsCount = Math.max(0, pendingBetsCount - 1);
+        isSubmitting = pendingBetsCount > 0;
         updateUI();
       }
     }
@@ -1334,9 +1369,14 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
     }
 
     let syncSeq = 0;
-    async function syncServerState() {
-      if (isSubmitting) return;
+    let serverTimeOffsetMs = 0;
+    let isSyncingNow = false;
+    async function syncServerState(force = false) {
+      if (isSubmitting && !force) return;
+      if (isSyncingNow && !force) return;
+      isSyncingNow = true;
       const mySeq = ++syncSeq;
+      const reqStart = Date.now();
       try {
         const res = await fetch("/api/taixiu/state", {
           method: "POST",
@@ -1344,12 +1384,42 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
           body: JSON.stringify({ userId: resolveTelegramUserId(), initData: getInitDataRaw() })
         });
         const data = await res.json();
-        if (mySeq !== syncSeq || isSubmitting) return;
+        if (mySeq !== syncSeq || (isSubmitting && !force)) return;
         if (data.ok && data.state) {
+          if (typeof data.state.serverNow === "number") {
+            const rttHalf = Math.floor((Date.now() - reqStart) / 2);
+            serverTimeOffsetMs = (data.state.serverNow + rttHalf) - Date.now();
+          }
           serverState = data.state;
           updateUI();
         }
-      } catch (e) {}
+      } catch (e) {} finally {
+        isSyncingNow = false;
+      }
+    }
+
+    function tickLocalClockFast() {
+      if (!serverState) return;
+      const estServerSec = Math.floor((Date.now() + serverTimeOffsetMs) / 1000);
+      const roundId = 7000000 + Math.floor(estServerSec / 40);
+      const elapsed = estServerSec % 40;
+      const isBetting = elapsed < 30;
+      const timeLeft = isBetting ? (30 - elapsed) : (40 - elapsed);
+      const canBet = isBetting && timeLeft > 5;
+
+      if (
+        serverState.roundId !== roundId ||
+        serverState.phase !== (isBetting ? "BETTING" : "RESULT") ||
+        serverState.timeLeft !== timeLeft ||
+        serverState.canBet !== canBet
+      ) {
+        serverState.roundId = roundId;
+        serverState.elapsedInRound = elapsed;
+        serverState.phase = isBetting ? "BETTING" : "RESULT";
+        serverState.timeLeft = timeLeft;
+        serverState.canBet = canBet;
+        updateUI();
+      }
     }
 
     const BOT_USERNAMES = [
@@ -1744,10 +1814,27 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
         }, { capture: true, passive: true });
       });
 
-      setTimeout(syncServerState, 120);
+      syncServerState(true);
+      let lastTriggeredBoundarySec = -1;
+      setInterval(() => {
+        tickLocalClockFast();
+        const estServerSec = Math.floor((Date.now() + serverTimeOffsetMs) / 1000);
+        const mod = estServerSec % 40;
+        // Chạm đúng giây mở bát (mod === 30) hoặc phiên mới (mod === 0) -> lấy kết quả & cộng tiền thưởng ngay lập tức (0ms trễ)
+        if ((mod === 30 || mod === 0) && lastTriggeredBoundarySec !== estServerSec) {
+          lastTriggeredBoundarySec = estServerSec;
+          syncServerState(true).then(() => {
+            bumpLeaderboardOnRoundResult();
+            // Kiểm tra bồi thêm sau 300ms nếu có cược mà chưa nhận settlement
+            if (mod === 30 && serverState && !serverState.settlement) {
+              setTimeout(() => syncServerState(true).then(() => bumpLeaderboardOnRoundResult()), 300);
+            }
+          });
+        }
+      }, 100);
       setInterval(() => {
         syncServerState().then(() => bumpLeaderboardOnRoundResult());
-      }, 1000);
+      }, 500);
       setInterval(spawnVirtualChat, 3600);
     }
 
@@ -3060,10 +3147,12 @@ const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       if (wrap) wrap.scrollLeft = wrap.scrollWidth;
     }
 
+    let pendingBetsCount = 0;
+
     function renderChips() {
       const row = document.getElementById("chipRow");
       if (!row) return;
-      const disabledAttr = (serverState && !serverState.canBet) || isSubmitting ? "disabled" : "";
+      const disabledAttr = (serverState && !serverState.canBet) ? "disabled" : "";
       row.innerHTML = CHIPS.map(c => \`
         <button type="button" class="chip-btn \${c.allin ? "allin" : ""} \${selectedChip === c.value ? "active" : ""}"
           \${disabledAttr}
@@ -3080,7 +3169,7 @@ const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       renderChips();
     }
 
-    // Nhấp trực tiếp vào ô cửa cược để đặt ngay mức chip đang chọn
+    // Nhấp trực tiếp vào ô cửa cược: cập nhật giao diện tức thì (0ms) + gửi server ngầm
     async function placeDirectBet(side) {
       if (!serverState || !serverState.canBet) {
         setToast("⛔ Đã hết thời gian đặt cược phiên này!", "lose");
@@ -3090,12 +3179,64 @@ const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
         setToast("⚠️ Vui lòng chọn chip tiền bên dưới trước!", "lose");
         return;
       }
-      if (isSubmitting) return;
 
-      isSubmitting = true;
-      renderChips();
       const chosenChip = selectedChip;
+      const curBal = Number(serverState.balance || 0);
+      const estAmount = chosenChip === "ALL" ? curBal : Number(chosenChip || 0);
+      if (estAmount <= 0 || curBal < estAmount) {
+        setToast(\`Số dư không đủ (\${fmtMoney(curBal)})!\`, "lose");
+        return;
+      }
 
+      const XD_SIDE_NAMES = {
+        TAI: "CHẴN",
+        XIU: "LẺ",
+        W4: "4 TRẮNG ⚪️⚪️⚪️⚪️",
+        R4: "4 ĐỎ 🔴🔴🔴🔴",
+        R3W1: "3 ĐỎ 1 TRẮNG 🔴🔴🔴⚪️",
+        W3R1: "3 TRẮNG 1 ĐỎ ⚪️⚪️⚪️🔴",
+        R2W2: "2 ĐỎ 2 TRẮNG 🔴🔴⚪️⚪️"
+      };
+
+      const prevSnapshot = {
+        balance: curBal,
+        myBetTAI: Number(serverState.myBetTAI || 0),
+        myBetXIU: Number(serverState.myBetXIU || 0),
+        myBetW4: Number(serverState.myBetW4 || 0),
+        myBetR4: Number(serverState.myBetR4 || 0),
+        myBetR3W1: Number(serverState.myBetR3W1 || 0),
+        myBetW3R1: Number(serverState.myBetW3R1 || 0),
+        myBetR2W2: Number(serverState.myBetR2W2 || 0),
+        poolTAI: Number(serverState.poolTAI || 0),
+        poolXIU: Number(serverState.poolXIU || 0),
+        cntTAI: Number(serverState.cntTAI || 0),
+        cntXIU: Number(serverState.cntXIU || 0),
+      };
+
+      serverState.balance = Math.max(0, curBal - estAmount);
+      if (side === "TAI") {
+        if (serverState.myBetTAI === 0) serverState.cntTAI += 1;
+        serverState.myBetTAI += estAmount;
+        serverState.poolTAI += estAmount;
+      } else if (side === "XIU") {
+        if (serverState.myBetXIU === 0) serverState.cntXIU += 1;
+        serverState.myBetXIU += estAmount;
+        serverState.poolXIU += estAmount;
+      } else {
+        serverState["myBet" + side] = Number(serverState["myBet" + side] || 0) + estAmount;
+        if (side === "W4" || side === "R4" || side === "R2W2") {
+          serverState.poolTAI += estAmount;
+        } else {
+          serverState.poolXIU += estAmount;
+        }
+      }
+
+      if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred("light");
+      setToast(\`✅ Cược \${XD_SIDE_NAMES[side] || side} -\${fmtMoney(estAmount)} thành công!\`, "win");
+      updateUI();
+
+      pendingBetsCount += 1;
+      isSubmitting = true;
       try {
         const res = await fetch("/api/xocdia/bet", {
           method: "POST",
@@ -3109,30 +3250,23 @@ const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
         });
         const data = await res.json();
         if (!data.ok) {
+          Object.assign(serverState, prevSnapshot);
           setToast(data.error || "Không thể đặt cược!", "lose");
-        } else {
+        } else if (pendingBetsCount <= 1) {
+          if (data.state && typeof data.state.serverNow === "number") {
+            serverTimeOffsetMs = data.state.serverNow - Date.now();
+          }
           serverState = data.state;
           if (typeof data.newBalance === "number") {
             serverState.balance = data.newBalance;
-            document.getElementById("balanceDisplay").textContent = fmtMoney(data.newBalance);
           }
-          if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
-          const XD_SIDE_NAMES = {
-            TAI: "CHẴN",
-            XIU: "LẺ",
-            W4: "4 TRẮNG ⚪️⚪️⚪️⚪️",
-            R4: "4 ĐỎ 🔴🔴🔴🔴",
-            R3W1: "3 ĐỎ 1 TRẮNG 🔴🔴🔴⚪️",
-            W3R1: "3 TRẮNG 1 ĐỎ ⚪️⚪️⚪️🔴",
-            R2W2: "2 ĐỎ 2 TRẮNG 🔴🔴⚪️⚪️"
-          };
-          setToast(\`✅ Cược \${XD_SIDE_NAMES[side] || side} -\${fmtMoney(data.placedAmount)} thành công!\`, "win");
         }
       } catch (e) {
+        Object.assign(serverState, prevSnapshot);
         setToast("Lỗi kết nối server, thử lại!", "lose");
       } finally {
-        isSubmitting = false;
-        renderChips();
+        pendingBetsCount = Math.max(0, pendingBetsCount - 1);
+        isSubmitting = pendingBetsCount > 0;
         updateUI();
       }
     }
@@ -3248,9 +3382,14 @@ const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
     }
 
     let syncSeq = 0;
-    async function syncServerState() {
-      if (isSubmitting) return;
+    let serverTimeOffsetMs = 0;
+    let isSyncingNow = false;
+    async function syncServerState(force = false) {
+      if (isSubmitting && !force) return;
+      if (isSyncingNow && !force) return;
+      isSyncingNow = true;
       const mySeq = ++syncSeq;
+      const reqStart = Date.now();
       try {
         const res = await fetch("/api/xocdia/state", {
           method: "POST",
@@ -3258,12 +3397,42 @@ const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
           body: JSON.stringify({ userId: resolveTelegramUserId(), initData: getInitDataRaw() })
         });
         const data = await res.json();
-        if (mySeq !== syncSeq || isSubmitting) return;
+        if (mySeq !== syncSeq || (isSubmitting && !force)) return;
         if (data.ok && data.state) {
+          if (typeof data.state.serverNow === "number") {
+            const rttHalf = Math.floor((Date.now() - reqStart) / 2);
+            serverTimeOffsetMs = (data.state.serverNow + rttHalf) - Date.now();
+          }
           serverState = data.state;
           updateUI();
         }
-      } catch (e) {}
+      } catch (e) {} finally {
+        isSyncingNow = false;
+      }
+    }
+
+    function tickLocalClockFast() {
+      if (!serverState) return;
+      const estServerSec = Math.floor((Date.now() + serverTimeOffsetMs) / 1000);
+      const roundId = 7000000 + Math.floor(estServerSec / 40);
+      const elapsed = estServerSec % 40;
+      const isBetting = elapsed < 30;
+      const timeLeft = isBetting ? (30 - elapsed) : (40 - elapsed);
+      const canBet = isBetting && timeLeft > 5;
+
+      if (
+        serverState.roundId !== roundId ||
+        serverState.phase !== (isBetting ? "BETTING" : "RESULT") ||
+        serverState.timeLeft !== timeLeft ||
+        serverState.canBet !== canBet
+      ) {
+        serverState.roundId = roundId;
+        serverState.elapsedInRound = elapsed;
+        serverState.phase = isBetting ? "BETTING" : "RESULT";
+        serverState.timeLeft = timeLeft;
+        serverState.canBet = canBet;
+        updateUI();
+      }
     }
 
     const BOT_USERNAMES = [
@@ -3659,10 +3828,27 @@ const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
         }, { capture: true, passive: true });
       });
 
-      setTimeout(syncServerState, 120);
+      syncServerState(true);
+      let lastTriggeredBoundarySec = -1;
+      setInterval(() => {
+        tickLocalClockFast();
+        const estServerSec = Math.floor((Date.now() + serverTimeOffsetMs) / 1000);
+        const mod = estServerSec % 40;
+        // Chạm đúng giây mở bát (mod === 30) hoặc phiên mới (mod === 0) -> lấy kết quả & cộng tiền thưởng ngay lập tức (0ms trễ)
+        if ((mod === 30 || mod === 0) && lastTriggeredBoundarySec !== estServerSec) {
+          lastTriggeredBoundarySec = estServerSec;
+          syncServerState(true).then(() => {
+            bumpLeaderboardOnRoundResult();
+            // Kiểm tra bồi thêm sau 300ms nếu có cược mà chưa nhận settlement
+            if (mod === 30 && serverState && !serverState.settlement) {
+              setTimeout(() => syncServerState(true).then(() => bumpLeaderboardOnRoundResult()), 300);
+            }
+          });
+        }
+      }, 100);
       setInterval(() => {
         syncServerState().then(() => bumpLeaderboardOnRoundResult());
-      }, 1000);
+      }, 500);
       setInterval(spawnVirtualChat, 3600);
     }
 
@@ -3826,25 +4012,39 @@ export default {
 // =========================================================================
 // HÀM NẠP CẤU HÌNH ĐỘNG & QUẢN LÝ SỐ DƯ TỪ CLOUDFLARE KV
 // =========================================================================
+let CACHED_BOT_CONFIG = null;
+let CACHED_BOT_CONFIG_AT = 0;
+
 async function loadBotConfig(env) {
   if (!env.BOT_KV) {
     return DEFAULT_CONFIG;
   }
+  const now = Date.now();
+  if (CACHED_BOT_CONFIG && now - CACHED_BOT_CONFIG_AT < 15000) {
+    return CACHED_BOT_CONFIG;
+  }
   try {
     const savedConfig = await env.BOT_KV.get("BOT_CONFIG", { type: "json" });
-    if (savedConfig) {
-      return { ...DEFAULT_CONFIG, ...savedConfig };
-    }
+    CACHED_BOT_CONFIG = savedConfig ? { ...DEFAULT_CONFIG, ...savedConfig } : DEFAULT_CONFIG;
+    CACHED_BOT_CONFIG_AT = now;
+    return CACHED_BOT_CONFIG;
   } catch (e) {}
-  return DEFAULT_CONFIG;
+  return CACHED_BOT_CONFIG || DEFAULT_CONFIG;
 }
+
+const MEMORY_BALANCE_TS = new Map();
 
 async function getUserBalance(userId, config, env) {
   const uid = String(userId || "guest_demo");
   const fallback = config.default_balance || 1000000;
+  const cachedTs = MEMORY_BALANCE_TS.get(uid) || 0;
+  if (MEMORY_BALANCE_STORE.has(uid) && Date.now() - cachedTs < 15000) {
+    return MEMORY_BALANCE_STORE.get(uid);
+  }
   if (!env.BOT_KV) {
     if (!MEMORY_BALANCE_STORE.has(uid)) {
       MEMORY_BALANCE_STORE.set(uid, fallback);
+      MEMORY_BALANCE_TS.set(uid, Date.now());
     }
     return MEMORY_BALANCE_STORE.get(uid);
   }
@@ -3852,9 +4052,14 @@ async function getUserBalance(userId, config, env) {
     const raw = await env.BOT_KV.get(`USER_BAL_${uid}`, "text");
     if (raw === null) {
       await env.BOT_KV.put(`USER_BAL_${uid}`, String(fallback));
+      MEMORY_BALANCE_STORE.set(uid, fallback);
+      MEMORY_BALANCE_TS.set(uid, Date.now());
       return fallback;
     }
-    return parseInt(raw, 10) || 0;
+    const val = parseInt(raw, 10) || 0;
+    MEMORY_BALANCE_STORE.set(uid, val);
+    MEMORY_BALANCE_TS.set(uid, Date.now());
+    return val;
   } catch (e) {
     return MEMORY_BALANCE_STORE.has(uid) ? MEMORY_BALANCE_STORE.get(uid) : fallback;
   }
@@ -3864,6 +4069,7 @@ async function setUserBalance(userId, newBalance, env) {
   const uid = String(userId || "guest_demo");
   const cleanBal = Math.max(0, Math.floor(newBalance));
   MEMORY_BALANCE_STORE.set(uid, cleanBal);
+  MEMORY_BALANCE_TS.set(uid, Date.now());
   if (!env.BOT_KV) return;
   try {
     await env.BOT_KV.put(`USER_BAL_${uid}`, String(cleanBal));
@@ -4010,22 +4216,24 @@ const MEMORY_BALANCE_STORE = new Map();
 
 async function getSharedRoundLedger(roundId, env) {
   const key = `TX_ROUND_${roundId}`;
+  if (MEMORY_ROUND_STORE.has(key)) {
+    return MEMORY_ROUND_STORE.get(key);
+  }
   if (env.BOT_KV) {
     try {
       const raw = await env.BOT_KV.get(key, { type: "json" });
       if (raw && typeof raw === "object") {
-        return {
+        const parsed = {
           totalTai: Number(raw.totalTai || 0),
           totalXiu: Number(raw.totalXiu || 0),
           cntTai: Number(raw.cntTai || 0),
           cntXiu: Number(raw.cntXiu || 0),
           users: raw.users || {},
         };
+        MEMORY_ROUND_STORE.set(key, parsed);
+        return parsed;
       }
     } catch (e) {}
-  }
-  if (MEMORY_ROUND_STORE.has(key)) {
-    return MEMORY_ROUND_STORE.get(key);
   }
   return { totalTai: 0, totalXiu: 0, cntTai: 0, cntXiu: 0, users: {} };
 }
@@ -4092,23 +4300,30 @@ async function settleUserForRoundIfNeeded(roundId, userId, ledger, config, env) 
   };
 }
 
-async function buildSharedClientState(userId, config, env) {
-  const clock = getSharedRoundClock();
-  const ledger = await getSharedRoundLedger(clock.roundId, env);
+async function buildSharedClientState(userId, config, env, preloaded = {}) {
+  const clock = preloaded.clock || getSharedRoundClock();
+  const [ledger, history, balance] = await Promise.all([
+    preloaded.ledger ? Promise.resolve(preloaded.ledger) : getSharedRoundLedger(clock.roundId, env),
+    getSharedRecentHistory(clock.roundId, clock.phase === "RESULT", env),
+    typeof preloaded.balance === "number" ? Promise.resolve(preloaded.balance) : getUserBalance(userId, config, env),
+  ]);
   const ambient = getAmbientPoolStats(clock.roundId, clock.elapsedInRound);
   const userEntry = ledger.users[userId] || { tai: 0, xiu: 0 };
 
   let dice = null;
   let settlement = null;
+  let finalBalance = balance;
   if (clock.phase === "RESULT") {
     dice = await getDeterministicRoundDice(clock.roundId, env);
+    const wasSettled = Boolean(userEntry.settled);
     settlement = await settleUserForRoundIfNeeded(clock.roundId, userId, ledger, config, env);
+    if (!wasSettled && settlement && settlement.payout > 0) {
+      finalBalance = balance + settlement.payout;
+    }
   }
 
-  const history = await getSharedRecentHistory(clock.roundId, clock.phase === "RESULT", env);
-  const balance = await getUserBalance(userId, config, env);
-
   return {
+    serverNow: Date.now(),
     roundId: clock.roundId,
     elapsedInRound: clock.elapsedInRound,
     phase: clock.phase,
@@ -4123,7 +4338,7 @@ async function buildSharedClientState(userId, config, env) {
     dice,
     settlement,
     history,
-    balance,
+    balance: finalBalance,
   };
 }
 
@@ -4148,8 +4363,10 @@ function extractVerifiedTelegramUserId(body) {
 }
 
 async function handleSharedTaiXiuState(request, env) {
-  const config = await loadBotConfig(env);
-  const body = await request.json().catch(() => ({}));
+  const [config, body] = await Promise.all([
+    loadBotConfig(env),
+    request.json().catch(() => ({})),
+  ]);
   const userId = extractVerifiedTelegramUserId(body);
   const state = await buildSharedClientState(userId, config, env);
   return new Response(JSON.stringify({ ok: true, state }), {
@@ -4159,8 +4376,10 @@ async function handleSharedTaiXiuState(request, env) {
 }
 
 async function handleSharedTaiXiuBet(request, env) {
-  const config = await loadBotConfig(env);
-  const body = await request.json().catch(() => ({}));
+  const [config, body] = await Promise.all([
+    loadBotConfig(env),
+    request.json().catch(() => ({})),
+  ]);
   const userId = extractVerifiedTelegramUserId(body);
   const side = body.side === "XIU" ? "XIU" : "TAI";
 
@@ -4179,7 +4398,11 @@ async function handleSharedTaiXiuBet(request, env) {
     );
   }
 
-  const currentBalance = await getUserBalance(userId, config, env);
+  const [currentBalance, ledger] = await Promise.all([
+    getUserBalance(userId, config, env),
+    getSharedRoundLedger(clock.roundId, env),
+  ]);
+
   let betAmount = 0;
   if (body.bet === "ALL") {
     if (currentBalance <= 0) {
@@ -4202,11 +4425,8 @@ async function handleSharedTaiXiuBet(request, env) {
     }
   }
 
-  // Trừ tiền cược trực tiếp từ số dư tài khoản Telegram dùng chung toàn bộ game
   const newBalance = Math.max(0, currentBalance - betAmount);
-  await setUserBalance(userId, newBalance, env);
 
-  const ledger = await getSharedRoundLedger(clock.roundId, env);
   if (!ledger.users[userId]) {
     ledger.users[userId] = { tai: 0, xiu: 0, settled: false };
   }
@@ -4219,10 +4439,13 @@ async function handleSharedTaiXiuBet(request, env) {
     ledger.users[userId].xiu += betAmount;
     ledger.totalXiu += betAmount;
   }
-  await saveSharedRoundLedger(clock.roundId, ledger, env);
 
-  const state = await buildSharedClientState(userId, config, env);
-  state.balance = newBalance;
+  const [, , state] = await Promise.all([
+    setUserBalance(userId, newBalance, env),
+    saveSharedRoundLedger(clock.roundId, ledger, env),
+    buildSharedClientState(userId, config, env, { clock, ledger, balance: newBalance }),
+  ]);
+
   return new Response(
     JSON.stringify({
       ok: true,
@@ -4279,22 +4502,24 @@ function getAmbientXocDiaPoolStats(roundId, elapsedInRound) {
 
 async function getSharedXocDiaLedger(roundId, env) {
   const key = `XD_ROUND_${roundId}`;
+  if (MEMORY_ROUND_STORE.has(key)) {
+    return MEMORY_ROUND_STORE.get(key);
+  }
   if (env.BOT_KV) {
     try {
       const raw = await env.BOT_KV.get(key, { type: "json" });
       if (raw && typeof raw === "object") {
-        return {
+        const parsed = {
           totalTai: Number(raw.totalTai || 0),
           totalXiu: Number(raw.totalXiu || 0),
           cntTai: Number(raw.cntTai || 0),
           cntXiu: Number(raw.cntXiu || 0),
           users: raw.users || {},
         };
+        MEMORY_ROUND_STORE.set(key, parsed);
+        return parsed;
       }
     } catch (e) {}
-  }
-  if (MEMORY_ROUND_STORE.has(key)) {
-    return MEMORY_ROUND_STORE.get(key);
   }
   return { totalTai: 0, totalXiu: 0, cntTai: 0, cntXiu: 0, users: {} };
 }
@@ -4364,23 +4589,30 @@ async function settleUserForXocDiaRoundIfNeeded(roundId, userId, ledger, config,
   };
 }
 
-async function buildSharedXocDiaClientState(userId, config, env) {
-  const clock = getSharedRoundClock();
-  const ledger = await getSharedXocDiaLedger(clock.roundId, env);
+async function buildSharedXocDiaClientState(userId, config, env, preloaded = {}) {
+  const clock = preloaded.clock || getSharedRoundClock();
+  const [ledger, history, balance] = await Promise.all([
+    preloaded.ledger ? Promise.resolve(preloaded.ledger) : getSharedXocDiaLedger(clock.roundId, env),
+    getSharedXocDiaRecentHistory(clock.roundId, clock.phase === "RESULT", env),
+    typeof preloaded.balance === "number" ? Promise.resolve(preloaded.balance) : getUserBalance(userId, config, env),
+  ]);
   const ambient = getAmbientXocDiaPoolStats(clock.roundId, clock.elapsedInRound);
   const userEntry = ledger.users[userId] || {};
 
   let coins = null;
   let settlement = null;
+  let finalBalance = balance;
   if (clock.phase === "RESULT") {
     coins = await getDeterministicXocDiaCoins(clock.roundId, env);
+    const wasSettled = Boolean(userEntry.settled);
     settlement = await settleUserForXocDiaRoundIfNeeded(clock.roundId, userId, ledger, config, env);
+    if (!wasSettled && settlement && settlement.payout > 0) {
+      finalBalance = balance + settlement.payout;
+    }
   }
 
-  const history = await getSharedXocDiaRecentHistory(clock.roundId, clock.phase === "RESULT", env);
-  const balance = await getUserBalance(userId, config, env);
-
   return {
+    serverNow: Date.now(),
     roundId: clock.roundId,
     elapsedInRound: clock.elapsedInRound,
     phase: clock.phase,
@@ -4400,13 +4632,15 @@ async function buildSharedXocDiaClientState(userId, config, env) {
     coins,
     settlement,
     history,
-    balance,
+    balance: finalBalance,
   };
 }
 
 async function handleSharedXocDiaState(request, env) {
-  const config = await loadBotConfig(env);
-  const body = await request.json().catch(() => ({}));
+  const [config, body] = await Promise.all([
+    loadBotConfig(env),
+    request.json().catch(() => ({})),
+  ]);
   const userId = extractVerifiedTelegramUserId(body);
   const state = await buildSharedXocDiaClientState(userId, config, env);
   return new Response(JSON.stringify({ ok: true, state }), {
@@ -4416,8 +4650,10 @@ async function handleSharedXocDiaState(request, env) {
 }
 
 async function handleSharedXocDiaBet(request, env) {
-  const config = await loadBotConfig(env);
-  const body = await request.json().catch(() => ({}));
+  const [config, body] = await Promise.all([
+    loadBotConfig(env),
+    request.json().catch(() => ({})),
+  ]);
   const userId = extractVerifiedTelegramUserId(body);
   const allowedSides = ["TAI", "XIU", "W4", "R4", "R3W1", "W3R1", "R2W2"];
   const side = allowedSides.includes(body.side) ? body.side : "TAI";
@@ -4437,7 +4673,11 @@ async function handleSharedXocDiaBet(request, env) {
     );
   }
 
-  const currentBalance = await getUserBalance(userId, config, env);
+  const [currentBalance, ledger] = await Promise.all([
+    getUserBalance(userId, config, env),
+    getSharedXocDiaLedger(clock.roundId, env),
+  ]);
+
   let betAmount = 0;
   if (body.bet === "ALL") {
     if (currentBalance <= 0) {
@@ -4461,9 +4701,7 @@ async function handleSharedXocDiaBet(request, env) {
   }
 
   const newBalance = Math.max(0, currentBalance - betAmount);
-  await setUserBalance(userId, newBalance, env);
 
-  const ledger = await getSharedXocDiaLedger(clock.roundId, env);
   if (!ledger.users[userId]) {
     ledger.users[userId] = { tai: 0, xiu: 0, W4: 0, R4: 0, R3W1: 0, W3R1: 0, R2W2: 0, settled: false };
   }
@@ -4483,10 +4721,13 @@ async function handleSharedXocDiaBet(request, env) {
       ledger.totalXiu += betAmount;
     }
   }
-  await saveSharedXocDiaLedger(clock.roundId, ledger, env);
 
-  const state = await buildSharedXocDiaClientState(userId, config, env);
-  state.balance = newBalance;
+  const [, , state] = await Promise.all([
+    setUserBalance(userId, newBalance, env),
+    saveSharedXocDiaLedger(clock.roundId, ledger, env),
+    buildSharedXocDiaClientState(userId, config, env, { clock, ledger, balance: newBalance }),
+  ]);
+
   return new Response(
     JSON.stringify({
       ok: true,
@@ -6194,7 +6435,7 @@ async function playTaiXiuRound(chatId, messageId, userId, side, amount, isAllIn,
   const v3 = dice3Res?.result?.dice?.value || 1;
   const total = v1 + v2 + v3;
 
-  await sleep(3200);
+  await sleep(1000);
 
   const isBaoXiu = v1 === 1 && v2 === 1 && v3 === 1;
   const isBaoTai = v1 === 6 && v2 === 6 && v3 === 6;
@@ -6313,7 +6554,7 @@ async function playXocDiaRound(chatId, messageId, userId, side, amount, isAllIn,
   ];
 
   for (const frame of frames) {
-    await sleep(900);
+    await sleep(350);
     if (animMsgId) {
       await callTelegram(
         "editMessageText",
@@ -6328,7 +6569,7 @@ async function playXocDiaRound(chatId, messageId, userId, side, amount, isAllIn,
     }
   }
 
-  await sleep(900);
+  await sleep(350);
 
   const coins = [
     Math.random() < 0.5 ? 1 : 0,
