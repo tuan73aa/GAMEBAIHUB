@@ -47,14 +47,14 @@ const DEFAULT_CONFIG = {
   xocdia_tu_rate: 14.5,        // 4 Trắng (⚪️⚪️⚪️⚪️) / 4 Đỏ (🔴🔴🔴🔴) (1:14.5)
   xocdia_ba_rate: 3.95,        // 3 Đỏ 1 Trắng (🔴🔴🔴⚪️) / 3 Trắng 1 Đỏ (⚪️⚪️⚪️🔴) (1:3.95)
   xocdia_hai_rate: 2.5,        // 2 Đỏ 2 Trắng (🔴🔴⚪️⚪️) (1:2.5)
-  dabong_payout_rate: 1.6,     // Đá Bóng ⚽️ (vào lưới thắng x1.6)
-  banbia_payout_rate: 1.9,     // Bắn Bia 🎯 (vòng 5 & hồng tâm 6 thắng x1.9)
-  banbia_bullseye_rate: 3.5,   // Hồng Tâm 🎯 (value 6) thắng x3.5
-  bongro_payout_rate: 2.3,     // Bóng Rổ 🏀 (vào rổ value 4 & 5 thắng x2.3)
+  dabong_payout_rate: 1.6,     // Đá Bóng ⚽️ (vào lưới thắng x1.6, trượt/dội xà thua)
+  banbia_payout_rate: 2.0,     // Bắn Bia 🎯 (chỉ trúng hồng tâm 6 thắng x2.0, còn lại thua)
+  banbia_bullseye_rate: 2.0,   // Hồng Tâm 🎯 (value 6) thắng x2.0
+  bongro_payout_rate: 2.3,     // Bóng Rổ 🏀 (vào rổ value 4 & 5 thắng x2.3, trượt/bật vành thua)
   sicbo1_payout_rate: 5.5,     // Sicbo 1 viên 🎲 (đoán trúng mặt 1-6 thắng x5.5)
   lactienty_jackpot_rate: 5.0, // Lắc Tiền Tỷ 💰 (mở trúng hũ vàng x5.0)
-  bowling_payout_rate: 2.8,    // Bowling 🎳 (hạ 5 hoặc 6 pin thắng x2.8)
-  bowling_strike_rate: 4.5,    // Strike 🎳 (hạ trọn 6 pin value 6 thắng x4.5)
+  bowling_payout_rate: 4.5,    // Bowling 🎳 (hạ hết 6 chai value 6 thắng x4.5, còn chai thua)
+  bowling_strike_rate: 4.5,    // Strike 🎳 (hạ trọn 6 chai value 6 thắng x4.5)
   slot777_pair_rate: 2.0,      // Slot 🎰 (2 biểu tượng giống nhau thắng x2.0)
   slot777_triple_rate: 5.0,    // Slot 🎰 (3 biểu tượng giống nhau thắng x5.0)
   slot777_jackpot_rate: 15.0,  // Slot 🎰 (Nổ 7-7-7 thắng x15.0)
@@ -4929,17 +4929,15 @@ async function handleCallbackQuery(callbackQuery, origin, config, env, botToken)
   // GAME 4: BẮN BIA 🎯
   // =========================================================================
   if (data === "game_banbia") {
-    const rate = config.banbia_payout_rate || 1.9;
-    const bullseyeRate = config.banbia_bullseye_rate || 3.5;
+    const bullseyeRate = config.banbia_bullseye_rate || 2.0;
     const balance = await getUserBalance(userId, config, env);
     const guideText = [
       "🎯 <b>GAME BẮN BIA - PHI TIÊU 🎯</b> 🎯",
       "",
       "📖 <b>Cách chơi:</b>",
       "• Hệ thống ném phi tiêu <b>🎯</b> vào bảng bia 6 vòng điểm.",
-      `• <b>TRÚNG VÒNG TRONG (Vòng 5):</b> Người chơi <b>THẮNG x${rate}</b> tiền cược!`,
-      `• 💥 <b>TRÚNG HỒNG TÂM (BULLSEYE):</b> Người chơi <b>THẮNG x${bullseyeRate}</b> tiền cược!`,
-      "• <b>VÒNG NGOÀI / TRƯỢT BIA:</b> Chưa may mắn.",
+      `• 💥 <b>TRÚNG HỒNG TÂM Ở GIỮA (BULLSEYE):</b> Người chơi <b>THẮNG x${bullseyeRate}</b> tiền cược!`,
+      "• <b>TRÚNG VÀNH NGOÀI / TRƯỢT BIA:</b> Thua tiền cược.",
       "",
       `💰 Số dư khả dụng: <b>${balance.toLocaleString("vi-VN")}đ</b>`,
       "👇 <b>Mời bạn chọn mức tiền cược để phi tiêu:</b>",
@@ -5171,7 +5169,6 @@ async function handleCallbackQuery(callbackQuery, origin, config, env, botToken)
   // GAME 8: BOWLING 🎳
   // =========================================================================
   if (data === "game_bowling") {
-    const rate = config.bowling_payout_rate || 2.8;
     const strikeRate = config.bowling_strike_rate || 4.5;
     const balance = await getUserBalance(userId, config, env);
     const guideText = [
@@ -5179,9 +5176,8 @@ async function handleCallbackQuery(callbackQuery, origin, config, env, botToken)
       "",
       "📖 <b>Cách chơi:</b>",
       "• Hệ thống ném bóng <b>🎳</b> vào 6 chai pin trên đường băng.",
-      `• <b>HẠ 5 PIN (SPARE):</b> Người chơi <b>THẮNG x${rate}</b> tiền cược!`,
-      `• 💥 <b>HẠ TRỌN 6 PIN (STRIKE!):</b> Người chơi <b>THẮNG x${strikeRate}</b> tiền cược!`,
-      "• <b>HẠ DƯỚI 5 PIN:</b> Chưa may mắn.",
+      `• 💥 <b>HẠ HẾT 6 CHAI (STRIKE!):</b> Người chơi <b>THẮNG x${strikeRate}</b> tiền cược!`,
+      "• <b>CÒN CHAI / KHÔNG HẾT CHAI:</b> Thua tiền cược.",
       "",
       `💰 Số dư khả dụng: <b>${balance.toLocaleString("vi-VN")}đ</b>`,
       "👇 <b>Mời bạn chọn mức tiền cược để ném bóng:</b>",
@@ -5637,12 +5633,11 @@ async function playDaBongRound(chatId, messageId, userId, amount, isAllIn, confi
 }
 
 // =========================================================================
-// 4. LOGIC BẮN BIA 🎯 (TELEGRAM 🎯: 1=TRƯỢT, 2-4=VÒNG NGOÀI, 5=VÒNG TRONG, 6=HỒNG TÂM)
+// 4. LOGIC BẮN BIA 🎯 (TELEGRAM 🎯: 1=TRƯỢT, 2-5=VÀNH NGOÀI, 6=HỒNG TÂM GIỮA THẮNG X2)
 // =========================================================================
 async function playBanBiaRound(chatId, messageId, userId, amount, isAllIn, config, env, botToken) {
   const betTag = isAllIn ? `🔥 TẤT TAY (${amount.toLocaleString("vi-VN")}đ)` : `${amount.toLocaleString("vi-VN")}đ`;
-  const rate = config.banbia_payout_rate || 1.9;
-  const bullseyeRate = config.banbia_bullseye_rate || 3.5;
+  const bullseyeRate = config.banbia_bullseye_rate || 2.0;
   const currentBalance = await getUserBalance(userId, config, env);
 
   await callTelegram(
@@ -5654,7 +5649,7 @@ async function playBanBiaRound(chatId, messageId, userId, amount, isAllIn, confi
         "🎯 <b>ĐANG PHI TIÊU...</b> 🎯",
         "",
         `• Tiền cược: <b>${betTag}</b>`,
-        `• Vòng trong: <b>x${rate}</b> | Hồng tâm: <b>x${bullseyeRate}</b>`,
+        `• Trúng hồng tâm giữa: <b>x${bullseyeRate}</b> | Vành ngoài / Trượt: <b>Thua</b>`,
       ].join("\n"),
       parse_mode: "HTML",
     },
@@ -5667,13 +5662,8 @@ async function playBanBiaRound(chatId, messageId, userId, amount, isAllIn, confi
   await sleep(3200);
 
   const isBullseye = dartValue === 6;
-  const isInnerRing = dartValue === 5;
-  const isWin = isBullseye || isInnerRing;
-  const winAmount = isBullseye
-    ? Math.floor(amount * bullseyeRate)
-    : isInnerRing
-    ? Math.floor(amount * rate)
-    : 0;
+  const isWin = isBullseye;
+  const winAmount = isWin ? Math.floor(amount * bullseyeRate) : 0;
 
   const netProfit = isWin ? winAmount - amount : -amount;
   const newBalance = Math.max(0, currentBalance + netProfit);
@@ -5681,20 +5671,19 @@ async function playBanBiaRound(chatId, messageId, userId, amount, isAllIn, confi
 
   let dartDetail = "";
   if (dartValue === 1) dartDetail = "❌ Phi tiêu bay trượt khỏi bia";
-  else if (dartValue <= 4) dartDetail = `⚪ Trúng vòng ngoài (Vòng ${dartValue - 1})`;
-  else if (dartValue === 5) dartDetail = "🎯 Trúng vòng sát hồng tâm!";
-  else dartDetail = "💥 CHÍNH XÁC HỒNG TÂM (BULLSEYE)!";
+  else if (dartValue <= 5) dartDetail = `⚪ Trúng vành ngoài (Vòng ${dartValue - 1})`;
+  else dartDetail = "💥 CHÍNH XÁC HỒNG TÂM Ở GIỮA (BULLSEYE)!";
 
   const summaryLines = [
     "🎯 <b>KẾT QUẢ PHIÊN BẮN BIA</b> 🎯",
     "━━━━━━━━━━━━━━━━━━",
     `🏹 Diễn biến: <b>${dartDetail}</b>`,
-    `📊 Kết quả: <b>${isBullseye ? `💥 HỒNG TÂM (X${bullseyeRate})` : isInnerRing ? `🎯 TRÚNG ĐÍCH (X${rate})` : "❌ CHƯA TRÚNG TÂM"}</b>`,
+    `📊 Kết quả: <b>${isWin ? `💥 TRÚNG HỒNG TÂM GIỮA (X${bullseyeRate})` : "❌ TRÚNG VÀNH NGOÀI / TRƯỢT (THUA)"}</b>`,
     "━━━━━━━━━━━━━━━━━━",
     `💰 Tiền cược: <b>${betTag}</b>`,
     isWin
       ? `🎉 <b>CHÚC MỪNG BẠN THẮNG!</b> (+${winAmount.toLocaleString("vi-VN")}đ)`
-      : `😢 <b>CHƯA MAY MẮN RỒI!</b> (-${amount.toLocaleString("vi-VN")}đ)`,
+      : `😢 <b>BẠN ĐÃ THUA RỒI!</b> (-${amount.toLocaleString("vi-VN")}đ)`,
     `💰 Số dư mới: <b>${newBalance.toLocaleString("vi-VN")}đ</b>`,
   ];
 
@@ -5974,11 +5963,10 @@ async function playLacTienTyRound(chatId, messageId, userId, chosenJar, amount, 
 }
 
 // =========================================================================
-// 8. LOGIC BOWLING 🎳 (TELEGRAM 🎳: VALUE 5=SPARE, VALUE 6=STRIKE)
+// 8. LOGIC BOWLING 🎳 (TELEGRAM 🎳: VALUE 6=HẾT 6 CHAI STRIKE THẮNG, CÒN CHAI THUA)
 // =========================================================================
 async function playBowlingRound(chatId, messageId, userId, amount, isAllIn, config, env, botToken) {
   const betTag = isAllIn ? `🔥 TẤT TAY (${amount.toLocaleString("vi-VN")}đ)` : `${amount.toLocaleString("vi-VN")}đ`;
-  const rate = config.bowling_payout_rate || 2.8;
   const strikeRate = config.bowling_strike_rate || 4.5;
   const currentBalance = await getUserBalance(userId, config, env);
 
@@ -5991,7 +5979,7 @@ async function playBowlingRound(chatId, messageId, userId, amount, isAllIn, conf
         "🎳 <b>ĐANG NÉM BÓNG BOWLING...</b> 🎳",
         "",
         `• Tiền cược: <b>${betTag}</b>`,
-        `• Hạ 5 pin: <b>x${rate}</b> | Strike 6 pin: <b>x${strikeRate}</b>`,
+        `• Hạ hết 6 chai: <b>x${strikeRate}</b> | Còn chai: <b>Thua</b>`,
       ].join("\n"),
       parse_mode: "HTML",
     },
@@ -6003,18 +5991,14 @@ async function playBowlingRound(chatId, messageId, userId, amount, isAllIn, conf
 
   await sleep(3400);
 
-  // Telegram 🎳 values: 1=0 pin, 2=1 pin, 3=3 pin, 4=4 pin, 5=5 pin, 6=6 pin (Strike)
+  // Telegram 🎳 values: 1=0 chai, 2=1 chai, 3=3 chai, 4=4 chai, 5=5 chai, 6=6 chai (Hết chai - Strike)
   const pinMap = { 1: 0, 2: 1, 3: 3, 4: 4, 5: 5, 6: 6 };
   const knockedPins = pinMap[bowlValue] ?? 0;
+  const remainingPins = 6 - knockedPins;
 
   const isStrike = bowlValue === 6;
-  const isSpare = bowlValue === 5;
-  const isWin = isStrike || isSpare;
-  const winAmount = isStrike
-    ? Math.floor(amount * strikeRate)
-    : isSpare
-    ? Math.floor(amount * rate)
-    : 0;
+  const isWin = isStrike;
+  const winAmount = isWin ? Math.floor(amount * strikeRate) : 0;
 
   const netProfit = isWin ? winAmount - amount : -amount;
   const newBalance = Math.max(0, currentBalance + netProfit);
@@ -6023,13 +6007,13 @@ async function playBowlingRound(chatId, messageId, userId, amount, isAllIn, conf
   const summaryLines = [
     "🎳 <b>KẾT QUẢ PHIÊN BOWLING</b> 🎳",
     "━━━━━━━━━━━━━━━━━━",
-    `🎳 Số pin hạ gục: <b>${knockedPins} / 6 pin</b>`,
-    `📊 Kết quả: <b>${isStrike ? `💥 STRIKE! HẠ TRỌN 6 PIN (X${strikeRate})` : isSpare ? `🎳 SPARE! HẠ 5 PIN (X${rate})` : "❌ CHƯA ĐỦ PIN THẮNG"}</b>`,
+    `🎳 Hạ gục: <b>${knockedPins} / 6 chai</b>${remainingPins > 0 ? ` (Còn <b>${remainingPins} chai</b>)` : " (<b>Sạch bàn!</b>)"}`,
+    `📊 Kết quả: <b>${isWin ? `💥 HẠ HẾT 6 CHAI - STRIKE! (X${strikeRate})` : `❌ CÒN ${remainingPins} CHAI (THUA)`}</b>`,
     "━━━━━━━━━━━━━━━━━━",
     `💰 Tiền cược: <b>${betTag}</b>`,
     isWin
       ? `🎉 <b>CHÚC MỪNG BẠN THẮNG!</b> (+${winAmount.toLocaleString("vi-VN")}đ)`
-      : `😢 <b>CHƯA MAY MẮN RỒI!</b> (-${amount.toLocaleString("vi-VN")}đ)`,
+      : `😢 <b>CÒN CHAI LÀ THUA RỒI!</b> (-${amount.toLocaleString("vi-VN")}đ)`,
     `💰 Số dư mới: <b>${newBalance.toLocaleString("vi-VN")}đ</b>`,
   ];
 
