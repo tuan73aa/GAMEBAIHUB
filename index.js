@@ -2104,7 +2104,7 @@ const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       min-height: 68px;
       background: rgba(10, 12, 18, 0.84);
       border: 1.8px solid rgba(246, 196, 83, 0.36);
-      border-radius: 3px;
+      border-radius: 15px;
       padding: 7px 2px 6px;
       display: flex;
       flex-direction: column;
