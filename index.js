@@ -1,10 +1,5 @@
-import {
-  XOCDIA_WEBAPP_HTML,
-  handleSharedXocDiaState,
-  handleSharedXocDiaBet,
-  handleXocDiaCallback,
-} from "./xocdia.js";
 import { LODE_WEBAPP_HTML, handleLodeApi } from "./lode.js";
+import { XOCDIA_WEBAPP_HTML, handleSharedXocDiaState, handleSharedXocDiaBet, handleXocDiaCallback } from "./xocdia.js";
 
 // =========================================================================
 // CẤU HÌNH MẶC ĐỊNH (Dùng làm dự phòng khi chưa thiết lập qua Bot Admin / KV)
@@ -1853,8 +1848,6 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
   </script>
 </body>
 </html>`;
-
-
 function buildInlineKeyboard(config, origin, userId) {
   const uidParam = encodeURIComponent(String(userId));
   const taixiuUrl = `${origin}/webapp?uid=${uidParam}`;
@@ -1866,6 +1859,9 @@ function buildInlineKeyboard(config, origin, userId) {
       }
       if (btn.callback_data === "game_xocdia") {
         return { text: btn.text, web_app: { url: xocdiaUrl } };
+      }
+      if (btn.callback_data === "game_lode3mien") {
+        return { text: btn.text, web_app: { url: `${origin}/lode?uid=${uidParam}` } };
       }
       return btn;
     })
@@ -1938,11 +1934,42 @@ export default {
     }
 
     if (url.pathname === "/api/xocdia/state" && request.method === "POST") {
-      return handleSharedXocDiaState(request, env, getXocDiaContext());
+      return handleSharedXocDiaState(request, env, {
+        loadBotConfig,
+        getUserBalance,
+        setUserBalance,
+        extractVerifiedTelegramUserId,
+      });
     }
 
     if (url.pathname === "/api/xocdia/bet" && request.method === "POST") {
-      return handleSharedXocDiaBet(request, env, getXocDiaContext());
+      return handleSharedXocDiaBet(request, env, {
+        loadBotConfig,
+        getUserBalance,
+        setUserBalance,
+        extractVerifiedTelegramUserId,
+        isAdmin,
+      });
+    }
+
+    if (url.pathname === "/lode" && request.method === "GET") {
+      return new Response(LODE_WEBAPP_HTML, {
+        status: 200,
+        headers: {
+          "Content-Type": "text/html; charset=utf-8",
+          "Cache-Control": "no-store",
+        },
+      });
+    }
+
+    if (url.pathname.startsWith("/api/lode/") && request.method === "POST") {
+      return handleLodeApi(url.pathname, request, env, {
+        loadBotConfig,
+        getUserBalance,
+        setUserBalance,
+        extractVerifiedTelegramUserId,
+        isAdmin,
+      });
     }
 
     if (url.pathname === "/api/taixiu" && request.method === "POST") {
@@ -2151,24 +2178,6 @@ function isAdmin(userId, env) {
 const SHARED_ROUND_CYCLE = 40; // 30s đặt cược + 10s mở bát & trả thưởng
 const SHARED_BET_WINDOW = 30;
 const SHARED_LOCK_LAST = 5;
-
-function getXocDiaContext() {
-  return {
-    loadBotConfig,
-    extractVerifiedTelegramUserId,
-    getSharedRoundClock,
-    getUserBalance,
-    setUserBalance,
-    isAdmin,
-    MEMORY_ROUND_STORE,
-    SHARED_BET_WINDOW,
-    SHARED_LOCK_LAST,
-    callTelegram,
-    resolveBetAmount,
-    buildBetAmountKeyboard,
-    sleep,
-  };
-}
 
 function getSharedRoundClock() {
   const nowSec = Math.floor(Date.now() / 1000);
@@ -3684,10 +3693,19 @@ async function handleCallbackQuery(callbackQuery, origin, config, env, botToken)
     return;
   }
 
-  if (await handleXocDiaCallback({ chatId, messageId, userId, data, config, env, botToken }, getXocDiaContext())) {
+  // =========================================================================
+  // GAME 2: XÓC ĐĨA ⚪ (XỬ LÝ TỪ MODULE ./xocdia.js)
+  // =========================================================================
+  if (data === "game_xocdia" || data.startsWith("xd_side_") || data.startsWith("xd_bet_")) {
+    await handleXocDiaCallback(data, chatId, messageId, userId, config, env, botToken, {
+      getUserBalance,
+      setUserBalance,
+      resolveBetAmount,
+      buildBetAmountKeyboard,
+      callTelegram,
+    });
     return;
   }
-
   // =========================================================================
   // GAME 3: ĐÁ BÓNG ⚽️
   // =========================================================================
