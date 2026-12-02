@@ -1279,37 +1279,195 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       } catch (e) {}
     }
 
-    const REALISTIC_CHAT_SAMPLES = [
-      { user: "Tay666668", text: "Nặn 63 đẹp vc ra 1" },
-      { user: "tayphu500k", text: "HÚP 631" },
-      { user: "lungmat5885", text: "dcmmmmmmmmm" },
-      { user: "hoai0171286", text: "dm" },
-      { user: "haixin2chuc", text: "Vcc" },
-      { user: "Anhminhbao1", text: "361 cmn" },
-      { user: "traihn1991", text: "cai mm chet hêt lu cho" },
-      { user: "baolamMamam", text: "cht ht mẹ cmay di" },
-      { user: "choxincaitetton", text: "rai" },
-      { user: "the-ky", text: "Ko xiu moi lạ quay" },
-      { user: "linhgl021", text: "631 vl" },
-      { user: "vtdaivip", text: "Ra đại" },
-      { user: "Bomalkam", text: "Bỏ thoi" },
-      { user: "KhongMinh369", text: "Bệt m" },
-      { user: "ggggghhvgvvv", text: "xiu" },
-      { user: "Bulonnghena", text: "Dm chaung amyf xiu cho tao" },
-      { user: "chinecon1234999", text: "Xỉu nét" },
-      { user: "haixin2chuc", text: "Dkm 11" },
-      { user: "thichconcugicu", text: "chết cụ m đi" },
-      { user: "haixin2chuc", text: "Game cc" },
-      { user: "gamelol2024", text: "Như ccc" },
-      { user: "cmbohup", text: "nét" },
-      { user: "lungmat5885", text: "mả cụ tổ nhà mày" },
-      { user: "6368locss", text: "Không tha tay không cho ăn tay nào" },
-      { user: "haixin2chuc", text: "Dkm răc" },
-      { user: "choxincaitetton", text: "tai" }
+    const BOT_USERNAMES = [
+      "Tay666668", "tayphu500k", "lungmat5885", "hoai0171286", "haixin2chuc",
+      "Anhminhbao1", "traihn1991", "baolamMamam", "choxincaitetton", "the-ky",
+      "linhgl021", "vtdaivip", "Bomalkam", "KhongMinh369", "ggggghhvgvvv",
+      "Bulonnghena", "chinecon1234999", "thichconcugicu", "gamelol2024", "cmbohup",
+      "6368locss", "minhquan88", "datvip99", "tuanae123", "hungpro79",
+      "namtayto", "kietsoicau", "longbep68", "phongallin", "duy9x_hn"
     ];
 
+    const usedRecentChats = new Set();
     let lastChatRoundAnnounced = -1;
     let myTotalWonAmount = 0;
+    let debateState = null; // Lưu luồng tranh cãi giữa 2 người chơi
+
+    function pickRandomUser(excludeName = "") {
+      const pool = BOT_USERNAMES.filter(u => u !== excludeName);
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+
+    function pickUniqueLine(candidates) {
+      const fresh = candidates.filter(line => !usedRecentChats.has(line));
+      const list = fresh.length > 0 ? fresh : candidates;
+      const chosen = list[Math.floor(Math.random() * list.length)];
+      usedRecentChats.add(chosen);
+      if (usedRecentChats.size > 45) {
+        const first = usedRecentChats.values().next().value;
+        usedRecentChats.delete(first);
+      }
+      return chosen;
+    }
+
+    function analyzeBeadPattern(history) {
+      const h = Array.isArray(history) && history.length ? history : [1,0,1,1,0,0,1,0,1,1,1,0,1,0,1,1];
+      const last = h[h.length - 1];
+      let streak = 1;
+      for (let i = h.length - 2; i >= 0; i--) {
+        if (h[i] === last) streak++;
+        else break;
+      }
+      const tail4 = h.slice(-4).join("");
+      const tail6 = h.slice(-6).join("");
+      if (streak >= 4) {
+        return {
+          type: "BET",
+          side: last === 1 ? "T" : "X",
+          streak,
+          desc: `bệt ${last === 1 ? "tài" : "xỉu"} ${streak} tay`
+        };
+      }
+      if (tail4 === "1010" || tail4 === "0101") {
+        return {
+          type: "1-1",
+          side: last === 1 ? "X" : "T",
+          streak: 1,
+          desc: "cầu 1-1"
+        };
+      }
+      if (tail6 === "100111" || tail6 === "011000") {
+        return {
+          type: "1-2-3",
+          side: last === 1 ? "T" : "X",
+          streak: 3,
+          desc: "cầu 1-2-3"
+        };
+      }
+      if (tail4 === "1100" || tail4 === "0011") {
+        return {
+          type: "2-2",
+          side: last === 1 ? "T" : "X",
+          streak: 2,
+          desc: "cầu 2-2"
+        };
+      }
+      return {
+        type: "MIX",
+        side: Math.random() < 0.5 ? "T" : "X",
+        streak,
+        desc: "cầu 1-2-1"
+      };
+    }
+
+    function generateContextualChat() {
+      const h = serverState && serverState.history ? serverState.history : [1,0,1,1,0,0,1,0,1,1,1,0,1,0,1,1];
+      const pat = analyzeBeadPattern(h);
+      const isResultPhase = serverState && serverState.phase === "RESULT" && Array.isArray(serverState.dice);
+
+      // 1. Nếu đang có luồng tranh cãi từ lượt chat trước -> cho người B phản bác người A
+      if (debateState && debateState.step === 1) {
+        const { userA, sideA, patternDesc } = debateState;
+        const userB = pickRandomUser(userA);
+        const oppSideFull = sideA === "T" ? "xỉu" : "tài";
+        const oppShort = sideA === "T" ? "x" : "t";
+        const replies = [
+          `@${userA} ${sideA === "T" ? "tài" : "xỉu"} cc gì, tay này bẻ về ${oppSideFull} đẹp`,
+          `${userA} theo ${sideA.toLowerCase()} đi r ra đảo, t vã ${oppShort} 500k r`,
+          `đang ${patternDesc} mà ô ${userA} hô ${sideA.toLowerCase()}, về ${oppSideFull} chắc luôn`,
+          `kệ ô ${userA} ae ơi, cầu này gãy về ${oppShort} r`,
+          `@${userA} dám kèo ko t tất tay ${oppSideFull} tay này`
+        ];
+        debateState = { userA, userB, sideA, step: 2 };
+        return { user: userB, text: pickUniqueLine(replies) };
+      }
+
+      if (debateState && debateState.step === 2) {
+        const { userA, userB, sideA } = debateState;
+        debateState = null;
+        const myFull = sideA === "T" ? "tài" : "xỉu";
+        const myShort = sideA.toLowerCase();
+        const counterReplies = [
+          `@${userB} cứ chờ mở bát xem ${myFull} hay xỉu biết ngay`,
+          `${userB} bẻ đi gãy ráng chịu, t vẫn múc ${myShort}`,
+          `t nói r tay này ko về ${myFull} t nghỉ game`,
+          `@${userB} tí húp ${myShort} đừng khóc nhé`
+        ];
+        return { user: userA, text: pickUniqueLine(counterReplies) };
+      }
+
+      // 2. Nếu vừa mở bát (phase RESULT) -> chat đúng điểm & mặt xúc xắc (vd: húp t15, x8 nét...)
+      if (isResultPhase) {
+        const [d1, d2, d3] = serverState.dice;
+        const sum = d1 + d2 + d3;
+        const combo = `${d1}${d2}${d3}`;
+        const isBaoXiu = d1 === 1 && d2 === 1 && d3 === 1;
+        const isBaoTai = d1 === 6 && d2 === 6 && d3 === 6;
+        const winShort = sum >= 11 ? "t" : "x";
+        const winFull = sum >= 11 ? "tài" : "xỉu";
+        const loseFull = sum >= 11 ? "xỉu" : "tài";
+
+        let resultLines = [];
+        if (isBaoXiu) {
+          resultLines = [
+            `vl nổ bão 111 xỉu ăn x3 luôn`,
+            `húp bão x111 ấm no ae ơi`,
+            `đm 111 thật kìa, ai theo xỉu giàu to`
+          ];
+        } else if (isBaoTai) {
+          resultLines = [
+            `nổ bão 666 tài r vcl`,
+            `húp t666 x3 tiền phê lòi`,
+            `666 đỉnh thực sự, theo tài ko bao h sai`
+          ];
+        } else {
+          resultLines = [
+            `húp ${winShort}${sum}`,
+            `húp ${winShort}${sum} ngọt nước`,
+            `${combo} ${winFull} nét căng`,
+            `ăn ${winShort}${sum} r ae ơi`,
+            `đã bảo về ${winFull} ${sum} mà ko nghe`,
+            `dm vừa bẻ ${loseFull} xong nó ra ${combo} ${winShort}${sum}`,
+            `gãy cầu r, ra ${winShort}${sum} cay vl`,
+            `nặn ${d1}${d2} đẹp vc ra ${d3} -> ${winShort}${sum}`,
+            `vã ${winShort} ${sum} nút húp trọn`,
+            `vl ${combo} ${winFull} ${sum} điểm`
+          ];
+        }
+        return { user: pickRandomUser(), text: pickUniqueLine(resultLines) };
+      }
+
+      // 3. Đang đặt cược -> 45% khởi tạo tranh cãi TÀI vs XỈU giữa 2 người chơi, 55% soi cầu 123 / bệt / 1-1
+      const userA = pickRandomUser();
+      if (Math.random() < 0.45) {
+        const sideA = Math.random() < 0.5 ? "T" : "X";
+        const sideFull = sideA === "T" ? "tài" : "xỉu";
+        const sideShort = sideA.toLowerCase();
+        const openers = [
+          `tay này về ${sideFull} chắc 99% ae múc mạnh`,
+          `cầu này đi ${pat.desc}, tất tay ${sideShort} đi ae`,
+          `soi kỹ r tay này ${sideFull} ko lệch đi đâu dc`,
+          `vã ${sideShort} 1M r ae theo cho ấm`,
+          `cầu 123 rõ mồn một thế này còn ko đánh ${sideFull}`
+        ];
+        debateState = { userA, sideA, patternDesc: pat.desc, step: 1 };
+        return { user: userA, text: pickUniqueLine(openers) };
+      }
+
+      const patternChats = [
+        `cầu này 123 ae cứ theo nhịp mà đánh`,
+        `đang ${pat.desc} ae đừng bẻ vội`,
+        `tay trước gãy r tay này gỡ lại x2`,
+        `cầu ${pat.type} đẹp thế này ko húp hơi phí`,
+        `ae thấy cầu 1-2-3 ko, tay này múc ${pat.side.toLowerCase()} nhé`,
+        `nay cầu chạy mượt phết, ăn thông 3 tay r`,
+        `thôi tay này đánh nhỏ thăm dò cầu đã ae`,
+        `bẻ ${pat.desc} đi ae ơi hết nhịp r`,
+        `vã t đi ae cầu đang lên`,
+        `xỉu tay này đẹp như tranh vẽ`
+      ];
+      return { user: userA, text: pickUniqueLine(patternChats) };
+    }
 
     function getMyDisplayName() {
       if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) {
@@ -1334,8 +1492,8 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       if (!feed) return;
       const item = document.createElement("div");
       item.className = "chat-msg" + (isMe ? " me" : "");
-      const vipHtml = vip ? \`<span class="chat-vip">\${escapeHtml(vip)}</span>\` : "";
-      item.innerHTML = \`\${vipHtml}<span class="chat-user">\${escapeHtml(user)}:</span><span class="chat-text">\${escapeHtml(text)}</span>\`;
+      const vipHtml = vip ? `<span class="chat-vip">${escapeHtml(vip)}</span>` : "";
+      item.innerHTML = `${vipHtml}<span class="chat-user">${escapeHtml(user)}:</span><span class="chat-text">${escapeHtml(text)}</span>`;
       feed.appendChild(item);
       while (feed.children.length > 35) {
         feed.removeChild(feed.firstChild);
@@ -1348,21 +1506,34 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       const input = document.getElementById("chatInput");
       const val = (input.value || "").trim();
       if (!val) return;
-      // Chỉ hiện chữ VIP khi tổng thắng tích lũy cao (>= 5.000.000đ)
       const myVipBadge = myTotalWonAmount >= 5000000 ? "VIP" : "";
-      appendChatMessage(getMyDisplayName(), val, myVipBadge, true);
+      const myName = getMyDisplayName();
+      appendChatMessage(myName, val, myVipBadge, true);
       input.value = "";
       if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred("light");
+
+      // Nếu người chơi chat nhắc tới tài/xỉu/cầu -> người chơi khác phản hồi tự nhiên sau 1.2s
+      const lower = val.toLowerCase();
+      if (lower.includes("tài") || lower.includes("xỉu") || lower.startsWith("t") || lower.startsWith("x") || lower.includes("cầu")) {
+        setTimeout(() => {
+          const responder = pickRandomUser(myName);
+          const isMentionTai = lower.includes("tài") || /^t(\s|\d|$)/.test(lower);
+          const replyText = isMentionTai
+            ? `@${myName} chuẩn luôn, t cũng đang kết tài tay này`
+            : `@${myName} ngược máu r, t đang vã ngược lại xem ai húp`;
+          appendChatMessage(responder, replyText, "", false);
+        }, 1200);
+      }
     }
 
     function spawnVirtualChat() {
-      const sample = REALISTIC_CHAT_SAMPLES[Math.floor(Math.random() * REALISTIC_CHAT_SAMPLES.length)];
-      appendChatMessage(sample.user, sample.text, "", false);
+      const msg = generateContextualChat();
+      appendChatMessage(msg.user, msg.text, "", false);
 
       const onlineEl = document.getElementById("onlineChatCount");
       if (onlineEl) {
         const cnt = 115 + Math.floor(Math.random() * 48);
-        onlineEl.textContent = \`🟢 \${cnt}\`;
+        onlineEl.textContent = `🟢 ${cnt}`;
       }
     }
 
@@ -1435,9 +1606,10 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       renderDie("die2", 5);
       renderDie("die3", 6);
       renderTopWinners();
-      REALISTIC_CHAT_SAMPLES.slice(0, 6).forEach(m => {
-        appendChatMessage(m.user, m.text, "", false);
-      });
+      for (let i = 0; i < 5; i++) {
+        const initMsg = generateContextualChat();
+        appendChatMessage(initMsg.user, initMsg.text, "", false);
+      }
       setTimeout(syncServerState, 120);
       setInterval(() => {
         syncServerState().then(() => bumpLeaderboardOnRoundResult());
@@ -1716,13 +1888,16 @@ async function settleUserForRoundIfNeeded(roundId, userId, ledger, config, env) 
 
   const [a, b, c] = await getDeterministicRoundDice(roundId, env);
   const total = a + b + c;
-  const isTriple = a === b && b === c;
+  const isBaoXiu = a === 1 && b === 1 && c === 1;
+  const isBaoTai = a === 6 && b === 6 && c === 6;
   const rate = config.taixiu_payout_rate || 1.95;
   const baoRate = config.taixiu_bao_rate || 3.0;
 
   let payout = 0;
-  if (isTriple) {
-    payout = Math.floor(totalBet * baoRate);
+  if (isBaoXiu) {
+    payout = betXiu > 0 ? Math.floor(betXiu * baoRate) : 0;
+  } else if (isBaoTai) {
+    payout = betTai > 0 ? Math.floor(betTai * baoRate) : 0;
   } else if (total >= 11) {
     payout = betTai > 0 ? Math.floor(betTai * rate) : 0;
   } else {
@@ -1957,16 +2132,21 @@ async function handleMiniAppTaiXiu(request, env) {
   const b = Math.floor(Math.random() * 6) + 1;
   const c = Math.floor(Math.random() * 6) + 1;
   const total = a + b + c;
-  const isTriple = a === b && b === c;
+  const isBaoXiu = a === 1 && b === 1 && c === 1;
+  const isBaoTai = a === 6 && b === 6 && c === 6;
 
   let isWin = false;
   let winAmount = 0;
   let headline = "";
 
-  if (isTriple) {
-    isWin = true;
-    winAmount = Math.floor(betAmount * baoRate);
-    headline = `💥 NỔ BÃO (${a}-${b}-${c}) x${baoRate}!`;
+  if (isBaoXiu) {
+    isWin = side === "XIU";
+    winAmount = isWin ? Math.floor(betAmount * baoRate) : 0;
+    headline = isWin ? `💥 NỔ BÃO XỈU (1-1-1) x${baoRate}!` : `💥 NỔ BÃO XỈU (1-1-1) — THUA`;
+  } else if (isBaoTai) {
+    isWin = side === "TAI";
+    winAmount = isWin ? Math.floor(betAmount * baoRate) : 0;
+    headline = isWin ? `💥 NỔ BÃO TÀI (6-6-6) x${baoRate}!` : `💥 NỔ BÃO TÀI (6-6-6) — THUA`;
   } else if (total >= 11) {
     isWin = side === "TAI";
     winAmount = isWin ? Math.floor(betAmount * rate) : 0;
@@ -2252,7 +2432,7 @@ async function handleCallbackQuery(callbackQuery, origin, config, env, botToken)
       "• Tổng điểm từ <b>4 đến 10</b>: Kết quả là <b>XỈU</b>.",
       "• Tổng điểm từ <b>11 đến 17</b>: Kết quả là <b>TÀI</b>.",
       `• Tỷ lệ trả thưởng thường: <b>x${rate}</b> tiền cược.`,
-      `• 💥 <b>NỔ BÃO</b> (3 mặt giống nhau: 1-1-1 đến 6-6-6): Người chơi <b>THẮNG x${baoRate}</b> tiền cược!`,
+      `• 💥 <b>NỔ BÃO</b>: Về <b>1-1-1</b> cửa <b>XỈU</b> ăn <b>x${baoRate}</b>, về <b>6-6-6</b> cửa <b>TÀI</b> ăn <b>x${baoRate}</b>!`,
       "",
       "👇 <b>Mời bạn chọn cửa đặt cược bên dưới:</b>",
     ].join("\n");
@@ -2853,15 +3033,20 @@ async function playTaiXiuRound(chatId, messageId, userId, side, amount, isAllIn,
 
   await sleep(3200);
 
-  const isTriple = v1 === v2 && v2 === v3;
+  const isBaoXiu = v1 === 1 && v2 === 1 && v3 === 1;
+  const isBaoTai = v1 === 6 && v2 === 6 && v3 === 6;
   let resultText = "";
   let isWin = false;
   let winAmount = 0;
 
-  if (isTriple) {
-    isWin = true;
-    winAmount = Math.floor(amount * baoRate);
-    resultText = `💥 NỔ BÃO (${v1}-${v2}-${v3}) - THẮNG X${baoRate}`;
+  if (isBaoXiu) {
+    isWin = side === "XIU";
+    winAmount = isWin ? Math.floor(amount * baoRate) : 0;
+    resultText = `💥 NỔ BÃO XỈU (1-1-1) - XỈU THẮNG X${baoRate}`;
+  } else if (isBaoTai) {
+    isWin = side === "TAI";
+    winAmount = isWin ? Math.floor(amount * baoRate) : 0;
+    resultText = `💥 NỔ BÃO TÀI (6-6-6) - TÀI THẮNG X${baoRate}`;
   } else if (total >= 11) {
     resultText = `⚫ TÀI (${total} điểm)`;
     isWin = side === "TAI";
