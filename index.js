@@ -17,6 +17,9 @@ const DEFAULT_CONFIG = {
   // 1. Nút các trò chơi gắn liền ngay dưới tin nhắn (Inline Keyboard)
   inline_keyboard: [
     [
+      { text: "🔢 Lô Đề 3 Miền Bắc - Trung - Nam", callback_data: "game_lode3mien" },
+    ],
+    [
       { text: "🎲 Tài Xỉu", callback_data: "game_taixiu" },
       { text: "⚪ Xóc Đĩa", callback_data: "game_xocdia" },
     ],
@@ -5798,6 +5801,71 @@ async function handleCallbackQuery(callbackQuery, origin, config, env, botToken)
         text: config.menu_prompt,
         reply_markup: {
           inline_keyboard: buildInlineKeyboard(config, origin, userId),
+        },
+      },
+      botToken
+    );
+    return;
+  }
+
+  // =========================================================================
+  // GAME 0: LÔ ĐỀ 3 MIỀN BẮC - TRUNG - NAM 🔢
+  // =========================================================================
+  if (data === "game_lode3mien") {
+    const lodeText = [
+      "🔢 <b>LÔ ĐỀ 3 MIỀN BẮC - TRUNG - NAM</b> 🔢",
+      "",
+      "📍 Mời bạn chọn đài xổ số kiến thiết muốn tham gia:",
+    ].join("\n");
+
+    await callTelegram(
+      "editMessageText",
+      {
+        chat_id: chatId,
+        message_id: messageId,
+        text: lodeText,
+        parse_mode: "HTML",
+        reply_markup: {
+          inline_keyboard: [
+            [
+              { text: "🏛️ Miền Bắc", callback_data: "lode_region_MB" },
+              { text: "🏖️ Miền Trung", callback_data: "lode_region_MT" },
+              { text: "🌴 Miền Nam", callback_data: "lode_region_MN" },
+            ],
+            [{ text: "🎮 Chọn game khác", callback_data: "back_to_games" }],
+          ],
+        },
+      },
+      botToken
+    );
+    return;
+  }
+
+  if (data.startsWith("lode_region_")) {
+    const regionMap = {
+      MB: "🏛️ MIỀN BẮC",
+      MT: "🏖️ MIỀN TRUNG",
+      MN: "🌴 MIỀN NAM",
+    };
+    const rCode = data.replace("lode_region_", "");
+    const rName = regionMap[rCode] || rCode;
+
+    await callTelegram(
+      "editMessageText",
+      {
+        chat_id: chatId,
+        message_id: messageId,
+        text: [
+          `🔢 <b>LÔ ĐỀ ${rName}</b>`,
+          "",
+          "🚧 <i>Bảng ghi số Lô Đề trực tuyến đang được hoàn thiện. Vui lòng chọn lại sau hoặc thử các trò chơi khác!</i>",
+        ].join("\n"),
+        parse_mode: "HTML",
+        reply_markup: {
+          inline_keyboard: [
+            [{ text: "🔙 Chọn miền khác", callback_data: "game_lode3mien" }],
+            [{ text: "🎮 Chọn game khác", callback_data: "back_to_games" }],
+          ],
         },
       },
       botToken
