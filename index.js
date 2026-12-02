@@ -4711,118 +4711,58 @@ async function handleReplyKeyboardSelection(chatId, userId, text, config, env, b
   }
 
   // =========================================================================
-  // XỬ LÝ CÁC BƯỚC NHẬP LIỆU TỪ NGƯỜI CHƠI (LIÊN KẾT NGÂN HÀNG / NHẬP TIỀN NẠP)
+  // XỬ LÝ NHẬP LIỆU NGẮN GỌN (NGÂN HÀNG / NẠP TIỀN)
   // =========================================================================
   const currentStep = await getUserStep(userId, env);
   if (currentStep) {
-    // Bước 1: Nhập Tên Ngân Hàng
     if (currentStep.step === "LINK_BANK_NAME") {
       const bankName = text.toUpperCase();
       if (bankName.length < 2 || bankName.length > 50) {
-        await callTelegram(
-          "sendMessage",
-          {
-            chat_id: chatId,
-            text: "⚠️ Tên ngân hàng không hợp lệ. Vui lòng nhập lại (ví dụ: <b>MB Bank</b>, <b>Vietcombank</b>, <b>Techcombank</b>...):",
-            parse_mode: "HTML",
-          },
-          botToken
-        );
+        await callTelegram("sendMessage", { chat_id: chatId, text: "⚠️ Nhập lại <b>Tên ngân hàng</b>:" , parse_mode: "HTML" }, botToken);
         return;
       }
-      await setUserStep(
-        userId,
-        {
-          step: "LINK_BANK_ACCOUNT",
-          type: currentStep.type || "BANK",
-          bankName,
-          fromDeposit: Boolean(currentStep.fromDeposit),
-        },
-        env
-      );
+      await setUserStep(userId, { step: "LINK_BANK_ACCOUNT", bankName }, env);
       await callTelegram(
         "sendMessage",
         {
           chat_id: chatId,
-          text: [
-            `✅ Ngân hàng: <b>${bankName}</b>`,
-            "",
-            "2️⃣ Mời bạn nhập <b>Số tài khoản</b> của bạn:",
-          ].join("\n"),
+          text: `2️⃣ Nhập <b>Số tài khoản</b>:`,
           parse_mode: "HTML",
-          reply_markup: {
-            inline_keyboard: [[{ text: "❌ Hủy thao tác", callback_data: "bank_cancel_step" }]],
-          },
+          reply_markup: { inline_keyboard: [[{ text: "❌ Hủy", callback_data: "bank_cancel_step" }]] },
         },
         botToken
       );
       return;
     }
 
-    // Bước 2: Nhập Số Tài Khoản
     if (currentStep.step === "LINK_BANK_ACCOUNT") {
       const accountNumber = text.replace(/[^0-9a-zA-Z]/g, "").toUpperCase();
       if (accountNumber.length < 6 || accountNumber.length > 25) {
-        await callTelegram(
-          "sendMessage",
-          {
-            chat_id: chatId,
-            text: "⚠️ Số tài khoản không hợp lệ (6 - 25 ký tự). Vui lòng nhập lại <b>Số tài khoản</b>:",
-            parse_mode: "HTML",
-          },
-          botToken
-        );
+        await callTelegram("sendMessage", { chat_id: chatId, text: "⚠️ Nhập lại <b>Số tài khoản</b>:", parse_mode: "HTML" }, botToken);
         return;
       }
-      await setUserStep(
-        userId,
-        {
-          step: "LINK_BANK_HOLDER",
-          type: currentStep.type || "BANK",
-          bankName: currentStep.bankName,
-          accountNumber,
-          fromDeposit: Boolean(currentStep.fromDeposit),
-        },
-        env
-      );
+      await setUserStep(userId, { step: "LINK_BANK_HOLDER", bankName: currentStep.bankName, accountNumber }, env);
       await callTelegram(
         "sendMessage",
         {
           chat_id: chatId,
-          text: [
-            `✅ Ngân hàng: <b>${currentStep.bankName}</b>`,
-            `✅ Số tài khoản: <code>${accountNumber}</code>`,
-            "",
-            "3️⃣ Mời bạn nhập <b>Họ và tên</b> chủ tài khoản (viết không dấu hoặc có dấu đều được, ví dụ: <b>NGUYEN VAN A</b>):",
-          ].join("\n"),
+          text: `3️⃣ Nhập <b>Họ và tên</b>:`,
           parse_mode: "HTML",
-          reply_markup: {
-            inline_keyboard: [[{ text: "❌ Hủy thao tác", callback_data: "bank_cancel_step" }]],
-          },
+          reply_markup: { inline_keyboard: [[{ text: "❌ Hủy", callback_data: "bank_cancel_step" }]] },
         },
         botToken
       );
       return;
     }
 
-    // Bước 3: Nhập Họ và Tên -> Tự động lưu lại
     if (currentStep.step === "LINK_BANK_HOLDER") {
       const cleanName = removeVietnameseTones(text).toUpperCase();
       if (cleanName.length < 3 || cleanName.length > 60) {
-        await callTelegram(
-          "sendMessage",
-          {
-            chat_id: chatId,
-            text: "⚠️ Họ và tên không hợp lệ. Vui lòng nhập lại <b>Họ và tên</b> chủ tài khoản:",
-            parse_mode: "HTML",
-          },
-          botToken
-        );
+        await callTelegram("sendMessage", { chat_id: chatId, text: "⚠️ Nhập lại <b>Họ và tên</b>:", parse_mode: "HTML" }, botToken);
         return;
       }
-
       const savedBank = {
-        type: currentStep.type || "BANK",
+        type: "BANK",
         bankName: currentStep.bankName,
         accountNumber: currentStep.accountNumber,
         accountName: cleanName,
@@ -4836,20 +4776,13 @@ async function handleReplyKeyboardSelection(chatId, userId, text, config, env, b
         {
           chat_id: chatId,
           text: [
-            "🎉 <b>LIÊN KẾT NGÂN HÀNG THÀNH CÔNG!</b>",
-            "━━━━━━━━━━━━━━━━━━",
-            `🏦 Ngân hàng: <b>${savedBank.bankName}</b>`,
-            `🔢 Số tài khoản: <code>${savedBank.accountNumber}</code>`,
-            `👤 Họ và tên: <b>${savedBank.accountName}</b>`,
-            "━━━━━━━━━━━━━━━━━━",
-            "✅ Thông tin đã được tự động lưu cho các lần giao dịch sau.",
+            "✅ <b>ĐÃ LƯU NGÂN HÀNG</b>",
+            `• <b>${savedBank.bankName}</b> | <code>${savedBank.accountNumber}</code>`,
+            `• <b>${savedBank.accountName}</b>`,
           ].join("\n"),
           parse_mode: "HTML",
           reply_markup: {
-            inline_keyboard: [
-              [{ text: "💳 Nạp Tiền Ngay", callback_data: "deposit_open_now" }],
-              [{ text: "✏️ Sửa thông tin ngân hàng", callback_data: "bank_select_bank" }],
-            ],
+            inline_keyboard: [[{ text: "💳 Nạp Tiền Ngay", callback_data: "deposit_open_now" }]],
           },
         },
         botToken
@@ -4857,19 +4790,13 @@ async function handleReplyKeyboardSelection(chatId, userId, text, config, env, b
       return;
     }
 
-    // Bước nhập số tiền nạp -> Hiện QR ngân hàng nhận tiền + STK + Nội dung: <HO TEN> chuyen tien
     if (currentStep.step === "DEPOSIT_ENTER_AMOUNT") {
-      const digitsOnly = text.replace(/[^0-9]/g, "");
-      const amount = parseInt(digitsOnly, 10) || 0;
+      const amount = parseInt(text.replace(/[^0-9]/g, ""), 10) || 0;
       const minDeposit = config.min_deposit_amount || 10000;
       if (amount < minDeposit) {
         await callTelegram(
           "sendMessage",
-          {
-            chat_id: chatId,
-            text: `⚠️ Số tiền nạp tối thiểu là <b>${minDeposit.toLocaleString("vi-VN")}đ</b>. Vui lòng nhập lại số tiền muốn nạp (ví dụ: <b>100000</b>):`,
-            parse_mode: "HTML",
-          },
+          { chat_id: chatId, text: `⚠️ Tối thiểu <b>${minDeposit.toLocaleString("vi-VN")}đ</b>. Nhập lại số tiền:`, parse_mode: "HTML" },
           botToken
         );
         return;
@@ -4939,40 +4866,26 @@ async function resolveBetAmount(rawAmount, userId, chatId, config, env, botToken
 
 
 // =========================================================================
-// GIAO DIỆN NGÂN HÀNG & NẠP TIỀN (BẮT BUỘC LIÊN KẾT LẦN ĐẦU + QR VIETQR)
+// GIAO DIỆN NGÂN HÀNG & NẠP TIỀN (NGẮN GỌN - NHANH)
 // =========================================================================
 async function sendBankHubMenu(chatId, userId, env, botToken, requiredForFirstDeposit = false) {
   const bankInfo = await getUserBankInfo(userId, env);
-  const headerLines = requiredForFirstDeposit
-    ? [
-        "⚠️ <b>BẠN CẦN LIÊN KẾT NGÂN HÀNG TRƯỚC KHI NẠP TIỀN LẦN ĐẦU!</b>",
-        "━━━━━━━━━━━━━━━━━━",
-        "👇 Vui lòng chọn phương thức liên kết bên dưới:",
-      ]
-    : [
-        "🏦 <b>QUẢN LÝ LIÊN KẾT THANH TOÁN</b>",
-        "━━━━━━━━━━━━━━━━━━",
-        bankInfo
-          ? [
-              `✅ Đã liên kết: <b>${bankInfo.bankName}</b>`,
-              `🔢 Số tài khoản: <code>${bankInfo.accountNumber}</code>`,
-              `👤 Họ và tên: <b>${bankInfo.accountName}</b>`,
-            ].join("\n")
-          : "ℹ️ Bạn chưa liên kết tài khoản ngân hàng nào.",
-        "━━━━━━━━━━━━━━━━━━",
-        "👇 Chọn mục bên dưới để thiết lập hoặc cập nhật:",
-      ];
+  const textMsg = requiredForFirstDeposit
+    ? "⚠️ <b>Cần liên kết ngân hàng trước khi nạp lần đầu:</b>"
+    : bankInfo
+    ? `🏦 <b>${bankInfo.bankName}</b> | <code>${bankInfo.accountNumber}</code> | <b>${bankInfo.accountName}</b>`
+    : "🏦 <b>Chọn phương thức liên kết:</b>";
 
   await callTelegram(
     "sendMessage",
     {
       chat_id: chatId,
-      text: headerLines.join("\n"),
+      text: textMsg,
       parse_mode: "HTML",
       reply_markup: {
         inline_keyboard: [
           [
-            { text: "🏦 Ngân Hàng", callback_data: requiredForFirstDeposit ? "bank_select_bank_dep" : "bank_select_bank" },
+            { text: "🏦 Ngân Hàng", callback_data: "bank_select_bank" },
             { text: "📱 Ví Điện Tử", callback_data: "bank_select_ewallet" },
           ],
         ],
@@ -4983,34 +4896,22 @@ async function sendBankHubMenu(chatId, userId, env, botToken, requiredForFirstDe
 }
 
 async function promptDepositAmount(chatId, userId, bankInfo, config, env, botToken) {
-  const minDeposit = config.min_deposit_amount || 10000;
   await setUserStep(userId, { step: "DEPOSIT_ENTER_AMOUNT" }, env);
-
   await callTelegram(
     "sendMessage",
     {
       chat_id: chatId,
-      text: [
-        "💳 <b>NẠP TIỀN VÀO TÀI KHOẢN</b>",
-        "━━━━━━━━━━━━━━━━━━",
-        `🏦 Tài khoản liên kết: <b>${bankInfo.bankName}</b>`,
-        `🔢 Số tài khoản: <code>${bankInfo.accountNumber}</code>`,
-        `👤 Chủ tài khoản: <b>${bankInfo.accountName}</b>`,
-        "━━━━━━━━━━━━━━━━━━",
-        `✍️ Mời bạn <b>nhập số tiền muốn nạp</b> (tối thiểu <b>${minDeposit.toLocaleString("vi-VN")}đ</b>, ví dụ: <code>100000</code>) hoặc chọn nhanh bên dưới:`,
-      ].join("\n"),
+      text: "💳 <b>Nhập số tiền nạp</b> (VD: <code>100000</code>) hoặc chọn nhanh:",
       parse_mode: "HTML",
       reply_markup: {
         inline_keyboard: [
           [
-            { text: "💵 50.000đ", callback_data: "deposit_quick_50000" },
-            { text: "💵 100.000đ", callback_data: "deposit_quick_100000" },
+            { text: "50K", callback_data: "deposit_quick_50000" },
+            { text: "100K", callback_data: "deposit_quick_100000" },
+            { text: "200K", callback_data: "deposit_quick_200000" },
+            { text: "500K", callback_data: "deposit_quick_500000" },
           ],
-          [
-            { text: "💴 200.000đ", callback_data: "deposit_quick_200000" },
-            { text: "💷 500.000đ", callback_data: "deposit_quick_500000" },
-          ],
-          [{ text: "❌ Hủy nạp tiền", callback_data: "bank_cancel_step" }],
+          [{ text: "❌ Hủy", callback_data: "bank_cancel_step" }],
         ],
       },
     },
@@ -5024,7 +4925,6 @@ async function sendDepositQrInvoice(chatId, userId, amount, bankInfo, config, bo
   const recvAccount = config.deposit_account_number || "0123456789";
   const recvHolder = config.deposit_account_name || "GAME BAI HUB";
 
-  // Nội dung chuyển khoản: <Họ và tên ngân hàng người chơi> chuyen tien (VD: NGUYEN VAN A chuyen tien)
   const holderClean = removeVietnameseTones(bankInfo.accountName).toUpperCase();
   const transferContent = `${holderClean} chuyen tien`;
 
@@ -5035,55 +4935,33 @@ async function sendDepositQrInvoice(chatId, userId, amount, bankInfo, config, bo
   )}&accountName=${encodeURIComponent(recvHolder)}`;
 
   const caption = [
-    "🧾 <b>THÔNG TIN CHUYỂN KHOẢN NẠP TIỀN</b>",
-    "━━━━━━━━━━━━━━━━━━",
-    `🏦 Ngân hàng nhận: <b>${recvBankName}</b>`,
-    `🔢 Số tài khoản: <code>${recvAccount}</code>`,
-    `👤 Chủ tài khoản: <b>${recvHolder}</b>`,
-    `💰 Số tiền nạp: <b>${amount.toLocaleString("vi-VN")}đ</b>`,
-    `📝 Nội dung chuyển khoản: <code>${transferContent}</code>`,
-    "━━━━━━━━━━━━━━━━━━",
-    "⚠️ <i>Vui lòng quét mã QR trên hoặc chuyển đúng số tiền và nội dung để hệ thống tự động cộng điểm!</i>",
+    `🏦 Ngân hàng: <b>${recvBankName}</b>`,
+    `🔢 STK: <code>${recvAccount}</code> (${recvHolder})`,
+    `💰 Số tiền: <b>${amount.toLocaleString("vi-VN")}đ</b>`,
+    `📝 Nội dung: <code>${transferContent}</code>`,
   ].join("\n");
+
+  const kb = {
+    inline_keyboard: [
+      [{ text: "✅ Đã chuyển tiền", callback_data: `deposit_confirm_${amount}` }],
+    ],
+  };
 
   let sentPhoto = false;
   try {
     const photoRes = await callTelegram(
       "sendPhoto",
-      {
-        chat_id: chatId,
-        photo: qrUrl,
-        caption,
-        parse_mode: "HTML",
-        reply_markup: {
-          inline_keyboard: [
-            [{ text: "✅ Tôi đã chuyển khoản", callback_data: `deposit_confirm_${amount}` }],
-            [{ text: "🔄 Nhập số tiền khác", callback_data: "deposit_open_now" }],
-          ],
-        },
-      },
+      { chat_id: chatId, photo: qrUrl, caption, parse_mode: "HTML", reply_markup: kb },
       botToken,
       7000
     );
-    if (photoRes && photoRes.ok) {
-      sentPhoto = true;
-    }
+    if (photoRes && photoRes.ok) sentPhoto = true;
   } catch (e) {}
 
   if (!sentPhoto) {
     await callTelegram(
       "sendMessage",
-      {
-        chat_id: chatId,
-        text: caption + `\n\n🔗 Link mã QR: ${qrUrl}`,
-        parse_mode: "HTML",
-        reply_markup: {
-          inline_keyboard: [
-            [{ text: "✅ Tôi đã chuyển khoản", callback_data: `deposit_confirm_${amount}` }],
-            [{ text: "🔄 Nhập số tiền khác", callback_data: "deposit_open_now" }],
-          ],
-        },
-      },
+      { chat_id: chatId, text: caption + `\n🔗 QR: ${qrUrl}`, parse_mode: "HTML", reply_markup: kb },
       botToken
     );
   }
@@ -5115,28 +4993,17 @@ async function handleCallbackQuery(callbackQuery, origin, config, env, botToken)
   }
 
   // =========================================================================
-  // XỬ LÝ CÁC NÚT INLINE CỦA NGÂN HÀNG & NẠP TIỀN
+  // XỬ LÝ CÁC NÚT INLINE CỦA NGÂN HÀNG & NẠP TIỀN (NGẮN GỌN)
   // =========================================================================
   if (data === "bank_select_bank" || data === "bank_select_bank_dep") {
-    const fromDeposit = data === "bank_select_bank_dep";
-    await setUserStep(
-      userId,
-      { step: "LINK_BANK_NAME", type: "BANK", fromDeposit },
-      env
-    );
+    await setUserStep(userId, { step: "LINK_BANK_NAME" }, env);
     await callTelegram(
       "sendMessage",
       {
         chat_id: chatId,
-        text: [
-          "🏦 <b>LIÊN KẾT TÀI KHOẢN NGÂN HÀNG</b>",
-          "━━━━━━━━━━━━━━━━━━",
-          "1️⃣ Mời bạn nhập <b>Tên ngân hàng</b> của bạn (ví dụ: <b>MB Bank</b>, <b>Vietcombank</b>, <b>Techcombank</b>, <b>BIDV</b>...):",
-        ].join("\n"),
+        text: "1️⃣ Nhập <b>Tên ngân hàng</b> (VD: MB Bank, VCB...):",
         parse_mode: "HTML",
-        reply_markup: {
-          inline_keyboard: [[{ text: "❌ Hủy thao tác", callback_data: "bank_cancel_step" }]],
-        },
+        reply_markup: { inline_keyboard: [[{ text: "❌ Hủy", callback_data: "bank_cancel_step" }]] },
       },
       botToken
     );
@@ -5148,15 +5015,9 @@ async function handleCallbackQuery(callbackQuery, origin, config, env, botToken)
       "sendMessage",
       {
         chat_id: chatId,
-        text: [
-          "📱 <b>LIÊN KẾT VÍ ĐIỆN TỬ</b>",
-          "━━━━━━━━━━━━━━━━━━",
-          "ℹ️ Tính năng liên kết Ví Điện Tử (MoMo / ZaloPay) đang được nâng cấp. Vui lòng chọn <b>🏦 Ngân Hàng</b> để liên kết và nạp tiền!",
-        ].join("\n"),
+        text: "📱 Ví điện tử đang bảo trì. Vui lòng chọn <b>🏦 Ngân Hàng</b>.",
         parse_mode: "HTML",
-        reply_markup: {
-          inline_keyboard: [[{ text: "🏦 Chuyển sang liên kết Ngân Hàng", callback_data: "bank_select_bank_dep" }]],
-        },
+        reply_markup: { inline_keyboard: [[{ text: "🏦 Liên kết Ngân Hàng", callback_data: "bank_select_bank" }]] },
       },
       botToken
     );
@@ -5165,15 +5026,7 @@ async function handleCallbackQuery(callbackQuery, origin, config, env, botToken)
 
   if (data === "bank_cancel_step") {
     await setUserStep(userId, null, env);
-    await callTelegram(
-      "sendMessage",
-      {
-        chat_id: chatId,
-        text: "❌ Đã hủy thao tác hiện tại.",
-        parse_mode: "HTML",
-      },
-      botToken
-    );
+    await callTelegram("sendMessage", { chat_id: chatId, text: "❌ Đã hủy." }, botToken);
     return;
   }
 
@@ -5201,20 +5054,11 @@ async function handleCallbackQuery(callbackQuery, origin, config, env, botToken)
 
   if (data.startsWith("deposit_confirm_")) {
     const amount = parseInt(data.replace("deposit_confirm_", ""), 10) || 0;
-    const bankInfo = await getUserBankInfo(userId, env);
-    const holderClean = bankInfo ? removeVietnameseTones(bankInfo.accountName).toUpperCase() : "KHACH HANG";
     await callTelegram(
       "sendMessage",
       {
         chat_id: chatId,
-        text: [
-          "⏳ <b>ĐÃ GHI NHẬN YÊU CẦU NẠP TIỀN!</b>",
-          "━━━━━━━━━━━━━━━━━━",
-          `💰 Số tiền: <b>${amount.toLocaleString("vi-VN")}đ</b>`,
-          `📝 Nội dung: <code>${holderClean} chuyen tien</code>`,
-          "━━━━━━━━━━━━━━━━━━",
-          "✅ Hệ thống đang kiểm tra giao dịch và sẽ cộng số dư vào tài khoản của bạn ngay sau khi nhận được tiền.",
-        ].join("\n"),
+        text: `⏳ Đã gửi yêu cầu nạp <b>${amount.toLocaleString("vi-VN")}đ</b>. Hệ thống sẽ cộng tiền ngay!`,
         parse_mode: "HTML",
       },
       botToken
