@@ -206,149 +206,140 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
         inset 0 0 22px rgba(246, 196, 83, 0.12);
     }
 
-    /* KHU VỰC ĐĨA + 3 XÚC XẮC + BÁT ÚP */
+    /* KHU VỰC ĐĨA SỨ + XÚC XẮC MỚI + BÁT ÚP LOGO GAME BÀI HUB */
     .plate-arena {
       position: relative;
-      width: 176px;
-      height: 176px;
-      margin: 6px auto;
+      width: 148px;
+      height: 148px;
+      margin: 4px auto;
       display: flex;
       align-items: center;
       justify-content: center;
       z-index: 5;
+      flex-shrink: 0;
     }
 
     .ceramic-plate {
       position: relative;
-      width: 162px;
-      height: 162px;
+      width: 142px;
+      height: 142px;
       border-radius: 50%;
-      background: radial-gradient(circle at 35% 30%, #ffffff 0%, #e5e7eb 68%, #9ca3af 100%);
+      background: radial-gradient(circle at 32% 28%, #ffffff 0%, #f1f5f9 62%, #94a3b8 100%);
       box-shadow:
-        0 12px 22px rgba(0, 0, 0, 0.55),
-        inset 0 3px 8px rgba(255, 255, 255, 0.95),
-        inset 0 -6px 12px rgba(0, 0, 0, 0.25);
-      border: 4px solid #f8fafc;
+        0 10px 20px rgba(0, 0, 0, 0.65),
+        inset 0 2px 6px rgba(255, 255, 255, 0.95),
+        inset 0 -5px 10px rgba(15, 23, 42, 0.28);
+      border: 3px solid #f8fafc;
       display: flex;
       align-items: center;
       justify-content: center;
     }
     .ceramic-plate-inner {
-      width: 118px;
-      height: 118px;
+      width: 104px;
+      height: 104px;
       border-radius: 50%;
-      border: 1.5px dashed rgba(185, 28, 28, 0.35);
-      background: radial-gradient(circle, #f8fafc 0%, #e2e8f0 100%);
-      box-shadow: inset 0 4px 10px rgba(0,0,0,0.16);
+      border: 1.5px solid rgba(217, 119, 6, 0.35);
+      background: radial-gradient(circle at 40% 35%, #ffffff 0%, #e2e8f0 100%);
+      box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.18);
       position: relative;
     }
 
-    /* XÚC XẮC THIẾT KẾ MỚI: VIỀN VÁT 3D, ÁNH KIM NHẸ, CHẤM NỔI RÕ */
+    /* BỘ XÚC XẮC MỚI: VIỀN VÁT ÁNH BẠC/VÀNG NHẠT, BỀ MẶT BÓNG MỜ, CHẤM SẮC NÉT */
     .die-3d {
       position: absolute;
-      width: 38px;
-      height: 38px;
-      background: linear-gradient(155deg, #ffffff 0%, #f1f5f9 55%, #cbd5e1 100%);
-      border-radius: 10px;
-      border: 1.5px solid rgba(255, 255, 255, 0.95);
+      width: 32px;
+      height: 32px;
+      background: linear-gradient(150deg, #ffffff 0%, #f8fafc 48%, #cbd5e1 100%);
+      border-radius: 8px;
+      border: 1.5px solid #e2e8f0;
       box-shadow:
-        0 6px 12px rgba(15, 23, 42, 0.45),
-        inset 0 2px 3px rgba(255, 255, 255, 1),
-        inset 0 -3px 0 #94a3b8;
+        0 5px 10px rgba(15, 23, 42, 0.42),
+        inset 0 1.5px 2px #ffffff,
+        inset 0 -2.5px 0 #94a3b8;
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       grid-template-rows: repeat(3, 1fr);
-      padding: 5px;
-      gap: 2px;
+      padding: 4px;
+      gap: 1.5px;
       transition: transform 0.25s ease;
       overflow: hidden;
     }
-    .die-3d::before {
-      content: "";
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      height: 42%;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0));
-      pointer-events: none;
-    }
-    .die-1 { top: 18px; left: 38px; transform: rotate(-14deg); }
-    .die-2 { bottom: 20px; left: 17px; transform: rotate(18deg); }
-    .die-3 { bottom: 20px; right: 17px; transform: rotate(-22deg); }
+    .die-1 { top: 14px; left: 35px; transform: rotate(-12deg); }
+    .die-2 { bottom: 16px; left: 14px; transform: rotate(16deg); }
+    .die-3 { bottom: 16px; right: 14px; transform: rotate(-18deg); }
 
     .pip {
       width: 100%;
       height: 100%;
       border-radius: 50%;
-      background: radial-gradient(circle at 30% 30%, #334155, #0f172a 80%);
-      box-shadow:
-        inset 0 1.5px 2px rgba(0, 0, 0, 0.75),
-        0 1px 0 rgba(255, 255, 255, 0.85);
-      z-index: 1;
+      background: radial-gradient(circle at 30% 30%, #1e293b, #020617 85%);
+      box-shadow: inset 0 1px 1.5px rgba(0, 0, 0, 0.8);
     }
     .pip.red {
       background: radial-gradient(circle at 30% 30%, #ef4444, #991b1b 85%);
-      box-shadow:
-        inset 0 1.5px 2px rgba(69, 10, 10, 0.7),
-        0 1px 0 rgba(255, 255, 255, 0.85);
+      box-shadow: inset 0 1px 1.5px rgba(69, 10, 10, 0.75);
     }
     .pip.empty { background: transparent; box-shadow: none; }
 
+    /* BÁT SỨ ÚP TRÊN ĐĨA CÓ LOGO GAME BÀI HUB */
     .ceramic-bowl {
       position: absolute;
-      width: 150px;
-      height: 150px;
+      width: 132px;
+      height: 132px;
       border-radius: 50%;
-      background: radial-gradient(circle at 32% 28%, #f1f5f9 0%, #cbd5e1 45%, #64748b 88%, #334155 100%);
+      background: radial-gradient(circle at 30% 26%, #f8fafc 0%, #e2e8f0 42%, #64748b 86%, #1e293b 100%);
       box-shadow:
-        0 14px 26px rgba(0, 0, 0, 0.68),
-        inset 0 6px 14px rgba(255, 255, 255, 0.85),
-        inset 0 -8px 16px rgba(15, 23, 42, 0.55);
-      border: 3px solid #94a3b8;
+        0 12px 24px rgba(0, 0, 0, 0.72),
+        inset 0 5px 12px rgba(255, 255, 255, 0.9),
+        inset 0 -7px 14px rgba(15, 23, 42, 0.55);
+      border: 2.5px solid #cbd5e1;
       display: flex;
       align-items: center;
       justify-content: center;
       z-index: 10;
       cursor: pointer;
-      transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.65s ease;
+      transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s ease;
       transform: translate(0, 0) rotate(0deg) scale(1);
       opacity: 1;
     }
     .bowl-base-ring {
-      width: 54px;
-      height: 54px;
+      width: 62px;
+      height: 62px;
       border-radius: 50%;
-      background: radial-gradient(circle at 35% 35%, #cbd5e1, #64748b);
-      border: 3px solid #475569;
-      box-shadow: inset 0 3px 6px rgba(0,0,0,0.45), 0 2px 4px rgba(255,255,255,0.4);
+      background: radial-gradient(circle at 35% 30%, #1e293b 0%, #090d16 90%);
+      border: 2px solid #f6c453;
+      box-shadow:
+        inset 0 2px 6px rgba(0, 0, 0, 0.7),
+        0 0 10px rgba(246, 196, 83, 0.35);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 10px;
-      font-weight: 900;
-      color: #1e293b;
-      letter-spacing: 0.5px;
+      font-size: 8.5px;
+      font-weight: 950;
+      color: #ffe699;
+      letter-spacing: 0.4px;
+      line-height: 1.15;
+      text-align: center;
+      padding: 4px;
     }
 
     .plate-arena.shaking {
       animation: arenaShake 0.12s infinite alternate;
     }
     @keyframes arenaShake {
-      0% { transform: translate(-6px, -4px) rotate(-5deg) scale(1.03); }
-      50% { transform: translate(5px, 3px) rotate(4deg) scale(1.03); }
-      100% { transform: translate(-4px, 5px) rotate(-3deg) scale(1.03); }
+      0% { transform: translate(-5px, -3px) rotate(-4deg) scale(1.03); }
+      50% { transform: translate(4px, 3px) rotate(4deg) scale(1.03); }
+      100% { transform: translate(-3px, 4px) rotate(-3deg) scale(1.03); }
     }
 
     .ceramic-bowl.opened {
-      transform: translate(118px, -96px) rotate(28deg) scale(0.84);
+      transform: translate(108px, -86px) rotate(26deg) scale(0.82);
       opacity: 0;
       pointer-events: none;
     }
     .ceramic-bowl.peeking {
-      transform: translate(38px, -28px) rotate(10deg) scale(0.96);
+      transform: translate(34px, -24px) rotate(10deg) scale(0.95);
     }
-
 
     .status-strip {
       text-align: center;
