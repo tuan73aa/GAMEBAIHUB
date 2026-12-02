@@ -2163,37 +2163,127 @@ const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       color: #111827;
     }
 
-    /* THANH SO CẦU 16 CHẤM */
-    .bead-track {
-      margin: 10px auto 2px;
-      background: rgba(24, 24, 27, 0.9);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 999px;
-      padding: 4px 7px;
+    /* BẢNG SOI CẦU XÓC ĐĨA LƯỚI 6 HÀNG + THANH TỶ LỆ CHẴN / LẺ */
+    .xd-cau-panel {
+      margin: 0 auto 8px;
+      background: rgba(8, 9, 13, 0.92);
+      border: 1.5px solid rgba(246, 196, 83, 0.55);
+      border-radius: 14px;
+      padding: 6px 7px 7px;
+      box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.75);
+      width: 100%;
+    }
+    .xd-cau-grid-wrap {
+      position: relative;
+      width: 100%;
+      overflow-x: auto;
+      background: #06070a;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 9px;
+      padding: 3px;
+    }
+    .xd-cau-grid {
+      display: grid;
+      grid-template-rows: repeat(6, 17px);
+      grid-auto-flow: column;
+      grid-auto-columns: 17px;
+      gap: 1px;
+      background: rgba(255, 255, 255, 0.1);
+      width: max-content;
+      min-width: 100%;
+    }
+    .xd-cau-cell {
+      background: #0a0c10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .xd-cau-bead {
+      width: 14.5px;
+      height: 14.5px;
+      border-radius: 50%;
+      font-size: 9px;
+      font-weight: 950;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.2px solid #facc15;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+      z-index: 2;
+    }
+    .xd-cau-bead.chan {
+      background: radial-gradient(circle at 32% 28%, #f87171 0%, #dc2626 65%, #7f1d1d 100%);
+      color: #ffffff;
+      border-color: #fde047;
+    }
+    .xd-cau-bead.le {
+      background: radial-gradient(circle at 32% 28%, #ffffff 0%, #f1f5f9 72%, #cbd5e1 100%);
+      color: #111827;
+      border-color: #eab308;
+    }
+    .xd-cau-bead.latest {
+      box-shadow: 0 0 0 1.8px #38bdf8, 0 0 8px rgba(56, 189, 248, 0.9);
+    }
+    .xd-cau-stats {
+      margin-top: 5px;
+    }
+    .xd-cau-labels {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 3px;
+      font-size: 11px;
+      font-weight: 950;
+      letter-spacing: 0.4px;
+      margin-bottom: 3px;
+      padding: 0 2px;
+    }
+    .xd-cau-labels .lbl-chan {
+      color: #ef4444;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+    }
+    .xd-cau-labels .lbl-le {
+      color: #ffffff;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+    }
+    .xd-cau-bar {
       width: 100%;
+      height: 15px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1.2px solid rgba(246, 196, 83, 0.65);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      position: relative;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
     }
-    .bead-dot {
-      width: 12px;
-      height: 12px;
-      border-radius: 50%;
-      background: #27272a;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      flex-shrink: 0;
+    .xd-cau-bar-chan {
+      height: 100%;
+      background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 950;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: width 0.35s ease;
+      white-space: nowrap;
+      overflow: hidden;
     }
-    .bead-dot.tai {
-      background: radial-gradient(circle at 35% 30%, #52525b, #09090b);
-      border-color: #a1a1aa;
-    }
-    .bead-dot.xiu {
-      background: radial-gradient(circle at 35% 30%, #ffffff, #d4d4d8);
-      border-color: #f59e0b;
-    }
-    .bead-dot.latest {
-      box-shadow: 0 0 0 2px #facc15;
+    .xd-cau-bar-le {
+      height: 100%;
+      background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%);
+      color: #111827;
+      font-size: 10px;
+      font-weight: 950;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: width 0.35s ease;
+      white-space: nowrap;
+      overflow: hidden;
     }
 
     /* THANH CHỌN CHIP TIỀN LUÔN HIỂN THỊ NGAY DƯỚI BÀN CƯỢC */
@@ -2516,8 +2606,22 @@ const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
     </div>
 
     <div class="table-board">
-      <!-- THANH CẦU 16 Ô PHÍA TRÊN -->
-      <div class="bead-track" id="beadTrack" style="margin: 0 auto 8px;"></div>
+      <!-- BẢNG CẦU XÓC ĐĨA & THANH TỶ LỆ CHẴN / LẺ -->
+      <div class="xd-cau-panel">
+        <div class="xd-cau-grid-wrap" id="xdCauWrap">
+          <div class="xd-cau-grid" id="beadTrack"></div>
+        </div>
+        <div class="xd-cau-stats">
+          <div class="xd-cau-labels">
+            <span class="lbl-chan">CHẴN</span>
+            <span class="lbl-le">LẺ</span>
+          </div>
+          <div class="xd-cau-bar">
+            <div class="xd-cau-bar-chan" id="xdChanPct" style="width: 50%;">50%</div>
+            <div class="xd-cau-bar-le" id="xdLePct" style="width: 50%;">50%</div>
+          </div>
+        </div>
+      </div>
       <div class="status-strip" id="statusStrip">BẮT ĐẦU CƯỢC</div>
 
       <div class="arena-row" style="align-items: start;">
@@ -2706,14 +2810,110 @@ const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       ).join("");
     }
 
+    function getXocDiaSymbolInfo(item) {
+      // Ký hiệu theo bảng ảnh 2:
+      // 4 đỏ -> chữ 4 nền đỏ (CHẴN) | 4 trắng -> chữ 0 nền đỏ (CHẴN) | 2 đỏ 2 trắng -> chữ 2 nền đỏ (CHẴN)
+      // 1 trắng 3 đỏ -> chữ 1 nền trắng (LẺ) | 3 trắng 1 đỏ -> chữ 3 nền trắng (LẺ)
+      let redCount = 2;
+      if (typeof item === "object" && item !== null && typeof item.redCount === "number") {
+        redCount = item.redCount;
+      } else if (typeof item === "number") {
+        redCount = item;
+      }
+      if (redCount === 4) return { label: "4", isChan: true };
+      if (redCount === 0) return { label: "0", isChan: true };
+      if (redCount === 2) return { label: "2", isChan: true };
+      if (redCount === 3) return { label: "1", isChan: false };
+      return { label: "3", isChan: false };
+    }
+
     function renderBeads(history) {
       const track = document.getElementById("beadTrack");
-      const list = Array.isArray(history) && history.length ? history : [1,0,1,1,0,0,1,0,1,1,1,0,1,0,1,1];
-      track.innerHTML = list.slice(-16).map((v, idx, arr) => {
-        const cls = v === 1 ? "tai" : "xiu";
-        const isLast = idx === arr.length - 1 ? "latest" : "";
-        return \`<span class="bead-dot \${cls} \${isLast}"></span>\`;
-      }).join("");
+      if (!track) return;
+      const fallback = [2,3,3,3,2,2,3,2,3,3,3,1,4,2,1,4,2,1,2,3,3,3,2,2,2,0,2,0,3,1,2,2,2,4,0,2,2,1,3,1,1,1,3,0];
+      const rawList = Array.isArray(history) && history.length ? history : fallback;
+      const items = rawList.map(getXocDiaSymbolInfo);
+
+      const chanTotal = items.filter(x => x.isChan).length;
+      const total = items.length || 1;
+      const chanPct = Math.round((chanTotal / total) * 100);
+      const lePct = 100 - chanPct;
+      const chanEl = document.getElementById("xdChanPct");
+      const leEl = document.getElementById("xdLePct");
+      if (chanEl) {
+        chanEl.style.width = chanPct + "%";
+        chanEl.textContent = chanPct + "%";
+      }
+      if (leEl) {
+        leEl.style.width = lePct + "%";
+        leEl.textContent = lePct + "%";
+      }
+
+      const ROWS = 6;
+      const grid = [];
+      const ensureCol = (c) => {
+        while (grid.length <= c) grid.push(new Array(ROWS).fill(null));
+      };
+
+      let curCol = 0;
+      let curRow = 0;
+      let lastSide = null;
+      let streakStartCol = 0;
+
+      items.forEach((info, idx) => {
+        const isLast = idx === items.length - 1;
+        if (lastSide === null) {
+          curCol = 0;
+          curRow = 0;
+          streakStartCol = 0;
+        } else if (info.isChan === lastSide) {
+          if (curRow + 1 < ROWS) {
+            ensureCol(curCol);
+            if (!grid[curCol][curRow + 1]) {
+              curRow += 1;
+            } else {
+              curCol += 1;
+            }
+          } else {
+            curCol += 1;
+          }
+        } else {
+          streakStartCol += 1;
+          curCol = streakStartCol;
+          curRow = 0;
+          ensureCol(curCol);
+          while (grid[curCol][0]) {
+            streakStartCol += 1;
+            curCol = streakStartCol;
+            ensureCol(curCol);
+          }
+        }
+        ensureCol(curCol);
+        grid[curCol][curRow] = { ...info, isLast };
+        lastSide = info.isChan;
+      });
+
+      const minCols = 18;
+      while (grid.length < minCols) {
+        grid.push(new Array(ROWS).fill(null));
+      }
+
+      let html = "";
+      for (let c = 0; c < grid.length; c++) {
+        for (let r = 0; r < ROWS; r++) {
+          const cell = grid[c][r];
+          if (cell) {
+            const cls = cell.isChan ? "chan" : "le";
+            const lastCls = cell.isLast ? " latest" : "";
+            html += \`<div class="xd-cau-cell"><span class="xd-cau-bead \${cls}\${lastCls}">\${cell.label}</span></div>\`;
+          } else {
+            html += \`<div class="xd-cau-cell"></div>\`;
+          }
+        }
+      }
+      track.innerHTML = html;
+      const wrap = document.getElementById("xdCauWrap");
+      if (wrap) wrap.scrollLeft = wrap.scrollWidth;
     }
 
     function renderChips() {
@@ -2954,7 +3154,8 @@ const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
     }
 
     function analyzeBeadPattern(history) {
-      const h = Array.isArray(history) && history.length ? history : [1,0,1,1,0,0,1,0,1,1,1,0,1,0,1,1];
+      const raw = Array.isArray(history) && history.length ? history : [2,3,2,3,2,3,4,1,4,1,2,3,2,3,2,1];
+      const h = raw.map(v => (typeof v === "number" ? (v % 2 === 0 ? 1 : 0) : 1));
       const last = h[h.length - 1];
       let streak = 1;
       for (let i = h.length - 2; i >= 0; i--) {
@@ -3844,10 +4045,10 @@ async function getDeterministicXocDiaCoins(roundId, env) {
 async function getSharedXocDiaRecentHistory(currentRoundId, includeCurrent, env) {
   const endRound = includeCurrent ? currentRoundId : currentRoundId - 1;
   const list = [];
-  for (let r = endRound - 15; r <= endRound; r++) {
+  for (let r = endRound - 44; r <= endRound; r++) {
     const coins = await getDeterministicXocDiaCoins(r, env);
     const redCnt = coins.reduce((s, v) => s + v, 0);
-    list.push(redCnt % 2 === 0 ? 1 : 0); // 1 = CHẴN (Chấm đen), 0 = LẺ (Chấm trắng)
+    list.push(redCnt); // 0: 4 trắng (0), 1: 3 trắng 1 đỏ (3), 2: 2 đỏ 2 trắng (2), 3: 1 trắng 3 đỏ (1), 4: 4 đỏ (4)
   }
   return list;
 }
