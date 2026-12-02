@@ -2091,56 +2091,62 @@ const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       gap: 3px;
     }
 
-    /* HÀNG 5 Ô CƯỢC VỊ BÊN DƯỚI CHẴN / ĐĨA / LẺ */
+    /* HÀNG 5 Ô CƯỢC VỊ VUÔNG GÓC TO RÕ: [4T, 4Đ] | [2Đ 2T GIỮA] | [3Đ 1T, 3T 1Đ] */
     .xd-sub-grid {
       margin-top: 8px;
       display: grid;
       grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 4px;
+      gap: 5px;
       width: 100%;
     }
     .xd-sub-btn {
       min-width: 0;
-      background: rgba(10, 12, 18, 0.76);
-      border: 1.5px solid rgba(255, 255, 255, 0.16);
-      border-radius: 11px;
-      padding: 5px 2px;
+      min-height: 68px;
+      background: rgba(10, 12, 18, 0.84);
+      border: 1.8px solid rgba(246, 196, 83, 0.36);
+      border-radius: 3px;
+      padding: 7px 2px 6px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 2px;
+      gap: 4px;
       cursor: pointer;
       transition: all 0.15s ease;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55);
+    }
+    .xd-sub-btn.center-mid {
+      border-color: rgba(246, 196, 83, 0.72);
+      background: rgba(18, 21, 30, 0.9);
     }
     .xd-sub-btn:active {
       transform: scale(0.95);
     }
     .xd-sub-btn.selected {
-      background: rgba(246, 196, 83, 0.22);
-      border-color: rgba(246, 196, 83, 0.92);
-      box-shadow: 0 0 10px rgba(246, 196, 83, 0.32);
+      background: rgba(246, 196, 83, 0.24);
+      border-color: #fde047;
+      box-shadow: 0 0 12px rgba(246, 196, 83, 0.38);
     }
     .xd-sub-btn.ready-confirm {
       border-color: #fef08a;
       animation: pulseConfirmBtn 1s infinite alternate;
     }
     .xd-sub-icons {
-      font-size: 9.2px;
-      line-height: 1.1;
-      letter-spacing: -0.6px;
+      font-size: 11.5px;
+      line-height: 1.15;
+      letter-spacing: -0.4px;
       white-space: nowrap;
     }
     .xd-sub-rate {
-      font-size: 9.5px;
-      font-weight: 900;
+      font-size: 11px;
+      font-weight: 950;
       color: var(--gold-bright);
     }
     .xd-sub-mybet {
-      font-size: 8.5px;
+      font-size: 9px;
       font-weight: 800;
       color: #6ee7b7;
-      min-height: 11px;
+      min-height: 12px;
       max-width: 100%;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -2163,14 +2169,14 @@ const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       color: #111827;
     }
 
-    /* BẢNG SOI CẦU XÓC ĐĨA LƯỚI 6 HÀNG + THANH TỶ LỆ CHẴN / LẺ */
+    /* BẢNG SOI CẦU XÓC ĐĨA THU GỌN + THANH TỶ LỆ CHẴN / LẺ */
     .xd-cau-panel {
-      margin: 0 auto 8px;
+      margin: 0 auto 5px;
       background: rgba(8, 9, 13, 0.92);
       border: 1.5px solid rgba(246, 196, 83, 0.55);
-      border-radius: 14px;
-      padding: 6px 7px 7px;
-      box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.75);
+      border-radius: 12px;
+      padding: 4px 5px 5px;
+      box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.75);
       width: 100%;
     }
     .xd-cau-grid-wrap {
@@ -2179,14 +2185,14 @@ const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       overflow-x: auto;
       background: #06070a;
       border: 1px solid rgba(255, 255, 255, 0.16);
-      border-radius: 9px;
-      padding: 3px;
+      border-radius: 7px;
+      padding: 2px;
     }
     .xd-cau-grid {
       display: grid;
-      grid-template-rows: repeat(6, 17px);
+      grid-template-rows: repeat(6, 12px);
       grid-auto-flow: column;
-      grid-auto-columns: 17px;
+      grid-auto-columns: 12px;
       gap: 1px;
       background: rgba(255, 255, 255, 0.1);
       width: max-content;
@@ -2200,17 +2206,17 @@ const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       position: relative;
     }
     .xd-cau-bead {
-      width: 14.5px;
-      height: 14.5px;
+      width: 10.5px;
+      height: 10.5px;
       border-radius: 50%;
-      font-size: 9px;
+      font-size: 7.2px;
       font-weight: 950;
       line-height: 1;
       display: flex;
       align-items: center;
       justify-content: center;
-      border: 1.2px solid #facc15;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+      border: 1px solid #facc15;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
       z-index: 2;
     }
     .xd-cau-bead.chan {
@@ -2224,19 +2230,19 @@ const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       border-color: #eab308;
     }
     .xd-cau-bead.latest {
-      box-shadow: 0 0 0 1.8px #38bdf8, 0 0 8px rgba(56, 189, 248, 0.9);
+      box-shadow: 0 0 0 1.4px #38bdf8, 0 0 6px rgba(56, 189, 248, 0.9);
     }
     .xd-cau-stats {
-      margin-top: 5px;
+      margin-top: 3px;
     }
     .xd-cau-labels {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 11px;
+      font-size: 9.5px;
       font-weight: 950;
       letter-spacing: 0.4px;
-      margin-bottom: 3px;
+      margin-bottom: 2px;
       padding: 0 2px;
     }
     .xd-cau-labels .lbl-chan {
@@ -2249,10 +2255,10 @@ const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
     }
     .xd-cau-bar {
       width: 100%;
-      height: 15px;
+      height: 12px;
       border-radius: 999px;
       background: #ffffff;
-      border: 1.2px solid rgba(246, 196, 83, 0.65);
+      border: 1px solid rgba(246, 196, 83, 0.65);
       overflow: hidden;
       display: flex;
       align-items: center;
@@ -2263,7 +2269,7 @@ const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       height: 100%;
       background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
       color: #ffffff;
-      font-size: 10px;
+      font-size: 8.8px;
       font-weight: 950;
       display: flex;
       align-items: center;
@@ -2276,7 +2282,7 @@ const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       height: 100%;
       background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%);
       color: #111827;
-      font-size: 10px;
+      font-size: 8.8px;
       font-weight: 950;
       display: flex;
       align-items: center;
@@ -2622,19 +2628,19 @@ const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
           </div>
         </div>
       </div>
-      <div class="status-strip" id="statusStrip">BẮT ĐẦU CƯỢC</div>
+      <div class="status-strip" id="statusStrip" style="margin-bottom: 4px;">BẮT ĐẦU CƯỢC</div>
 
-      <div class="arena-row" style="align-items: start;">
-        <!-- CỘT CHẴN (NHẤP TRỰC TIẾP ĐỂ ĐẶT CHIP ĐANG CHỌN) -->
-        <div class="side-col tai" id="colTAI" style="margin-top: -6px;" onclick="placeDirectBet('TAI')">
+      <div class="arena-row" style="align-items: start; margin-top: -2px;">
+        <!-- CỘT CHẴN (NÂNG LÊN TRÊN) -->
+        <div class="side-col tai" id="colTAI" style="margin-top: -14px; padding: 10px 4px;" onclick="placeDirectBet('TAI')">
           <div class="side-name">CHẴN</div>
           <div class="side-pool" id="poolTAI">0</div>
           <div class="side-my-bet" id="myBetTAI"></div>
           <div class="side-players">👤 <span id="cntTAI">0</span></div>
         </div>
 
-        <!-- TRUNG TÂM: ĐĨA + 4 QUÂN VỊ + BÁT ÚP -->
-        <div class="center-col" style="padding-top: 14px;">
+        <!-- TRUNG TÂM: ĐĨA + 4 QUÂN VỊ + BÁT ÚP (NÂNG LÊN TRÊN) -->
+        <div class="center-col" style="padding-top: 0px; margin-top: -4px;">
           <div class="plate-arena" id="plateArena">
             <div class="ceramic-plate">
               <div class="ceramic-plate-inner">
@@ -2654,8 +2660,8 @@ const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
           <div style="font-size:11px;font-weight:900;color:#fde68a;background:#18181b;border:1px solid rgba(246,196,83,0.55);padding:2px 10px;border-radius:999px;" id="hubTimerBadge">30s</div>
         </div>
 
-        <!-- CỘT LẺ (NHẤP TRỰC TIẾP ĐỂ ĐẶT CHIP ĐANG CHỌN) -->
-        <div class="side-col xiu" id="colXIU" style="margin-top: -6px;" onclick="placeDirectBet('XIU')">
+        <!-- CỘT LẺ (NÂNG LÊN TRÊN) -->
+        <div class="side-col xiu" id="colXIU" style="margin-top: -14px; padding: 10px 4px;" onclick="placeDirectBet('XIU')">
           <div class="side-name">LẺ</div>
           <div class="side-pool" id="poolXIU">0</div>
           <div class="side-my-bet" id="myBetXIU"></div>
@@ -2663,7 +2669,7 @@ const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
         </div>
       </div>
 
-      <!-- HÀNG 5 Ô CƯỢC VỊ BÊN DƯỚI (NHẤP TRỰC TIẾP ĐỂ ĐẶT CHIP ĐANG CHỌN) -->
+      <!-- HÀNG 5 Ô CƯỢC VỊ VUÔNG GÓC TO RÕ: [4T + 4Đ] | [2Đ 2T GIỮA] | [3Đ 1T + 3T 1Đ] -->
       <div class="xd-sub-grid">
         <button type="button" class="xd-sub-btn" id="colW4" onclick="placeDirectBet('W4')">
           <div class="xd-sub-icons">⚪️⚪️⚪️⚪️</div>
@@ -2675,6 +2681,11 @@ const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
           <div class="xd-sub-rate">1:14.5</div>
           <div class="xd-sub-mybet" id="myBetR4"></div>
         </button>
+        <button type="button" class="xd-sub-btn center-mid" id="colR2W2" onclick="placeDirectBet('R2W2')">
+          <div class="xd-sub-icons">🔴🔴⚪️⚪️</div>
+          <div class="xd-sub-rate">1:2.5</div>
+          <div class="xd-sub-mybet" id="myBetR2W2"></div>
+        </button>
         <button type="button" class="xd-sub-btn" id="colR3W1" onclick="placeDirectBet('R3W1')">
           <div class="xd-sub-icons">🔴🔴🔴⚪️</div>
           <div class="xd-sub-rate">1:3.95</div>
@@ -2684,11 +2695,6 @@ const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
           <div class="xd-sub-icons">⚪️⚪️⚪️🔴</div>
           <div class="xd-sub-rate">1:3.95</div>
           <div class="xd-sub-mybet" id="myBetW3R1"></div>
-        </button>
-        <button type="button" class="xd-sub-btn" id="colR2W2" onclick="placeDirectBet('R2W2')">
-          <div class="xd-sub-icons">🔴🔴⚪️⚪️</div>
-          <div class="xd-sub-rate">1:2.5</div>
-          <div class="xd-sub-mybet" id="myBetR2W2"></div>
         </button>
       </div>
     </div>
