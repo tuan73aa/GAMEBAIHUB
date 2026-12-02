@@ -1,3 +1,5 @@
+import { LODE_WEBAPP_HTML, handleLodeApi } from "./lode.js";
+
 // =========================================================================
 // CẤU HÌNH MẶC ĐỊNH (Dùng làm dự phòng khi chưa thiết lập qua Bot Admin / KV)
 // =========================================================================
@@ -3873,6 +3875,9 @@ function buildInlineKeyboard(config, origin, userId) {
       if (btn.callback_data === "game_xocdia") {
         return { text: btn.text, web_app: { url: xocdiaUrl } };
       }
+      if (btn.callback_data === "game_lode3mien") {
+        return { text: btn.text, web_app: { url: `${origin}/lode?uid=${uidParam}` } };
+      }
       return btn;
     })
   );
@@ -3949,6 +3954,26 @@ export default {
 
     if (url.pathname === "/api/xocdia/bet" && request.method === "POST") {
       return handleSharedXocDiaBet(request, env);
+    }
+
+    if (url.pathname === "/lode" && request.method === "GET") {
+      return new Response(LODE_WEBAPP_HTML, {
+        status: 200,
+        headers: {
+          "Content-Type": "text/html; charset=utf-8",
+          "Cache-Control": "no-store",
+        },
+      });
+    }
+
+    if (url.pathname.startsWith("/api/lode/") && request.method === "POST") {
+      return handleLodeApi(url.pathname, request, env, {
+        loadBotConfig,
+        getUserBalance,
+        setUserBalance,
+        extractVerifiedTelegramUserId,
+        isAdmin,
+      });
     }
 
     if (url.pathname === "/api/taixiu" && request.method === "POST") {
