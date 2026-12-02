@@ -1325,7 +1325,7 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
           type: "BET",
           side: last === 1 ? "T" : "X",
           streak,
-          desc: `bệt ${last === 1 ? "tài" : "xỉu"} ${streak} tay`
+          desc: \`bệt \${last === 1 ? "tài" : "xỉu"} \${streak} tay\`
         };
       }
       if (tail4 === "1010" || tail4 === "0101") {
@@ -1372,11 +1372,11 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
         const oppSideFull = sideA === "T" ? "xỉu" : "tài";
         const oppShort = sideA === "T" ? "x" : "t";
         const replies = [
-          `@${userA} ${sideA === "T" ? "tài" : "xỉu"} cc gì, tay này bẻ về ${oppSideFull} đẹp`,
-          `${userA} theo ${sideA.toLowerCase()} đi r ra đảo, t vã ${oppShort} 500k r`,
-          `đang ${patternDesc} mà ô ${userA} hô ${sideA.toLowerCase()}, về ${oppSideFull} chắc luôn`,
-          `kệ ô ${userA} ae ơi, cầu này gãy về ${oppShort} r`,
-          `@${userA} dám kèo ko t tất tay ${oppSideFull} tay này`
+          \`@\${userA} \${sideA === "T" ? "tài" : "xỉu"} cc gì, tay này bẻ về \${oppSideFull} đẹp\`,
+          \`\${userA} theo \${sideA.toLowerCase()} đi r ra đảo, t vã \${oppShort} 500k r\`,
+          \`đang \${patternDesc} mà ô \${userA} hô \${sideA.toLowerCase()}, về \${oppSideFull} chắc luôn\`,
+          \`kệ ô \${userA} ae ơi, cầu này gãy về \${oppShort} r\`,
+          \`@\${userA} dám kèo ko t tất tay \${oppSideFull} tay này\`
         ];
         debateState = { userA, userB, sideA, step: 2 };
         return { user: userB, text: pickUniqueLine(replies) };
@@ -1388,10 +1388,10 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
         const myFull = sideA === "T" ? "tài" : "xỉu";
         const myShort = sideA.toLowerCase();
         const counterReplies = [
-          `@${userB} cứ chờ mở bát xem ${myFull} hay xỉu biết ngay`,
-          `${userB} bẻ đi gãy ráng chịu, t vẫn múc ${myShort}`,
-          `t nói r tay này ko về ${myFull} t nghỉ game`,
-          `@${userB} tí húp ${myShort} đừng khóc nhé`
+          \`@\${userB} cứ chờ mở bát xem \${myFull} hay xỉu biết ngay\`,
+          \`\${userB} bẻ đi gãy ráng chịu, t vẫn múc \${myShort}\`,
+          \`t nói r tay này ko về \${myFull} t nghỉ game\`,
+          \`@\${userB} tí húp \${myShort} đừng khóc nhé\`
         ];
         return { user: userA, text: pickUniqueLine(counterReplies) };
       }
@@ -1400,7 +1400,7 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       if (isResultPhase) {
         const [d1, d2, d3] = serverState.dice;
         const sum = d1 + d2 + d3;
-        const combo = `${d1}${d2}${d3}`;
+        const combo = \`\${d1}\${d2}\${d3}\`;
         const isBaoXiu = d1 === 1 && d2 === 1 && d3 === 1;
         const isBaoTai = d1 === 6 && d2 === 6 && d3 === 6;
         const winShort = sum >= 11 ? "t" : "x";
@@ -1410,28 +1410,28 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
         let resultLines = [];
         if (isBaoXiu) {
           resultLines = [
-            `vl nổ bão 111 xỉu ăn x3 luôn`,
-            `húp bão x111 ấm no ae ơi`,
-            `đm 111 thật kìa, ai theo xỉu giàu to`
+            \`vl nổ bão 111 xỉu ăn x3 luôn\`,
+            \`húp bão x111 ấm no ae ơi\`,
+            \`đm 111 thật kìa, ai theo xỉu giàu to\`
           ];
         } else if (isBaoTai) {
           resultLines = [
-            `nổ bão 666 tài r vcl`,
-            `húp t666 x3 tiền phê lòi`,
-            `666 đỉnh thực sự, theo tài ko bao h sai`
+            \`nổ bão 666 tài r vcl\`,
+            \`húp t666 x3 tiền phê lòi\`,
+            \`666 đỉnh thực sự, theo tài ko bao h sai\`
           ];
         } else {
           resultLines = [
-            `húp ${winShort}${sum}`,
-            `húp ${winShort}${sum} ngọt nước`,
-            `${combo} ${winFull} nét căng`,
-            `ăn ${winShort}${sum} r ae ơi`,
-            `đã bảo về ${winFull} ${sum} mà ko nghe`,
-            `dm vừa bẻ ${loseFull} xong nó ra ${combo} ${winShort}${sum}`,
-            `gãy cầu r, ra ${winShort}${sum} cay vl`,
-            `nặn ${d1}${d2} đẹp vc ra ${d3} -> ${winShort}${sum}`,
-            `vã ${winShort} ${sum} nút húp trọn`,
-            `vl ${combo} ${winFull} ${sum} điểm`
+            \`húp \${winShort}\${sum}\`,
+            \`húp \${winShort}\${sum} ngọt nước\`,
+            \`\${combo} \${winFull} nét căng\`,
+            \`ăn \${winShort}\${sum} r ae ơi\`,
+            \`đã bảo về \${winFull} \${sum} mà ko nghe\`,
+            \`dm vừa bẻ \${loseFull} xong nó ra \${combo} \${winShort}\${sum}\`,
+            \`gãy cầu r, ra \${winShort}\${sum} cay vl\`,
+            \`nặn \${d1}\${d2} đẹp vc ra \${d3} -> \${winShort}\${sum}\`,
+            \`vã \${winShort} \${sum} nút húp trọn\`,
+            \`vl \${combo} \${winFull} \${sum} điểm\`
           ];
         }
         return { user: pickRandomUser(), text: pickUniqueLine(resultLines) };
@@ -1444,27 +1444,27 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
         const sideFull = sideA === "T" ? "tài" : "xỉu";
         const sideShort = sideA.toLowerCase();
         const openers = [
-          `tay này về ${sideFull} chắc 99% ae múc mạnh`,
-          `cầu này đi ${pat.desc}, tất tay ${sideShort} đi ae`,
-          `soi kỹ r tay này ${sideFull} ko lệch đi đâu dc`,
-          `vã ${sideShort} 1M r ae theo cho ấm`,
-          `cầu 123 rõ mồn một thế này còn ko đánh ${sideFull}`
+          \`tay này về \${sideFull} chắc 99% ae múc mạnh\`,
+          \`cầu này đi \${pat.desc}, tất tay \${sideShort} đi ae\`,
+          \`soi kỹ r tay này \${sideFull} ko lệch đi đâu dc\`,
+          \`vã \${sideShort} 1M r ae theo cho ấm\`,
+          \`cầu 123 rõ mồn một thế này còn ko đánh \${sideFull}\`
         ];
         debateState = { userA, sideA, patternDesc: pat.desc, step: 1 };
         return { user: userA, text: pickUniqueLine(openers) };
       }
 
       const patternChats = [
-        `cầu này 123 ae cứ theo nhịp mà đánh`,
-        `đang ${pat.desc} ae đừng bẻ vội`,
-        `tay trước gãy r tay này gỡ lại x2`,
-        `cầu ${pat.type} đẹp thế này ko húp hơi phí`,
-        `ae thấy cầu 1-2-3 ko, tay này múc ${pat.side.toLowerCase()} nhé`,
-        `nay cầu chạy mượt phết, ăn thông 3 tay r`,
-        `thôi tay này đánh nhỏ thăm dò cầu đã ae`,
-        `bẻ ${pat.desc} đi ae ơi hết nhịp r`,
-        `vã t đi ae cầu đang lên`,
-        `xỉu tay này đẹp như tranh vẽ`
+        \`cầu này 123 ae cứ theo nhịp mà đánh\`,
+        \`đang \${pat.desc} ae đừng bẻ vội\`,
+        \`tay trước gãy r tay này gỡ lại x2\`,
+        \`cầu \${pat.type} đẹp thế này ko húp hơi phí\`,
+        \`ae thấy cầu 1-2-3 ko, tay này múc \${pat.side.toLowerCase()} nhé\`,
+        \`nay cầu chạy mượt phết, ăn thông 3 tay r\`,
+        \`thôi tay này đánh nhỏ thăm dò cầu đã ae\`,
+        \`bẻ \${pat.desc} đi ae ơi hết nhịp r\`,
+        \`vã t đi ae cầu đang lên\`,
+        \`xỉu tay này đẹp như tranh vẽ\`
       ];
       return { user: userA, text: pickUniqueLine(patternChats) };
     }
@@ -1492,8 +1492,8 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       if (!feed) return;
       const item = document.createElement("div");
       item.className = "chat-msg" + (isMe ? " me" : "");
-      const vipHtml = vip ? `<span class="chat-vip">${escapeHtml(vip)}</span>` : "";
-      item.innerHTML = `${vipHtml}<span class="chat-user">${escapeHtml(user)}:</span><span class="chat-text">${escapeHtml(text)}</span>`;
+      const vipHtml = vip ? \`<span class="chat-vip">\${escapeHtml(vip)}</span>\` : "";
+      item.innerHTML = \`\${vipHtml}<span class="chat-user">\${escapeHtml(user)}:</span><span class="chat-text">\${escapeHtml(text)}</span>\`;
       feed.appendChild(item);
       while (feed.children.length > 35) {
         feed.removeChild(feed.firstChild);
@@ -1519,8 +1519,8 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
           const responder = pickRandomUser(myName);
           const isMentionTai = lower.includes("tài") || /^t(\s|\d|$)/.test(lower);
           const replyText = isMentionTai
-            ? `@${myName} chuẩn luôn, t cũng đang kết tài tay này`
-            : `@${myName} ngược máu r, t đang vã ngược lại xem ai húp`;
+            ? \`@\${myName} chuẩn luôn, t cũng đang kết tài tay này\`
+            : \`@\${myName} ngược máu r, t đang vã ngược lại xem ai húp\`;
           appendChatMessage(responder, replyText, "", false);
         }, 1200);
       }
@@ -1533,7 +1533,7 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       const onlineEl = document.getElementById("onlineChatCount");
       if (onlineEl) {
         const cnt = 115 + Math.floor(Math.random() * 48);
-        onlineEl.textContent = `🟢 ${cnt}`;
+        onlineEl.textContent = \`🟢 \${cnt}\`;
       }
     }
 
@@ -3069,7 +3069,7 @@ async function playTaiXiuRound(chatId, messageId, userId, side, amount, isAllIn,
     "━━━━━━━━━━━━━━━━━━",
     `🎯 Bạn chọn: <b>${sideLabel}</b> (${betTag})`,
     isWin
-      ? isTriple
+      ? (isBaoXiu || isBaoTai)
         ? `💥 <b>NỔ BÃO! CHÚC MỪNG BẠN THẮNG X${baoRate}!</b> (+${winAmount.toLocaleString("vi-VN")}đ)`
         : `🎉 <b>CHÚC MỪNG BẠN THẮNG!</b> (+${winAmount.toLocaleString("vi-VN")}đ)`
       : `😢 <b>CHƯA MAY MẮN RỒI!</b> (-${amount.toLocaleString("vi-VN")}đ)`,
