@@ -257,7 +257,6 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       border-radius: 50%;
       border: 2px solid #cbd5e1;
       box-shadow: 0 3px 6px rgba(15, 23, 42, 0.45), inset 0 2px 3px rgba(255, 255, 255, 0.7);
-      transition: transform 0.25s ease;
     }
     .xd-coin.red {
       background: radial-gradient(circle at 32% 28%, #f87171 0%, #dc2626 65%, #7f1d1d 100%);
@@ -470,7 +469,7 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       gap: 3px;
     }
 
-    /* HÀNG 5 Ô CƯỢC VỊ THU GỌN: [4T, 4Đ] | [2Đ 2T GIỮA] | [3Đ 1T, 3T 1Đ] */
+    /* HÀNG 5 Ô CƯỢC VỊ THU GÓN: [4T, 4Đ] | [2Đ 2T GIỮA] | [3Đ 1T, 3T 1Đ] */
     .xd-sub-grid {
       margin-top: 6px;
       display: grid;
@@ -1157,6 +1156,7 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
     let selectedChip = 10000;  // Mức chip tiền đang chọn (mặc định 10K, nhấp ô nào đặt thẳng ô đó)
     let lastRenderedRound = -1;
     let lastSettledRound = -1;
+    let lockedResultByRound = new Map(); // Khóa cứng kết quả 4 quân vị theo từng roundId, tuyệt đối không bao giờ nhảy đổi khi đã mở nắp
     let serverState = null;
     let isSubmitting = false;
 
@@ -1197,7 +1197,7 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       const pat = PIP_PATTERNS[val] || PIP_PATTERNS[1];
       const red = val === 1 || val === 4;
       el.innerHTML = pat.map(p =>
-        p ? \`<span class="pip \${red ? "red" : ""}"></span>\` : \`<span class="pip empty"></span>\`
+        p ? `<span class="pip ${red ? "red" : ""}"></span>` : `<span class="pip empty"></span>`
       ).join("");
     }
 
@@ -1296,9 +1296,9 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
           if (cell) {
             const cls = cell.isChan ? "chan" : "le";
             const lastCls = cell.isLast ? " latest" : "";
-            html += \`<div class="xd-cau-cell"><span class="xd-cau-bead \${cls}\${lastCls}">\${cell.label}</span></div>\`;
+            html += `<div class="xd-cau-cell"><span class="xd-cau-bead ${cls}${lastCls}">${cell.label}</span></div>`;
           } else {
-            html += \`<div class="xd-cau-cell"></div>\`;
+            html += `<div class="xd-cau-cell"></div>`;
           }
         }
       }
@@ -1313,13 +1313,13 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       const row = document.getElementById("chipRow");
       if (!row) return;
       const disabledAttr = (serverState && !serverState.canBet) ? "disabled" : "";
-      row.innerHTML = CHIPS.map(c => \`
-        <button type="button" class="chip-btn \${c.allin ? "allin" : ""} \${selectedChip === c.value ? "active" : ""}"
-          \${disabledAttr}
-          onclick="selectChipAmount(\${typeof c.value === "string" ? \`'\${c.value}'\` : c.value})">
-          \${c.label}
+      row.innerHTML = CHIPS.map(c => `
+        <button type="button" class="chip-btn ${c.allin ? "allin" : ""} ${selectedChip === c.value ? "active" : ""}"
+          ${disabledAttr}
+          onclick="selectChipAmount(${typeof c.value === "string" ? `'${c.value}'` : c.value})">
+          ${c.label}
         </button>
-      \`).join("");
+      `).join("");
     }
 
     // Chọn mức chip tiền bên dưới
@@ -1344,7 +1344,7 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       const curBal = Number(serverState.balance || 0);
       const estAmount = chosenChip === "ALL" ? curBal : Number(chosenChip || 0);
       if (estAmount <= 0 || curBal < estAmount) {
-        setToast(\`Số dư không đủ (\${fmtMoney(curBal)})!\`, "lose");
+        setToast(`Số dư không đủ (${fmtMoney(curBal)})!`, "lose");
         return;
       }
 
@@ -1392,7 +1392,7 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       }
 
       if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred("light");
-      setToast(\`✅ Cược \${XD_SIDE_NAMES[side] || side} -\${fmtMoney(estAmount)} thành công!\`, "win");
+      setToast(`✅ Cược ${XD_SIDE_NAMES[side] || side} -${fmtMoney(estAmount)} thành công!`, "win");
       updateUI();
 
       pendingBetsCount += 1;
@@ -1416,7 +1416,7 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
           if (data.state && typeof data.state.serverNow === "number") {
             serverTimeOffsetMs = data.state.serverNow - Date.now();
           }
-          serverState = data.state;
+          applyServerStateSafely(data.state);
           if (typeof data.newBalance === "number") {
             serverState.balance = data.newBalance;
           }
@@ -1428,6 +1428,34 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
         pendingBetsCount = Math.max(0, pendingBetsCount - 1);
         isSubmitting = pendingBetsCount > 0;
         updateUI();
+      }
+    }
+
+    function applyServerStateSafely(nextState) {
+      if (!nextState) return;
+      const rId = nextState.roundId;
+      // Nếu server trả về kết quả hợp lệ của đúng phiên này -> lưu khóa cứng theo roundId
+      if (
+        nextState.phase === "RESULT" &&
+        Array.isArray(nextState.coins) &&
+        nextState.coins.length === 4 &&
+        (nextState.coinsRoundId === undefined || nextState.coinsRoundId === rId)
+      ) {
+        if (!lockedResultByRound.has(rId)) {
+          lockedResultByRound.set(rId, [...nextState.coins]);
+          if (lockedResultByRound.size > 20) {
+            const oldestKey = lockedResultByRound.keys().next().value;
+            lockedResultByRound.delete(oldestKey);
+          }
+        }
+      }
+      serverState = nextState;
+      if (lockedResultByRound.has(rId)) {
+        serverState.coins = lockedResultByRound.get(rId);
+        serverState.coinsRoundId = rId;
+      } else if (serverState.phase === "BETTING") {
+        serverState.coins = null;
+        serverState.coinsRoundId = null;
       }
     }
 
@@ -1444,10 +1472,25 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       arena.classList.add("shake-once");
     }
 
+    function applyLockedCoinsToPlate(coins) {
+      if (!Array.isArray(coins) || coins.length !== 4) return;
+      coins.forEach((v, i) => {
+        const el = document.getElementById("coin" + (i + 1));
+        if (el) {
+          el.className = "xd-coin xd-coin-" + (i + 1) + (v === 1 ? " red" : " white");
+        }
+      });
+      const redCnt = coins.reduce((s, x) => s + x, 0);
+      const scoreCircle = document.getElementById("scoreCircleBadge");
+      if (scoreCircle) {
+        scoreCircle.textContent = redCnt === 0 ? "4T" : (redCnt + "Đ");
+      }
+    }
+
     function updateUI() {
       if (!serverState) return;
 
-      document.getElementById("roundCode").textContent = \`#\${serverState.roundId}\`;
+      document.getElementById("roundCode").textContent = `#${serverState.roundId}`;
       document.getElementById("poolTAI").textContent = fmtNum(serverState.poolTAI);
       document.getElementById("poolXIU").textContent = fmtNum(serverState.poolXIU);
       document.getElementById("cntTAI").textContent = serverState.cntTAI;
@@ -1455,8 +1498,8 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
 
       const myTAI = serverState.myBetTAI || 0;
       const myXIU = serverState.myBetXIU || 0;
-      document.getElementById("myBetTAI").textContent = myTAI > 0 ? \`Đã cược: \${fmtNum(myTAI)}đ\` : "";
-      document.getElementById("myBetXIU").textContent = myXIU > 0 ? \`Đã cược: \${fmtNum(myXIU)}đ\` : "";
+      document.getElementById("myBetTAI").textContent = myTAI > 0 ? `Đã cược: ${fmtNum(myTAI)}đ` : "";
+      document.getElementById("myBetXIU").textContent = myXIU > 0 ? `Đã cược: ${fmtNum(myXIU)}đ` : "";
 
       document.getElementById("colTAI").classList.toggle("selected", myTAI > 0);
       document.getElementById("colXIU").classList.toggle("selected", myXIU > 0);
@@ -1499,33 +1542,31 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
           statusEl.classList.add("hidden");
         }
 
-        badge.textContent = serverState.canBet
-          ? \`\${serverState.timeLeft}s\`
-          : \`\${serverState.timeLeft}s\`;
+        badge.textContent = `${serverState.timeLeft}s`;
       } else {
-        statusEl.classList.add("hidden");
-        bowl.classList.add("opened");
-
-        if (serverState.coins) {
-          const coins = serverState.coins;
-          coins.forEach((v, i) => {
-            const el = document.getElementById("coin" + (i + 1));
-            if (el) {
-              el.className = "xd-coin xd-coin-" + (i + 1) + (v === 1 ? " red" : " white");
-            }
-          });
-          const redCnt = coins.reduce((s, x) => s + x, 0);
-          scoreCircle.textContent = redCnt === 0 ? "4T" : (redCnt + "Đ");
+        // CHỈ MỞ NẮP KHI ĐÃ CÓ KẾT QUẢ CHÍNH XÁC CỦA ĐÚNG PHIÊN HIỆN TẠI
+        // Tuyệt đối không mở bát khi chưa nhận được coins của phiên mới -> không bao giờ bị nhảy đổi kết quả trước mắt người chơi!
+        const verifiedCoins = lockedResultByRound.get(serverState.roundId);
+        if (verifiedCoins && verifiedCoins.length === 4) {
+          applyLockedCoinsToPlate(verifiedCoins);
+          statusEl.classList.add("hidden");
+          bowl.classList.add("opened");
           scoreCircle.classList.add("visible");
+        } else {
+          // Chờ đồng bộ kết quả từ server (thường <100ms), giữ bát đậy kín cho đến khi quân vị đã nằm đúng chỗ
+          statusEl.classList.remove("hidden");
+          statusEl.textContent = "CHUẨN BỊ MỞ BÁT...";
+          bowl.classList.remove("opened");
+          scoreCircle.classList.remove("visible");
         }
 
-        badge.textContent = \`\${serverState.timeLeft}s\`;
+        badge.textContent = `${serverState.timeLeft}s`;
 
-        if (serverState.settlement && lastSettledRound !== serverState.roundId) {
+        if (verifiedCoins && serverState.settlement && lastSettledRound !== serverState.roundId) {
           lastSettledRound = serverState.roundId;
           const st = serverState.settlement;
           if (st.payout > 0) {
-            setToast(\`🎉 CHÚC MỪNG BẠN THẮNG +\${fmtMoney(st.payout)}!\`, "win");
+            setToast(`🎉 CHÚC MỪNG BẠN THẮNG +${fmtMoney(st.payout)}!`, "win");
             if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
           }
         }
@@ -1563,7 +1604,7 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
             const rttHalf = Math.floor((Date.now() - reqStart) / 2);
             serverTimeOffsetMs = (data.state.serverNow + rttHalf) - Date.now();
           }
-          serverState = data.state;
+          applyServerStateSafely(data.state);
           updateUI();
         }
       } catch (e) {} finally {
@@ -1586,11 +1627,21 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
         serverState.timeLeft !== timeLeft ||
         serverState.canBet !== canBet
       ) {
+        const roundChanged = serverState.roundId !== roundId;
         serverState.roundId = roundId;
         serverState.elapsedInRound = elapsed;
         serverState.phase = isBetting ? "BETTING" : "RESULT";
         serverState.timeLeft = timeLeft;
         serverState.canBet = canBet;
+        if (roundChanged) {
+          serverState.coins = null;
+          serverState.coinsRoundId = null;
+          serverState.settlement = null;
+        }
+        if (lockedResultByRound.has(roundId)) {
+          serverState.coins = lockedResultByRound.get(roundId);
+          serverState.coinsRoundId = roundId;
+        }
         updateUI();
       }
     }
@@ -1642,7 +1693,7 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
           type: "BET",
           side: last === 1 ? "T" : "X",
           streak,
-          desc: \`bệt \${last === 1 ? "tài" : "xỉu"} \${streak} tay\`
+          desc: `bệt ${last === 1 ? "tài" : "xỉu"} ${streak} tay`
         };
       }
       if (tail4 === "1010" || tail4 === "0101") {
@@ -1701,7 +1752,8 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
     function buildDynamicNaturalChat() {
       const h = serverState && serverState.history ? serverState.history : [1,0,1,1,0,0,1,0,1,1,1,0,1,0,1,1];
       const pat = analyzeBeadPattern(h);
-      const isResultPhase = serverState && serverState.phase === "RESULT" && Array.isArray(serverState.coins);
+      const verifiedCoins = serverState ? lockedResultByRound.get(serverState.roundId) : null;
+      const isResultPhase = serverState && serverState.phase === "RESULT" && Array.isArray(verifiedCoins);
 
       const s = Math.random() < 0.56 ? (pat.side === "T" ? "c" : "l") : pickOne(["c", "l"]);
       const opp = s === "c" ? "l" : "c";
@@ -1712,54 +1764,54 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       const emotion = pickOne(["vl", "vcl", "kìa", "thật sự", "ngọt", "căng đét", "nét", "phê"]);
 
       if (isResultPhase) {
-        const redCnt = serverState.coins.reduce((a, b) => a + b, 0);
+        const redCnt = verifiedCoins.reduce((a, b) => a + b, 0);
         const isEven = redCnt % 2 === 0;
         const winS = isEven ? "c" : "l";
         const loseS = isEven ? "l" : "c";
         const winWord = isEven ? pickOne(["c", "chẵn"]) : pickOne(["l", "lẻ"]);
-        const desc = redCnt === 4 ? "4 đỏ" : redCnt === 0 ? "4 trắng" : \`\${redCnt} đỏ \${4 - redCnt} trắng\`;
+        const desc = redCnt === 4 ? "4 đỏ" : redCnt === 0 ? "4 trắng" : `${redCnt} đỏ ${4 - redCnt} trắng`;
 
         if (redCnt === 4 || redCnt === 0) {
           return pickOne([
-            \`nổ tứ tử \${desc} x3 \${emotion}\`,
-            \`húp tứ \${desc} ấm \${amt}\`,
-            \`ra \${desc} thật kìa x3 tiền\`
+            `nổ tứ tử ${desc} x3 ${emotion}`,
+            `húp tứ ${desc} ấm ${amt}`,
+            `ra ${desc} thật kìa x3 tiền`
           ]);
         }
 
         const resultMakers = [
-          () => \`húp \${winWord} \${desc} \${emotion}\`,
-          () => \`ăn \${winS} \${amt} ngọt nước\`,
-          () => \`\${desc} \${winWord} nét\`,
-          () => \`ra \${desc} \${winWord} r\`,
-          () => \`gãy \${loseS} \${amt} cay vl\`,
-          () => \`vừa bẻ sang \${winS} kịp lúc\`,
-          () => \`thông \${winS} r ae ơi\`,
-          () => \`gỡ dc tay \${winWord} mừng rớt nc mắt\`,
-          () => \`đúng nhịp cầu \${winWord} luôn\`
+          () => `húp ${winWord} ${desc} ${emotion}`,
+          () => `ăn ${winS} ${amt} ngọt nước`,
+          () => `${desc} ${winWord} nét`,
+          () => `ra ${desc} ${winWord} r`,
+          () => `gãy ${loseS} ${amt} cay vl`,
+          () => `vừa bẻ sang ${winS} kịp lúc`,
+          () => `thông ${winS} r ae ơi`,
+          () => `gỡ dc tay ${winWord} mừng rớt nc mắt`,
+          () => `đúng nhịp cầu ${winWord} luôn`
         ];
         return pickOne(resultMakers)();
       }
 
       const bettingMakers = [
-        () => \`\${verbBet} \${s} \${amt}\${tailTag}\`,
-        () => \`tay này \${sWord} sáng cửa\${tailTag}\`,
-        () => \`đang \${pat.desc} cứ \${s} mà đi\`,
-        () => \`cầu 123 rõ thế này \${verbBet} \${s}\`,
-        () => \`gãy tay trước r tay này gỡ \${s} \${amt}\`,
-        () => \`\${s} \${amt} r chờ mở bát thôi\`,
-        () => \`ae thấy cầu này \${sWord} ổn ko\`,
-        () => \`bẻ \${opp} sang \${s} phát xem sao\`,
-        () => \`xin vía húp tay \${s} này\`,
-        () => \`nay ăn non dc \${pickOne(["500k", "1m", "2m"])} r đánh nhỏ thôi\`,
-        () => \`cầu đang đẹp ae đừng bẻ vội\`,
-        () => \`vừa vào bàn thấy \${pat.desc} luôn\`,
-        () => \`tay này đánh thăm dò \${s} \${pickOne(["10k", "20k", "50k"])}\`,
-        () => \`chốt \${sWord} r run tay quá ae\`,
-        () => \`nãy h toàn về \${sWord} luôn ấy\`,
-        () => \`ai đang dây đỏ cho xin 1 cửa chuẩn\`,
-        () => \`nhịp \${pat.type} chạy mượt phết\`,
-        () => \`thôi tay này ngồi soi cầu đã\`
+        () => `${verbBet} ${s} ${amt}${tailTag}`,
+        () => `tay này ${sWord} sáng cửa${tailTag}`,
+        () => `đang ${pat.desc} cứ ${s} mà đi`,
+        () => `cầu 123 rõ thế này ${verbBet} ${s}`,
+        () => `gãy tay trước r tay này gỡ ${s} ${amt}`,
+        () => `${s} ${amt} r chờ mở bát thôi`,
+        () => `ae thấy cầu này ${sWord} ổn ko`,
+        () => `bẻ ${opp} sang ${s} phát xem sao`,
+        () => `xin vía húp tay ${s} này`,
+        () => `nay ăn non dc ${pickOne(["500k", "1m", "2m"])} r đánh nhỏ thôi`,
+        () => `cầu đang đẹp ae đừng bẻ vội`,
+        () => `vừa vào bàn thấy ${pat.desc} luôn`,
+        () => `tay này đánh thăm dò ${s} ${pickOne(["10k", "20k", "50k"])}`,
+        () => `chốt ${sWord} r run tay quá ae`,
+        () => `nãy h toàn về ${sWord} luôn ấy`,
+        () => `ai đang dây đỏ cho xin 1 cửa chuẩn`,
+        () => `nhịp ${pat.type} chạy mượt phết`,
+        () => `thôi tay này ngồi soi cầu đã`
       ];
       return pickOne(bettingMakers)();
     }
@@ -1774,9 +1826,9 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
         const userB = pickRandomUser(prevUser);
         const oppS = sideA === "C" ? "l" : "c";
         const reply = pickOne([
-          \`@\${prevUser} t lại nghiêng về \${oppS} hơn\`,
-          \`thử theo \${prevUser} tay này xem\`,
-          \`@\${prevUser} cầu này \${oppS} cũng đẹp mà\`
+          `@${prevUser} t lại nghiêng về ${oppS} hơn`,
+          `thử theo ${prevUser} tay này xem`,
+          `@${prevUser} cầu này ${oppS} cũng đẹp mà`
         ]);
         recordChatHistory(reply);
         return { user: userB, text: reply };
@@ -1830,8 +1882,8 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       if (!feed) return;
       const item = document.createElement("div");
       item.className = "chat-msg" + (isMe ? " me" : "");
-      const vipHtml = vip ? \`<span class="chat-vip">\${escapeHtml(vip)}</span>\` : "";
-      item.innerHTML = \`\${vipHtml}<span class="chat-user">\${escapeHtml(user)}:</span><span class="chat-text">\${escapeHtml(text)}</span>\`;
+      const vipHtml = vip ? `<span class="chat-vip">${escapeHtml(vip)}</span>` : "";
+      item.innerHTML = `${vipHtml}<span class="chat-user">${escapeHtml(user)}:</span><span class="chat-text">${escapeHtml(text)}</span>`;
       feed.appendChild(item);
       while (feed.children.length > 35) {
         feed.removeChild(feed.firstChild);
@@ -1876,8 +1928,8 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
           const responder = pickRandomUser(myName);
           const isMentionTai = lower.includes("chẵn") || /^c(\s|\d|$)/.test(lower);
           const replyText = isMentionTai
-            ? \`@\${myName} chuẩn luôn, t cũng đang kết tài tay này\`
-            : \`@\${myName} ngược máu r, t đang vã ngược lại xem ai húp\`;
+            ? `@${myName} chuẩn luôn, t cũng đang kết tài tay này`
+            : `@${myName} ngược máu r, t đang vã ngược lại xem ai húp`;
           appendChatMessage(responder, replyText, "", false);
         }, 1200);
       }
@@ -1890,7 +1942,7 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       const onlineEl = document.getElementById("onlineChatCount");
       if (onlineEl) {
         const cnt = 115 + Math.floor(Math.random() * 48);
-        onlineEl.textContent = \`🟢 \${cnt}\`;
+        onlineEl.textContent = `🟢 ${cnt}`;
       }
     }
 
@@ -1917,20 +1969,21 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       listEl.innerHTML = sorted.map((item, idx) => {
         const rank = idx + 1;
         const medal = rank === 1 ? "👑" : rank;
-        return \`
-          <div class="top-win-item rank-\${rank}">
+        return `
+          <div class="top-win-item rank-${rank}">
             <div class="top-win-top">
-              <span class="rank-badge">\${medal}</span>
-              <span class="top-win-name">\${escapeHtml(item.name)}</span>
+              <span class="rank-badge">${medal}</span>
+              <span class="top-win-name">${escapeHtml(item.name)}</span>
             </div>
-            <div class="top-win-amount">+\${fmtCompactWin(item.amount)}</div>
+            <div class="top-win-amount">+${fmtCompactWin(item.amount)}</div>
           </div>
-        \`;
+        `;
       }).join("");
     }
 
     function bumpLeaderboardOnRoundResult() {
       if (!serverState || serverState.phase !== "RESULT") return;
+      if (!lockedResultByRound.has(serverState.roundId)) return;
       if (lastChatRoundAnnounced === serverState.roundId) return;
       lastChatRoundAnnounced = serverState.roundId;
 
@@ -1994,12 +2047,11 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
         tickLocalClockFast();
         const estServerSec = Math.floor((Date.now() + serverTimeOffsetMs) / 1000);
         const mod = estServerSec % 40;
-        // Chạm đúng giây mở bát (mod === 30) hoặc phiên mới (mod === 0) -> lấy kết quả & cộng tiền thưởng ngay lập tức (0ms trễ)
+        // Chạm đúng giây mở bát (mod === 30) hoặc phiên mới (mod === 0) -> lấy kết quả & cộng tiền thưởng ngay lập tức
         if ((mod === 30 || mod === 0) && lastTriggeredBoundarySec !== estServerSec) {
           lastTriggeredBoundarySec = estServerSec;
           syncServerState(true).then(() => {
             bumpLeaderboardOnRoundResult();
-            // Kiểm tra bồi thêm sau 300ms nếu có cược mà chưa nhận settlement
             if (mod === 30 && serverState && !serverState.settlement) {
               setTimeout(() => syncServerState(true).then(() => bumpLeaderboardOnRoundResult()), 300);
             }
@@ -2159,7 +2211,7 @@ async function settleUserForXocDiaRoundIfNeeded(roundId, userId, ledger, config,
     userEntry.payout = payout;
     userEntry.net = net;
     await saveSharedXocDiaLedger(roundId, ledger, env);
-    if (payout > 0) {
+    if (payout > 0 && typeof getUserBalance === "function" && typeof setUserBalance === "function") {
       const curBal = await getUserBalance(userId, config, env);
       await setUserBalance(userId, curBal + payout, env);
     }
@@ -2183,12 +2235,22 @@ async function buildSharedXocDiaClientState(userId, config, env, getUserBalance,
   const userEntry = ledger.users[userId] || {};
 
   let coins = null;
+  let coinsRoundId = null;
   let settlement = null;
   let finalBalance = balance;
   if (clock.phase === "RESULT") {
     coins = await getDeterministicXocDiaCoins(clock.roundId, env);
+    coinsRoundId = clock.roundId;
     const wasSettled = Boolean(userEntry.settled);
-    settlement = await settleUserForXocDiaRoundIfNeeded(clock.roundId, userId, ledger, config, env);
+    settlement = await settleUserForXocDiaRoundIfNeeded(
+      clock.roundId,
+      userId,
+      ledger,
+      config,
+      env,
+      getUserBalance,
+      setUserBalance
+    );
     if (!wasSettled && settlement && settlement.payout > 0) {
       finalBalance = balance + settlement.payout;
     }
@@ -2213,6 +2275,7 @@ async function buildSharedXocDiaClientState(userId, config, env, getUserBalance,
     myBetW3R1: Number(userEntry.W3R1 || 0),
     myBetR2W2: Number(userEntry.R2W2 || 0),
     coins,
+    coinsRoundId,
     settlement,
     history,
     balance: finalBalance,
@@ -2310,7 +2373,7 @@ export async function handleSharedXocDiaBet(request, env, deps) {
   const [, , state] = await Promise.all([
     setUserBalance(userId, newBalance, env),
     saveSharedXocDiaLedger(clock.roundId, ledger, env),
-    buildSharedXocDiaClientState(userId, config, env, { clock, ledger, balance: newBalance }),
+    buildSharedXocDiaClientState(userId, config, env, getUserBalance, setUserBalance, { clock, ledger, balance: newBalance }),
   ]);
 
   return new Response(
