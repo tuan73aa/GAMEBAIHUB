@@ -1660,12 +1660,16 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
           }
         });
       }
-      document.addEventListener("touchstart", (ev) => {
-        const active = document.activeElement;
-        if (active && active.id === "chatInput" && ev.target !== active && !ev.target.closest(".chat-input-row")) {
-          dismissKeyboard();
-        }
-      }, { passive: true });
+      ["touchstart", "pointerdown", "mousedown"].forEach((evtName) => {
+        document.addEventListener(evtName, (ev) => {
+          const active = document.activeElement;
+          const inputEl = document.getElementById("chatInput");
+          const isInputFocused = (active && active.id === "chatInput") || (inputEl && document.activeElement === inputEl);
+          if (isInputFocused && ev.target !== inputEl && !ev.target.closest(".chat-input-row")) {
+            dismissKeyboard();
+          }
+        }, { capture: true, passive: true });
+      });
 
       setTimeout(syncServerState, 120);
       setInterval(() => {
