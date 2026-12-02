@@ -2169,32 +2169,33 @@ const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       color: #111827;
     }
 
-    /* BẢNG SOI CẦU XÓC ĐĨA THU GỌN + THANH TỶ LỆ CHẴN / LẺ */
+    /* BẢNG SOI CẦU XÓC ĐĨA THU NHỎ NẰM NGOÀI CHIẾU */
     .xd-cau-panel {
-      margin: 0 auto 5px;
-      background: rgba(8, 9, 13, 0.92);
-      border: 1.5px solid rgba(246, 196, 83, 0.55);
-      border-radius: 12px;
-      padding: 4px 5px 5px;
-      box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.75);
-      width: 100%;
+      margin: 0 auto 6px;
+      background: rgba(8, 9, 13, 0.94);
+      border: 1px solid rgba(246, 196, 83, 0.5);
+      border-radius: 10px;
+      padding: 3px 4px 4px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
+      width: 76%;
+      max-width: 290px;
     }
     .xd-cau-grid-wrap {
       position: relative;
       width: 100%;
       overflow-x: auto;
       background: #06070a;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      border-radius: 7px;
-      padding: 2px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 6px;
+      padding: 1.5px;
     }
     .xd-cau-grid {
       display: grid;
-      grid-template-rows: repeat(6, 12px);
+      grid-template-rows: repeat(6, 9.5px);
       grid-auto-flow: column;
-      grid-auto-columns: 12px;
+      grid-auto-columns: 9.5px;
       gap: 1px;
-      background: rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.08);
       width: max-content;
       min-width: 100%;
     }
@@ -2206,10 +2207,10 @@ const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       position: relative;
     }
     .xd-cau-bead {
-      width: 10.5px;
-      height: 10.5px;
+      width: 8.2px;
+      height: 8.2px;
       border-radius: 50%;
-      font-size: 7.2px;
+      font-size: 6.2px;
       font-weight: 950;
       line-height: 1;
       display: flex;
@@ -2611,23 +2612,24 @@ const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       </div>
     </div>
 
-    <div class="table-board">
-      <!-- BẢNG CẦU XÓC ĐĨA & THANH TỶ LỆ CHẴN / LẺ -->
-      <div class="xd-cau-panel">
-        <div class="xd-cau-grid-wrap" id="xdCauWrap">
-          <div class="xd-cau-grid" id="beadTrack"></div>
+    <!-- BẢNG CẦU XÓC ĐĨA NHỎ NẰM NGOÀI CHIẾU -->
+    <div class="xd-cau-panel">
+      <div class="xd-cau-grid-wrap" id="xdCauWrap">
+        <div class="xd-cau-grid" id="beadTrack"></div>
+      </div>
+      <div class="xd-cau-stats">
+        <div class="xd-cau-labels">
+          <span class="lbl-chan">CHẴN</span>
+          <span class="lbl-le">LẺ</span>
         </div>
-        <div class="xd-cau-stats">
-          <div class="xd-cau-labels">
-            <span class="lbl-chan">CHẴN</span>
-            <span class="lbl-le">LẺ</span>
-          </div>
-          <div class="xd-cau-bar">
-            <div class="xd-cau-bar-chan" id="xdChanPct" style="width: 50%;">50%</div>
-            <div class="xd-cau-bar-le" id="xdLePct" style="width: 50%;">50%</div>
-          </div>
+        <div class="xd-cau-bar">
+          <div class="xd-cau-bar-chan" id="xdChanPct" style="width: 50%;">50%</div>
+          <div class="xd-cau-bar-le" id="xdLePct" style="width: 50%;">50%</div>
         </div>
       </div>
+    </div>
+
+    <div class="table-board">
       <div class="status-strip" id="statusStrip" style="margin-bottom: 4px;">BẮT ĐẦU CƯỢC</div>
 
       <div class="arena-row" style="align-items: start; margin-top: -2px;">
