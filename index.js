@@ -2,6 +2,7 @@ import { TAIXIU_WEBAPP_HTML, handleSharedTaiXiuState, handleSharedTaiXiuBet, han
 import { LODE_WEBAPP_HTML, handleLodeApi } from "./lode.js";
 import { XOCDIA_WEBAPP_HTML, handleSharedXocDiaState, handleSharedXocDiaBet, handleXocDiaCallback } from "./xocdia.js";
 import { LONGHO_WEBAPP_HTML, handleSharedLongHoState, handleSharedLongHoBet } from "./longho.js";
+import { VESOCAO_WEBAPP_HTML, handleVeSoCaoBuy } from "./vesocao.js";
 
 // =========================================================================
 // CẤU HÌNH MẶC ĐỊNH (Dùng làm dự phòng khi chưa thiết lập qua Bot Admin / KV)
@@ -30,6 +31,7 @@ const DEFAULT_CONFIG = {
     ],
     [
       { text: "🐉 Long Hổ 3D", callback_data: "game_longho" },
+      { text: "🎟️ Vé Số Cào 3D", callback_data: "game_vesocao" },
     ],
     [
       { text: "⚽ Đá Bóng", callback_data: "game_dabong" },
@@ -215,10 +217,20 @@ function buildInlineKeyboard(config, origin, userId) {
   const taixiuUrl = `${origin}/webapp?uid=${uidParam}&v=${Date.now()}`;
   const xocdiaUrl = `${origin}/xocdia?uid=${uidParam}&v=${Date.now()}`;
   const longhoUrl = `${origin}/longho?uid=${uidParam}`;
+  const vesocaoUrl = `${origin}/vesocao?uid=${uidParam}&v=${Date.now()}`;
   const baseRows = (config.inline_keyboard || DEFAULT_CONFIG.inline_keyboard).map((row) => [...row]);
   const hasLongHo = baseRows.some((row) => row.some((b) => b.callback_data === "game_longho"));
   if (!hasLongHo) {
     baseRows.splice(2, 0, [{ text: "🐉 Long Hổ 3D", callback_data: "game_longho" }]);
+  }
+  const hasVeSoCao = baseRows.some((row) => row.some((b) => b.callback_data === "game_vesocao"));
+  if (!hasVeSoCao) {
+    const lhRowIdx = baseRows.findIndex((row) => row.some((b) => b.callback_data === "game_longho"));
+    if (lhRowIdx !== -1 && baseRows[lhRowIdx].length === 1) {
+      baseRows[lhRowIdx].push({ text: "🎟️ Vé Số Cào 3D", callback_data: "game_vesocao" });
+    } else {
+      baseRows.splice(3, 0, [{ text: "🎟️ Vé Số Cào 3D", callback_data: "game_vesocao" }]);
+    }
   }
   return baseRows.map((row) =>
     row.map((btn) => {
@@ -230,6 +242,9 @@ function buildInlineKeyboard(config, origin, userId) {
       }
       if (btn.callback_data === "game_longho") {
         return { text: btn.text, web_app: { url: longhoUrl } };
+      }
+      if (btn.callback_data === "game_vesocao") {
+        return { text: btn.text, web_app: { url: vesocaoUrl } };
       }
       if (btn.callback_data === "game_lode3mien") {
         return { text: btn.text, web_app: { url: `${origin}/lode?uid=${uidParam}` } };
@@ -333,6 +348,26 @@ export default {
 
     if (url.pathname === "/api/longho/bet" && request.method === "POST") {
       return handleSharedLongHoBet(request, env, {
+        loadBotConfig,
+        getUserBalance,
+        setUserBalance,
+        extractVerifiedTelegramUserId,
+        isAdmin,
+      });
+    }
+
+    if (url.pathname === "/vesocao" && request.method === "GET") {
+      return new Response(VESOCAO_WEBAPP_HTML, {
+        status: 200,
+        headers: {
+          "Content-Type": "text/html; charset=utf-8",
+          "Cache-Control": "no-store",
+        },
+      });
+    }
+
+    if (url.pathname === "/api/vesocao/buy" && request.method === "POST") {
+      return handleVeSoCaoBuy(request, env, {
         loadBotConfig,
         getUserBalance,
         setUserBalance,
