@@ -1219,7 +1219,7 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       const pat = PIP_PATTERNS[val] || PIP_PATTERNS[1];
       const red = val === 1 || val === 4;
       el.innerHTML = pat.map(p =>
-        p ? `<span class="pip ${red ? "red" : ""}"></span>` : `<span class="pip empty"></span>`
+        p ? \`<span class="pip \${red ? "red" : ""}"></span>\` : \`<span class="pip empty"></span>\`
       ).join("");
     }
 
@@ -1229,7 +1229,7 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       track.innerHTML = list.slice(-16).map((v, idx, arr) => {
         const cls = v === 1 ? "tai" : "xiu";
         const isLast = idx === arr.length - 1 ? "latest" : "";
-        return `<span class="bead-dot ${cls} ${isLast}"></span>`;
+        return \`<span class="bead-dot \${cls} \${isLast}"></span>\`;
       }).join("");
     }
 
@@ -1239,13 +1239,13 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       const row = document.getElementById("chipRow");
       if (!row) return;
       const disabledAttr = (serverState && !serverState.canBet) ? "disabled" : "";
-      row.innerHTML = CHIPS.map(c => `
-        <button type="button" class="chip-btn ${c.allin ? "allin" : ""} ${selectedChip === c.value ? "active" : ""}"
-          ${disabledAttr}
-          onclick="selectChipAmount(${typeof c.value === "string" ? `'${c.value}'` : c.value})">
-          ${c.label}
+      row.innerHTML = CHIPS.map(c => \`
+        <button type="button" class="chip-btn \${c.allin ? "allin" : ""} \${selectedChip === c.value ? "active" : ""}"
+          \${disabledAttr}
+          onclick="selectChipAmount(\${typeof c.value === "string" ? \`'\${c.value}'\` : c.value})">
+          \${c.label}
         </button>
-      `).join("");
+      \`).join("");
     }
 
     // Chọn mức chip tiền bên dưới
@@ -1270,7 +1270,7 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       const curBal = Number(serverState.balance || 0);
       const estAmount = chosenChip === "ALL" ? curBal : Number(chosenChip || 0);
       if (estAmount <= 0 || curBal < estAmount) {
-        setToast(`Số dư không đủ (${fmtMoney(curBal)})!`, "lose");
+        setToast(\`Số dư không đủ (\${fmtMoney(curBal)})!\`, "lose");
         return;
       }
 
@@ -1297,7 +1297,7 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       }
 
       if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred("light");
-      setToast(`✅ Cược ${side === "TAI" ? "TÀI" : "XỈU"} -${fmtMoney(estAmount)} thành công!`, "win");
+      setToast(\`✅ Cược \${side === "TAI" ? "TÀI" : "XỈU"} -\${fmtMoney(estAmount)} thành công!\`, "win");
       updateUI();
 
       pendingBetsCount += 1;
@@ -1352,7 +1352,7 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
     function updateUI() {
       if (!serverState) return;
 
-      document.getElementById("roundCode").textContent = `#${serverState.roundId}`;
+      document.getElementById("roundCode").textContent = \`#\${serverState.roundId}\`;
       document.getElementById("poolTAI").textContent = fmtNum(serverState.poolTAI);
       document.getElementById("poolXIU").textContent = fmtNum(serverState.poolXIU);
       document.getElementById("cntTAI").textContent = serverState.cntTAI;
@@ -1360,8 +1360,8 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
 
       const myTAI = serverState.myBetTAI || 0;
       const myXIU = serverState.myBetXIU || 0;
-      document.getElementById("myBetTAI").textContent = myTAI > 0 ? `Đã cược: ${fmtNum(myTAI)}đ` : "";
-      document.getElementById("myBetXIU").textContent = myXIU > 0 ? `Đã cược: ${fmtNum(myXIU)}đ` : "";
+      document.getElementById("myBetTAI").textContent = myTAI > 0 ? \`Đã cược: \${fmtNum(myTAI)}đ\` : "";
+      document.getElementById("myBetXIU").textContent = myXIU > 0 ? \`Đã cược: \${fmtNum(myXIU)}đ\` : "";
 
       document.getElementById("colTAI").classList.toggle("selected", myTAI > 0);
       document.getElementById("colXIU").classList.toggle("selected", myXIU > 0);
@@ -1396,8 +1396,8 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
         }
 
         badge.textContent = serverState.canBet
-          ? `${serverState.timeLeft}s`
-          : `${serverState.timeLeft}s`;
+          ? \`\${serverState.timeLeft}s\`
+          : \`\${serverState.timeLeft}s\`;
       } else {
         statusEl.classList.add("hidden");
         bowl.classList.add("opened");
@@ -1412,14 +1412,14 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
           scoreCircle.classList.add("visible");
         }
 
-        badge.textContent = `${serverState.timeLeft}s`;
+        badge.textContent = \`\${serverState.timeLeft}s\`;
 
         if (serverState.settlement && lastSettledRound !== serverState.roundId) {
           lastSettledRound = serverState.roundId;
           const st = serverState.settlement;
           if (st.payout > 0) {
-            const comboTag = st.comboMult && st.comboMult > 1 ? ` (Combo x${st.comboMult})` : "";
-            setToast(`🎉 THẮNG +${fmtMoney(st.payout)}${comboTag}!`, "win");
+            const comboTag = st.comboMult && st.comboMult > 1 ? \` (Combo x\${st.comboMult})\` : "";
+            setToast(\`🎉 THẮNG +\${fmtMoney(st.payout)}\${comboTag}!\`, "win");
             if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
           } else if (st.nearMissMsg) {
             setToast(st.nearMissMsg, "lose");
@@ -1431,7 +1431,7 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
           const streak = Number(serverState.winStreak || 0);
           const mult = Number(serverState.comboMult || 1);
           if (streak >= 2) {
-            comboEl.textContent = `🔥 CHUỖI THẮNG ${streak} TAY — THƯỞNG x${mult}`;
+            comboEl.textContent = \`🔥 CHUỖI THẮNG \${streak} TAY — THƯỞNG x\${mult}\`;
             comboEl.classList.add("active");
           } else {
             comboEl.classList.remove("active");
@@ -1549,7 +1549,7 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
           type: "BET",
           side: last === 1 ? "T" : "X",
           streak,
-          desc: `bệt ${last === 1 ? "tài" : "xỉu"} ${streak} tay`
+          desc: \`bệt \${last === 1 ? "tài" : "xỉu"} \${streak} tay\`
         };
       }
       if (tail4 === "1010" || tail4 === "0101") {
@@ -1621,53 +1621,53 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       if (isResultPhase) {
         const [d1, d2, d3] = serverState.dice;
         const sum = d1 + d2 + d3;
-        const combo = `${d1}${d2}${d3}`;
+        const combo = \`\${d1}\${d2}\${d3}\`;
         const winS = sum >= 11 ? "t" : "x";
         const loseS = sum >= 11 ? "x" : "t";
         const winWord = sum >= 11 ? pickOne(["t", "tài"]) : pickOne(["x", "xỉu"]);
 
         if ((d1 === 1 && d2 === 1 && d3 === 1) || (d1 === 6 && d2 === 6 && d3 === 6)) {
           return pickOne([
-            `nổ bão ${combo} ${winWord} x3 ${emotion}`,
-            `húp bão ${winS}${combo} ấm ${amt}`,
-            `ra ${combo} thật kìa x3 tiền`
+            \`nổ bão \${combo} \${winWord} x3 \${emotion}\`,
+            \`húp bão \${winS}\${combo} ấm \${amt}\`,
+            \`ra \${combo} thật kìa x3 tiền\`
           ]);
         }
 
         const resultMakers = [
-          () => `húp ${winS}${sum} ${emotion}`,
-          () => `ăn ${winS} ${amt} ngọt nước`,
-          () => `${combo} ${winWord} ${sum} nét`,
-          () => `ra ${combo} ${winS}${sum} r`,
-          () => `gãy ${loseS} ${amt} cay vl`,
-          () => `vừa bẻ sang ${winS} kịp lúc`,
-          () => `nặn ${d1}${d2} tưởng toang may ra ${d3}`,
-          () => `thông ${winS} r ae ơi`,
-          () => `gỡ dc tay ${winS}${sum} mừng rớt nc mắt`,
-          () => `đúng nhịp cầu ${winS}${sum} luôn`
+          () => \`húp \${winS}\${sum} \${emotion}\`,
+          () => \`ăn \${winS} \${amt} ngọt nước\`,
+          () => \`\${combo} \${winWord} \${sum} nét\`,
+          () => \`ra \${combo} \${winS}\${sum} r\`,
+          () => \`gãy \${loseS} \${amt} cay vl\`,
+          () => \`vừa bẻ sang \${winS} kịp lúc\`,
+          () => \`nặn \${d1}\${d2} tưởng toang may ra \${d3}\`,
+          () => \`thông \${winS} r ae ơi\`,
+          () => \`gỡ dc tay \${winS}\${sum} mừng rớt nc mắt\`,
+          () => \`đúng nhịp cầu \${winS}\${sum} luôn\`
         ];
         return pickOne(resultMakers)();
       }
 
       const bettingMakers = [
-        () => `${verbBet} ${s} ${amt}${tailTag}`,
-        () => `tay này ${sWord} sáng cửa${tailTag}`,
-        () => `đang ${pat.desc} cứ ${s} mà đi`,
-        () => `cầu 123 rõ thế này ${verbBet} ${s}`,
-        () => `gãy tay trước r tay này gỡ ${s} ${amt}`,
-        () => `${s} ${amt} r chờ mở bát thôi`,
-        () => `ae thấy cầu này ${sWord} ổn ko`,
-        () => `bẻ ${opp} sang ${s} phát xem sao`,
-        () => `xin vía húp tay ${s} này`,
-        () => `nay ăn non dc ${pickOne(["500k", "1m", "2m"])} r đánh nhỏ thôi`,
-        () => `cầu đang đẹp ae đừng bẻ vội`,
-        () => `vừa vào bàn thấy ${pat.desc} luôn`,
-        () => `tay này đánh thăm dò ${s} ${pickOne(["10k", "20k", "50k"])}`,
-        () => `chốt ${sWord} r run tay quá ae`,
-        () => `nãy h toàn về ${sWord} luôn ấy`,
-        () => `ai đang dây đỏ cho xin 1 cửa chuẩn`,
-        () => `nhịp ${pat.type} chạy mượt phết`,
-        () => `thôi tay này ngồi soi cầu đã`
+        () => \`\${verbBet} \${s} \${amt}\${tailTag}\`,
+        () => \`tay này \${sWord} sáng cửa\${tailTag}\`,
+        () => \`đang \${pat.desc} cứ \${s} mà đi\`,
+        () => \`cầu 123 rõ thế này \${verbBet} \${s}\`,
+        () => \`gãy tay trước r tay này gỡ \${s} \${amt}\`,
+        () => \`\${s} \${amt} r chờ mở bát thôi\`,
+        () => \`ae thấy cầu này \${sWord} ổn ko\`,
+        () => \`bẻ \${opp} sang \${s} phát xem sao\`,
+        () => \`xin vía húp tay \${s} này\`,
+        () => \`nay ăn non dc \${pickOne(["500k", "1m", "2m"])} r đánh nhỏ thôi\`,
+        () => \`cầu đang đẹp ae đừng bẻ vội\`,
+        () => \`vừa vào bàn thấy \${pat.desc} luôn\`,
+        () => \`tay này đánh thăm dò \${s} \${pickOne(["10k", "20k", "50k"])}\`,
+        () => \`chốt \${sWord} r run tay quá ae\`,
+        () => \`nãy h toàn về \${sWord} luôn ấy\`,
+        () => \`ai đang dây đỏ cho xin 1 cửa chuẩn\`,
+        () => \`nhịp \${pat.type} chạy mượt phết\`,
+        () => \`thôi tay này ngồi soi cầu đã\`
       ];
       return pickOne(bettingMakers)();
     }
@@ -1682,9 +1682,9 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
         const userB = pickRandomUser(prevUser);
         const oppS = sideA === "T" ? "x" : "t";
         const reply = pickOne([
-          `@${prevUser} t lại nghiêng về ${oppS} hơn`,
-          `thử theo ${prevUser} tay này xem`,
-          `@${prevUser} cầu này ${oppS} cũng đẹp mà`
+          \`@\${prevUser} t lại nghiêng về \${oppS} hơn\`,
+          \`thử theo \${prevUser} tay này xem\`,
+          \`@\${prevUser} cầu này \${oppS} cũng đẹp mà\`
         ]);
         recordChatHistory(reply);
         return { user: userB, text: reply };
@@ -1738,8 +1738,8 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       if (!feed) return;
       const item = document.createElement("div");
       item.className = "chat-msg" + (isMe ? " me" : "");
-      const vipHtml = vip ? `<span class="chat-vip">${escapeHtml(vip)}</span>` : "";
-      item.innerHTML = `${vipHtml}<span class="chat-user">${escapeHtml(user)}:</span><span class="chat-text">${escapeHtml(text)}</span>`;
+      const vipHtml = vip ? \`<span class="chat-vip">\${escapeHtml(vip)}</span>\` : "";
+      item.innerHTML = \`\${vipHtml}<span class="chat-user">\${escapeHtml(user)}:</span><span class="chat-text">\${escapeHtml(text)}</span>\`;
       feed.appendChild(item);
       while (feed.children.length > 35) {
         feed.removeChild(feed.firstChild);
@@ -1782,10 +1782,10 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       if (lower.includes("tài") || lower.includes("xỉu") || lower.startsWith("t") || lower.startsWith("x") || lower.includes("cầu")) {
         setTimeout(() => {
           const responder = pickRandomUser(myName);
-          const isMentionTai = lower.includes("tài") || /^t(\s|\d|$)/.test(lower);
+          const isMentionTai = lower.includes("tài") || /^t(\\s|\\d|$)/.test(lower);
           const replyText = isMentionTai
-            ? `@${myName} chuẩn luôn, t cũng đang kết tài tay này`
-            : `@${myName} ngược máu r, t đang vã ngược lại xem ai húp`;
+            ? \`@\${myName} chuẩn luôn, t cũng đang kết tài tay này\`
+            : \`@\${myName} ngược máu r, t đang vã ngược lại xem ai húp\`;
           appendChatMessage(responder, replyText, "", false);
         }, 1200);
       }
@@ -1798,7 +1798,7 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       const onlineEl = document.getElementById("onlineChatCount");
       if (onlineEl) {
         const cnt = 115 + Math.floor(Math.random() * 48);
-        onlineEl.textContent = `🟢 ${cnt}`;
+        onlineEl.textContent = \`🟢 \${cnt}\`;
       }
     }
 
@@ -1825,15 +1825,15 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       listEl.innerHTML = sorted.map((item, idx) => {
         const rank = idx + 1;
         const medal = rank === 1 ? "👑" : rank;
-        return `
-          <div class="top-win-item rank-${rank}">
+        return \`
+          <div class="top-win-item rank-\${rank}">
             <div class="top-win-top">
-              <span class="rank-badge">${medal}</span>
-              <span class="top-win-name">${escapeHtml(item.name)}</span>
+              <span class="rank-badge">\${medal}</span>
+              <span class="top-win-name">\${escapeHtml(item.name)}</span>
             </div>
-            <div class="top-win-amount">+${fmtCompactWin(item.amount)}</div>
+            <div class="top-win-amount">+\${fmtCompactWin(item.amount)}</div>
           </div>
-        `;
+        \`;
       }).join("");
     }
 
@@ -1869,9 +1869,9 @@ const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       const prizes = ["485.000đ", "975.000đ", "1.950.000đ", "3.900.000đ", "5.850.000đ", "9.750.000đ"];
       const streaks = [3, 4, 5, 6, 7];
       const modes = [
-        () => `${u} vừa húp +${pickOne(prizes)} (${pickOne(mults)})`,
-        () => `${u} đang đạt chuỗi thắng ${pickOne(streaks)} tay liên tiếp 🔥`,
-        () => `${u} vừa nổ hũ lớn +${pickOne(["7.500.000đ", "14.500.000đ", "15.000.000đ"])} 💰`
+        () => \`\${u} vừa húp +\${pickOne(prizes)} (\${pickOne(mults)})\`,
+        () => \`\${u} đang đạt chuỗi thắng \${pickOne(streaks)} tay liên tiếp 🔥\`,
+        () => \`\${u} vừa nổ hũ lớn +\${pickOne(["7.500.000đ", "14.500.000đ", "15.000.000đ"])} 💰\`
       ];
       el.style.opacity = "0.2";
       setTimeout(() => {
