@@ -3528,16 +3528,27 @@ async function handleCallbackQuery(callbackQuery, origin, config, env, botToken)
     const amount = parseInt(parts.length >= 2 ? parts[1] : parts[0], 10) || 0;
     const lockKey = `DEP_LOCK_${depId}`;
 
-    // Xóa ngay nút bấm trên hóa đơn để không thể bấm lần thứ 2
-    await callTelegram(
-      "editMessageReplyMarkup",
+    // Xóa tin nhắn hóa đơn QR (hoặc xóa nút bấm) ngay khi nhấn để không bấm lại được
+    const delRes = await callTelegram(
+      "deleteMessage",
       {
         chat_id: chatId,
         message_id: messageId,
-        reply_markup: { inline_keyboard: [] },
       },
       botToken
-    ).catch(() => {});
+    ).catch(() => null);
+
+    if (!delRes || !delRes.ok) {
+      await callTelegram(
+        "editMessageReplyMarkup",
+        {
+          chat_id: chatId,
+          message_id: messageId,
+          reply_markup: { inline_keyboard: [] },
+        },
+        botToken
+      ).catch(() => {});
+    }
 
     // Khóa chống bấm lặp (cả RAM & Cloudflare KV)
     if (MEMORY_DEPOSIT_CONFIRMED_SET.has(lockKey)) {
