@@ -1,5 +1,5 @@
 // =========================================================================
-// MODULE GAME XÓC ĐĨA (TÁCH RIÊNG - LIÊN KẾT ĐỒNG BỘ VỚI INDEX.JS)
+// MODULE GAME XÓC ĐĨA 3D (ĐỒ HỌA 3D, CHUYỂN ĐỘNG, HIỆU ỨNG & TƯƠNG TÁC)
 // =========================================================================
 
 export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
@@ -7,7 +7,7 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Xóc Đĩa - Game Bài Hub</title>
+  <title>Xóc Đĩa 3D - Game Bài Hub</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
@@ -32,8 +32,8 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       padding: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background:
-        radial-gradient(circle at 50% 18%, rgba(245, 158, 11, 0.16), transparent 46%),
-        radial-gradient(circle at 50% 82%, rgba(217, 119, 6, 0.14), transparent 55%),
+        radial-gradient(circle at 50% 18%, rgba(245, 158, 11, 0.18), transparent 46%),
+        radial-gradient(circle at 50% 82%, rgba(220, 38, 38, 0.14), transparent 55%),
         var(--bg);
       color: var(--text);
       min-height: 100vh;
@@ -48,8 +48,8 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       z-index: 30;
       background: rgba(10, 12, 18, 0.92);
       backdrop-filter: blur(12px);
-      border-bottom: 1px solid rgba(246, 196, 83, 0.18);
-      padding: 10px 14px;
+      border-bottom: 1px solid rgba(246, 196, 83, 0.22);
+      padding: 9px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -64,9 +64,31 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       align-items: center;
       gap: 6px;
     }
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .sound-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(246, 196, 83, 0.45);
+      color: var(--gold-bright);
+      border-radius: 999px;
+      width: 30px;
+      height: 28px;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+    }
+    .sound-btn:active {
+      transform: scale(0.92);
+    }
     .balance-chip {
-      background: linear-gradient(135deg, rgba(246, 196, 83, 0.2), rgba(156, 107, 20, 0.16));
-      border: 1px solid rgba(246, 196, 83, 0.55);
+      background: linear-gradient(135deg, rgba(246, 196, 83, 0.22), rgba(156, 107, 20, 0.18));
+      border: 1px solid rgba(246, 196, 83, 0.58);
       border-radius: 999px;
       padding: 5px 11px;
       font-size: 13px;
@@ -75,35 +97,36 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       display: flex;
       align-items: center;
       gap: 5px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
     }
 
     .app-wrap {
       max-width: 440px;
       margin: 0 auto;
-      padding: 8px 10px 0;
+      padding: 6px 10px 0;
     }
 
-    /* BANNER TIÊU ĐỀ */
+    /* BANNER TIÊU ĐỀ 3D */
     .banner-header {
       position: relative;
       text-align: center;
-      margin-bottom: 6px;
-      padding-top: 2px;
+      margin-bottom: 5px;
+      padding-top: 1px;
     }
     .hero-taixiu {
-      margin: 2px 0 0;
-      font-size: 30px;
+      margin: 1px 0 0;
+      font-size: 28px;
       font-weight: 950;
       line-height: 1.05;
-      letter-spacing: 1.5px;
+      letter-spacing: 1.6px;
       text-transform: uppercase;
-      background: linear-gradient(180deg, #fff6c2 0%, #f7c948 45%, #b4690e 100%);
+      background: linear-gradient(180deg, #fffbeb 0%, #f7c948 48%, #b45309 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
-      filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.85));
+      filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.88));
     }
     .session-meta {
-      margin-top: 4px;
+      margin-top: 3px;
       font-size: 11px;
       color: #d1d5db;
       font-weight: 700;
@@ -122,445 +145,16 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       font-weight: 800;
     }
 
-    /* KHUNG BÀN CƯỢC CHÍNH (CÂN ĐỐI 3 CỘT KHÔNG BỊ LỆCH KHUNG) */
-    .table-board {
-      position: relative;
-      overflow: hidden;
-      background-color: #16181f;
-      background-image:
-        linear-gradient(180deg, rgba(10, 12, 18, 0.34) 0%, rgba(10, 12, 18, 0.52) 100%),
-        url("__CHIEU_BG_URL__");
-      background-size: cover;
-      background-position: center;
-      background-repeat: no-repeat;
-      border: 2px solid rgba(246, 196, 83, 0.72);
-      border-radius: 24px;
-      padding: 10px 8px 12px;
-      box-shadow:
-        0 14px 34px rgba(0, 0, 0, 0.78),
-        inset 0 0 24px rgba(0, 0, 0, 0.45);
-    }
-
-    /* DÒNG TRẠNG THÁI: CHỈ HIỆN "BẮT ĐẦU CƯỢC" KHI ĐẬY NẮP LẠI */
-    .status-strip {
-      text-align: center;
-      font-size: 11.5px;
-      font-weight: 900;
-      color: #fde68a;
-      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
-      background: rgba(10, 12, 18, 0.68);
-      border: 1px solid rgba(246, 196, 83, 0.45);
-      border-radius: 999px;
-      padding: 3px 12px;
-      margin: 0 auto 8px;
-      width: fit-content;
-      min-height: 22px;
-      letter-spacing: 0.4px;
-      transition: opacity 0.2s ease;
-    }
-    .status-strip.hidden {
-      visibility: hidden;
-      opacity: 0;
-    }
-
-    /* 3 CỘT CÂN ĐỐI TUYỆT ĐỐI TRONG MỌI MÀN HÌNH IPHONE (KHÔNG TRÀN NGANG) */
-    .arena-row {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 128px minmax(0, 1fr);
-      align-items: center;
-      gap: 5px;
-      width: 100%;
-    }
-
-    .center-col {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      width: 128px;
-    }
-
-    /* KHU VỰC ĐĨA SỨ + XÚC XẮC + BÁT ÚP */
-    .plate-arena {
-      position: relative;
-      width: 126px;
-      height: 126px;
-      margin: 0 auto;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 5;
-      flex-shrink: 0;
-    }
-
-    .ceramic-plate {
-      position: relative;
-      width: 122px;
-      height: 122px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 32% 28%, #ffffff 0%, #f1f5f9 62%, #94a3b8 100%);
-      box-shadow:
-        0 8px 18px rgba(0, 0, 0, 0.65),
-        inset 0 2px 5px rgba(255, 255, 255, 0.95),
-        inset 0 -4px 8px rgba(15, 23, 42, 0.28);
-      border: 2.5px solid #f8fafc;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .ceramic-plate-inner {
-      width: 88px;
-      height: 88px;
-      border-radius: 50%;
-      border: 1.5px solid rgba(217, 119, 6, 0.35);
-      background: radial-gradient(circle at 40% 35%, #ffffff 0%, #e2e8f0 100%);
-      box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.18);
-      position: relative;
-    }
-
-    /* Ô TRÒN SỐ ĐIỂM GÓC PHẢI TRÊN CỦA ĐĨA */
-    .score-badge-circle {
-      position: absolute;
-      top: 0px;
-      right: 0px;
-      width: 30px;
-      height: 30px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 30% 25%, #ef4444 0%, #b91c1c 80%, #7f1d1d 100%);
-      border: 2px solid #fef08a;
-      color: #ffffff;
-      font-size: 13px;
-      font-weight: 950;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 15;
-      box-shadow:
-        0 4px 10px rgba(0, 0, 0, 0.75),
-        inset 0 1px 2px rgba(255, 255, 255, 0.45);
-      font-variant-numeric: tabular-nums;
-    }
-    .score-badge-circle.visible {
-      display: flex;
-      animation: popScore 0.25s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    @keyframes popScore {
-      from { transform: scale(0.4); opacity: 0; }
-      to { transform: scale(1); opacity: 1; }
-    }
-
-    .xd-coin {
-      position: absolute;
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      border: 2px solid #cbd5e1;
-      box-shadow: 0 3px 6px rgba(15, 23, 42, 0.45), inset 0 2px 3px rgba(255, 255, 255, 0.7);
-    }
-    .xd-coin.red {
-      background: radial-gradient(circle at 32% 28%, #f87171 0%, #dc2626 65%, #7f1d1d 100%);
-      border-color: #fecaca;
-    }
-    .xd-coin.white {
-      background: radial-gradient(circle at 32% 28%, #ffffff 0%, #f1f5f9 68%, #94a3b8 100%);
-      border-color: #ffffff;
-    }
-    .xd-coin-1 { top: 14px; left: 16px; }
-    .xd-coin-2 { top: 14px; right: 16px; }
-    .xd-coin-3 { bottom: 14px; left: 16px; }
-    .xd-coin-4 { bottom: 14px; right: 16px; }
-
-    .die-3d {
-      position: absolute;
-      width: 27px;
-      height: 27px;
-      background: linear-gradient(150deg, #ffffff 0%, #f8fafc 48%, #cbd5e1 100%);
-      border-radius: 7px;
-      border: 1.5px solid #e2e8f0;
-      box-shadow:
-        0 4px 8px rgba(15, 23, 42, 0.42),
-        inset 0 1.5px 2px #ffffff,
-        inset 0 -2px 0 #94a3b8;
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      grid-template-rows: repeat(3, 1fr);
-      padding: 3px;
-      gap: 1px;
-      transition: transform 0.25s ease;
-      overflow: hidden;
-    }
-    .die-1 { top: 11px; left: 29px; transform: rotate(-12deg); }
-    .die-2 { bottom: 13px; left: 11px; transform: rotate(16deg); }
-    .die-3 { bottom: 13px; right: 11px; transform: rotate(-18deg); }
-
-    .pip {
-      width: 100%;
-      height: 100%;
-      border-radius: 50%;
-      background: radial-gradient(circle at 30% 30%, #1e293b, #020617 85%);
-      box-shadow: inset 0 1px 1.5px rgba(0, 0, 0, 0.8);
-    }
-    .pip.red {
-      background: radial-gradient(circle at 30% 30%, #ef4444, #991b1b 85%);
-      box-shadow: inset 0 1px 1.5px rgba(69, 10, 10, 0.75);
-    }
-    .pip.empty { background: transparent; box-shadow: none; }
-
-    /* BÁT SỨ ÚP TRÊN ĐĨA */
-    .ceramic-bowl {
-      position: absolute;
-      width: 114px;
-      height: 114px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 30% 26%, #f8fafc 0%, #e2e8f0 42%, #64748b 86%, #1e293b 100%);
-      box-shadow:
-        0 10px 20px rgba(0, 0, 0, 0.72),
-        inset 0 4px 10px rgba(255, 255, 255, 0.9),
-        inset 0 -6px 12px rgba(15, 23, 42, 0.55);
-      border: 2px solid #cbd5e1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 10;
-      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s ease;
-      transform: translate(0, 0) rotate(0deg) scale(1);
-      opacity: 1;
-    }
-    .bowl-base-ring {
-      width: 54px;
-      height: 54px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 35% 30%, #1e293b 0%, #090d16 90%);
-      border: 1.5px solid #f6c453;
-      box-shadow:
-        inset 0 2px 5px rgba(0, 0, 0, 0.7),
-        0 0 8px rgba(246, 196, 83, 0.35);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 7.5px;
-      font-weight: 950;
-      color: #ffe699;
-      letter-spacing: 0.3px;
-      line-height: 1.15;
-      text-align: center;
-      padding: 3px;
-    }
-
-    /* LẮC BÁT CHỈ 1 LẦN KHI ĐẬY NẮP PHIÊN MỚI */
-    .plate-arena.shake-once {
-      animation: arenaShakeOnce 0.55s cubic-bezier(0.36, 0.07, 0.19, 0.97) 1;
-    }
-    @keyframes arenaShakeOnce {
-      0%   { transform: translate(0, 0) rotate(0deg) scale(1); }
-      15%  { transform: translate(-5px, -3px) rotate(-5deg) scale(1.03); }
-      32%  { transform: translate(5px, 3px) rotate(5deg) scale(1.03); }
-      48%  { transform: translate(-4px, 3px) rotate(-4deg) scale(1.02); }
-      65%  { transform: translate(4px, -3px) rotate(4deg) scale(1.02); }
-      82%  { transform: translate(-2px, 2px) rotate(-2deg) scale(1.01); }
-      100% { transform: translate(0, 0) rotate(0deg) scale(1); }
-    }
-
-    .ceramic-bowl.opened {
-      transform: translate(92px, -74px) rotate(26deg) scale(0.8);
-      opacity: 0;
-      pointer-events: none;
-    }
-
-    .side-col {
-      min-width: 0;
-      width: 100%;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
-      padding: 12px 4px;
-      border-radius: 15px;
-      background: rgba(10, 12, 18, 0.56);
-      backdrop-filter: blur(2px);
-      border: 1.5px solid rgba(255, 255, 255, 0.18);
-      cursor: pointer;
-      transition: all 0.14s ease;
-    }
-    .side-col:active {
-      transform: scale(0.95);
-    }
-    .side-col.selected {
-      background: rgba(246, 196, 83, 0.14);
-      border-color: rgba(246, 196, 83, 0.85);
-      box-shadow: 0 0 14px rgba(246, 196, 83, 0.25);
-    }
-    .side-name {
-      font-size: 20px;
-      font-weight: 950;
-      letter-spacing: 0.6px;
-      line-height: 1.05;
-    }
-    .side-col.tai .side-name {
-      color: #f9fafb;
-      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
-    }
-    .side-col.xiu .side-name {
-      color: #fde68a;
-      text-shadow: 0 2px 8px rgba(245, 158, 11, 0.35);
-    }
-    .side-pool {
-      font-size: 11.5px;
-      font-weight: 900;
-      color: var(--gold-bright);
-      font-variant-numeric: tabular-nums;
-      max-width: 100%;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .side-my-bet {
-      font-size: 9.5px;
-      font-weight: 800;
-      color: #6ee7b7;
-      min-height: 13px;
-      max-width: 100%;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .side-cuoc-btn {
-      margin-top: 2px;
-      background: linear-gradient(180deg, #52525b 0%, #27272a 100%);
-      border: 1.5px solid #d4d4d8;
-      color: #ffffff;
-      font-size: 10.5px;
-      font-weight: 900;
-      letter-spacing: 0.3px;
-      padding: 5px 8px;
-      border-radius: 999px;
-      cursor: pointer;
-      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55);
-      transition: transform 0.1s ease, border-color 0.15s ease;
-      width: 92%;
-      max-width: 104px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .side-col.selected .side-cuoc-btn {
-      background: linear-gradient(180deg, #fde047 0%, #d97706 100%);
-      border-color: #fef08a;
-      color: #111827;
-    }
-    .side-cuoc-btn.ready-confirm {
-      animation: pulseConfirmBtn 1s infinite alternate;
-    }
-    @keyframes pulseConfirmBtn {
-      from { box-shadow: 0 0 6px rgba(250, 204, 21, 0.5); }
-      to { box-shadow: 0 0 14px rgba(250, 204, 21, 0.95); }
-    }
-    .side-cuoc-btn:active {
-      transform: scale(0.94);
-    }
-    .side-players {
-      font-size: 10px;
-      color: #d1d5db;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      gap: 3px;
-    }
-
-    /* HÀNG 5 Ô CƯỢC VỊ THU GÓN: [4T, 4Đ] | [2Đ 2T GIỮA] | [3Đ 1T, 3T 1Đ] */
-    .xd-sub-grid {
-      margin-top: 6px;
-      display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 4px;
-      width: 96%;
-      margin-left: auto;
-      margin-right: auto;
-    }
-    .xd-sub-btn {
-      min-width: 0;
-      min-height: 50px;
-      background: rgba(10, 12, 18, 0.84);
-      border: 1.5px solid rgba(246, 196, 83, 0.36);
-      border-radius: 12px;
-      padding: 4px 2px 4px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 2px;
-      cursor: pointer;
-      transition: all 0.15s ease;
-      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.55);
-    }
-    .xd-sub-btn.center-mid {
-      border-color: rgba(246, 196, 83, 0.72);
-      background: rgba(18, 21, 30, 0.9);
-    }
-    .xd-sub-btn:active {
-      transform: scale(0.95);
-    }
-    .xd-sub-btn.selected {
-      background: rgba(246, 196, 83, 0.24);
-      border-color: #fde047;
-      box-shadow: 0 0 12px rgba(246, 196, 83, 0.38);
-    }
-    .xd-sub-btn.ready-confirm {
-      border-color: #fef08a;
-      animation: pulseConfirmBtn 1s infinite alternate;
-    }
-    .xd-sub-icons {
-      font-size: 9.8px;
-      line-height: 1.1;
-      letter-spacing: -0.6px;
-      white-space: nowrap;
-    }
-    .xd-sub-rate {
-      font-size: 9.5px;
-      font-weight: 950;
-      color: var(--gold-bright);
-      line-height: 1.1;
-    }
-    .xd-sub-mybet {
-      font-size: 8px;
-      font-weight: 800;
-      color: #6ee7b7;
-      min-height: 10px;
-      line-height: 1.1;
-      max-width: 100%;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .xd-sub-action {
-      font-size: 8.5px;
-      font-weight: 900;
-      color: #f9fafb;
-      background: rgba(255, 255, 255, 0.14);
-      border-radius: 999px;
-      padding: 1.5px 5px;
-      max-width: 96%;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .xd-sub-btn.selected .xd-sub-action {
-      background: linear-gradient(180deg, #fde047 0%, #d97706 100%);
-      color: #111827;
-    }
-
     /* BẢNG SOI CẦU XÓC ĐĨA THU NHỎ NẰM NGOÀI CHIẾU */
     .xd-cau-panel {
       margin: 0 auto 6px;
       background: rgba(8, 9, 13, 0.94);
-      border: 1px solid rgba(246, 196, 83, 0.5);
+      border: 1px solid rgba(246, 196, 83, 0.52);
       border-radius: 10px;
       padding: 3px 4px 4px;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
-      width: 76%;
-      max-width: 290px;
+      width: 78%;
+      max-width: 300px;
     }
     .xd-cau-grid-wrap {
       position: relative;
@@ -675,29 +269,580 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       overflow: hidden;
     }
 
-    /* THANH CHỌN CHIP TIỀN LUÔN HIỂN THỊ NGAY DƯỚI BÀN CƯỢC */
+    /* =====================================================================
+       KHUNG BÀN CƯỢC 3D SÂN KHẤU CHIẾU BẠC
+       ===================================================================== */
+    .table-board {
+      position: relative;
+      overflow: hidden;
+      background-color: #16181f;
+      background-image:
+        radial-gradient(circle at 50% 44%, rgba(250, 204, 21, 0.14), transparent 56%),
+        linear-gradient(180deg, rgba(10, 12, 18, 0.32) 0%, rgba(10, 12, 18, 0.56) 100%),
+        url("__CHIEU_BG_URL__");
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      border: 2px solid rgba(246, 196, 83, 0.78);
+      border-radius: 24px;
+      padding: 8px 8px 11px;
+      box-shadow:
+        0 16px 36px rgba(0, 0, 0, 0.82),
+        0 0 22px rgba(246, 196, 83, 0.16),
+        inset 0 0 26px rgba(0, 0, 0, 0.48);
+    }
+
+    /* CANVAS PHÁO HOA & HẠT ÁNH KIM 3D */
+    #fxCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 28;
+    }
+
+    /* DÒNG TRẠNG THÁI */
+    .status-strip {
+      position: relative;
+      z-index: 12;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 900;
+      color: #fde68a;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+      background: rgba(10, 12, 18, 0.74);
+      border: 1px solid rgba(246, 196, 83, 0.5);
+      border-radius: 999px;
+      padding: 3px 12px;
+      margin: 0 auto 6px;
+      width: fit-content;
+      min-height: 22px;
+      letter-spacing: 0.4px;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .status-strip.hidden {
+      visibility: hidden;
+      opacity: 0;
+    }
+    .status-strip.urgent {
+      color: #fecaca;
+      border-color: rgba(239, 68, 68, 0.88);
+      background: rgba(127, 29, 29, 0.85);
+      animation: pulseUrgent 0.55s infinite alternate;
+    }
+    @keyframes pulseUrgent {
+      from { transform: scale(0.97); }
+      to { transform: scale(1.04); }
+    }
+
+    /* 3 CỘT CÂN ĐỐI: CHẴN - BÁT ĐĨA 3D - LẺ */
+    .arena-row {
+      position: relative;
+      z-index: 10;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 132px minmax(0, 1fr);
+      align-items: start;
+      gap: 5px;
+      width: 100%;
+    }
+
+    .center-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      width: 132px;
+      position: relative;
+      padding-top: 0px;
+    }
+
+    /* =====================================================================
+       SÂN KHẤU ĐĨA SỨ 3D + 4 QUÂN VỊ ĐỎ/TRẮNG 3D + BÁT SỨ KÉO NẶN
+       ===================================================================== */
+    .plate-arena {
+      position: relative;
+      width: 128px;
+      height: 128px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 8;
+      flex-shrink: 0;
+      perspective: 520px;
+    }
+
+    /* Đĩa sứ 3D nổi khối nhiều tầng */
+    .ceramic-plate {
+      position: relative;
+      width: 124px;
+      height: 124px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 26%, #ffffff 0%, #f8fafc 52%, #cbd5e1 86%, #64748b 100%);
+      box-shadow:
+        0 12px 22px rgba(0, 0, 0, 0.8),
+        0 4px 0 #94a3b8,
+        0 7px 0 #475569,
+        inset 0 3px 6px rgba(255, 255, 255, 0.98),
+        inset 0 -5px 10px rgba(15, 23, 42, 0.34);
+      border: 2px solid #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: box-shadow 0.3s ease, transform 0.3s ease;
+    }
+    .ceramic-plate.win-glow {
+      box-shadow:
+        0 14px 30px rgba(246, 196, 83, 0.65),
+        0 4px 0 #eab308,
+        0 7px 0 #a16207,
+        inset 0 3px 8px #ffffff,
+        0 0 30px rgba(250, 204, 21, 0.9);
+    }
+
+    .ceramic-plate-inner {
+      width: 92px;
+      height: 92px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(217, 119, 6, 0.42);
+      background: radial-gradient(circle at 38% 32%, #ffffff 0%, #f1f5f9 75%, #cbd5e1 100%);
+      box-shadow:
+        inset 0 4px 9px rgba(15, 23, 42, 0.25),
+        inset 0 -2px 4px rgba(255, 255, 255, 0.9);
+      position: relative;
+      overflow: hidden;
+      transition: opacity 0.16s ease;
+    }
+    /* Giấu kín quân vị khi bát đang úp hoàn toàn */
+    .plate-arena.bowl-covered .ceramic-plate-inner {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    /* =====================================================================
+       4 QUÂN VỊ 3D HAI MẶT (ĐỎ / TRẮNG) CÓ ĐỔ BÓNG & LẬT 3D
+       ===================================================================== */
+    .coin-slot {
+      position: absolute;
+      width: 26px;
+      height: 26px;
+      perspective: 260px;
+      z-index: 6;
+    }
+    .coin-slot-1 { top: 14px; left: 16px; }
+    .coin-slot-2 { top: 14px; right: 16px; }
+    .coin-slot-3 { bottom: 14px; left: 16px; }
+    .coin-slot-4 { bottom: 14px; right: 16px; }
+
+    .coin-shadow {
+      position: absolute;
+      inset: 1px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(15, 23, 42, 0.68) 28%, rgba(15, 23, 42, 0) 78%);
+      filter: blur(2px);
+      transform: translate(2.5px, 4px);
+      pointer-events: none;
+    }
+
+    .coin-3d {
+      width: 26px;
+      height: 26px;
+      position: relative;
+      transform-style: preserve-3d;
+      -webkit-transform-style: preserve-3d;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      transform: rotateX(18deg) rotateY(0deg);
+    }
+    .coin-3d.flipping {
+      animation: coinFlip3D 0.42s linear infinite;
+    }
+    @keyframes coinFlip3D {
+      0%   { transform: rotateX(0deg) rotateY(0deg) translateZ(0px); }
+      50%  { transform: rotateX(360deg) rotateY(180deg) translateZ(6px); }
+      100% { transform: rotateX(720deg) rotateY(360deg) translateZ(0px); }
+    }
+
+    .coin-face {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    /* Mặt ĐỎ (value = 1) */
+    .coin-face.front-red {
+      background: radial-gradient(circle at 32% 26%, #fca5a5 0%, #ef4444 35%, #b91c1c 78%, #7f1d1d 100%);
+      border: 2px solid #fecaca;
+      box-shadow:
+        0 2px 0 #7f1d1d,
+        inset 0 2px 3px rgba(255, 255, 255, 0.72),
+        inset 0 -3px 4px rgba(69, 10, 10, 0.65);
+      transform: translateZ(1.6px);
+    }
+    .coin-face.front-red::after {
+      content: "";
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 1px dashed rgba(254, 226, 226, 0.75);
+    }
+    /* Mặt TRẮNG (value = 0) */
+    .coin-face.back-white {
+      background: radial-gradient(circle at 32% 26%, #ffffff 0%, #f8fafc 58%, #cbd5e1 92%, #94a3b8 100%);
+      border: 2px solid #ffffff;
+      box-shadow:
+        0 2px 0 #94a3b8,
+        inset 0 2px 4px #ffffff,
+        inset 0 -3px 4px rgba(51, 65, 85, 0.35);
+      transform: rotateY(180deg) translateZ(1.6px);
+    }
+    .coin-face.back-white::after {
+      content: "";
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 1px dashed rgba(148, 163, 184, 0.65);
+    }
+
+    /* Ô TRÒN KẾT QUẢ VỊ 3D GÓC PHẢI TRÊN CỦA ĐĨA */
+    .score-badge-circle {
+      position: absolute;
+      top: -2px;
+      right: -2px;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 25%, #ef4444 0%, #b91c1c 78%, #7f1d1d 100%);
+      border: 2px solid #fef08a;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 950;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 24;
+      box-shadow:
+        0 6px 14px rgba(0, 0, 0, 0.85),
+        inset 0 2px 3px rgba(255, 255, 255, 0.55);
+      font-variant-numeric: tabular-nums;
+    }
+    .score-badge-circle.visible {
+      display: flex;
+      animation: popScore3D 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes popScore3D {
+      0%   { transform: scale(0.2) rotate(-25deg); opacity: 0; }
+      70%  { transform: scale(1.16) rotate(5deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    /* =====================================================================
+       BÁT SỨ VÒM 3D + TƯƠNG TÁC KÉO NẶN BÁT BẰNG NGÓN TAY / CHUỘT
+       ===================================================================== */
+    .ceramic-bowl {
+      position: absolute;
+      inset: 0;
+      margin: auto;
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 30% 24%, #ffffff 0%, #f8fafc 34%, #cbd5e1 72%, #475569 100%);
+      box-shadow:
+        0 14px 24px rgba(0, 0, 0, 0.8),
+        0 3px 0 #64748b,
+        inset 0 6px 14px rgba(255, 255, 255, 0.98),
+        inset 0 -9px 16px rgba(15, 23, 42, 0.62);
+      border: 1.5px solid rgba(255, 255, 255, 0.94);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+      cursor: grab;
+      touch-action: none;
+      transform: translate3d(0, 0, 0) rotateZ(0deg) scale(1);
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+      opacity: 1;
+      backface-visibility: hidden;
+    }
+    .ceramic-bowl.dragging {
+      transition: none;
+      cursor: grabbing;
+    }
+    .ceramic-bowl::after {
+      content: "";
+      position: absolute;
+      top: 10px;
+      left: 20px;
+      width: 44px;
+      height: 20px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.85), transparent);
+      transform: rotate(-24deg);
+      pointer-events: none;
+    }
+    .bowl-base-ring {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #1e293b 0%, #090d16 90%);
+      border: 1.5px solid #f6c453;
+      box-shadow:
+        inset 0 3px 6px rgba(0, 0, 0, 0.78),
+        0 0 10px rgba(246, 196, 83, 0.38);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 7.6px;
+      font-weight: 950;
+      color: #ffe699;
+      letter-spacing: 0.3px;
+      line-height: 1.15;
+      text-align: center;
+      padding: 3px;
+      pointer-events: none;
+    }
+    .bowl-peek-hint {
+      position: absolute;
+      bottom: 8px;
+      font-size: 7.4px;
+      font-weight: 900;
+      color: #fef08a;
+      background: rgba(9, 13, 22, 0.82);
+      border: 1px solid rgba(246, 196, 83, 0.6);
+      padding: 1px 6px;
+      border-radius: 999px;
+      opacity: 0;
+      transform: translateY(3px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    .ceramic-bowl.can-peek .bowl-peek-hint {
+      opacity: 1;
+      transform: translateY(0);
+      animation: hintPulse 1.05s infinite alternate;
+    }
+    @keyframes hintPulse {
+      from { transform: scale(0.95); }
+      to { transform: scale(1.06); }
+    }
+
+    /* HIỆU ỨNG XÓC BÁT 3D MẠNH MẼ */
+    .plate-arena.shake-once {
+      animation: arenaShake3D 0.68s cubic-bezier(0.36, 0.07, 0.19, 0.97) 1;
+    }
+    @keyframes arenaShake3D {
+      0%   { transform: translate3d(0, 0, 0) rotateZ(0deg) scale(1); }
+      15%  { transform: translate3d(-7px, -5px, 0) rotateZ(-7deg) scale(1.04); }
+      30%  { transform: translate3d(7px, 4px, 0) rotateZ(7deg) scale(1.05); }
+      45%  { transform: translate3d(-6px, 5px, 0) rotateZ(-5deg) scale(1.04); }
+      62%  { transform: translate3d(6px, -4px, 0) rotateZ(5deg) scale(1.03); }
+      80%  { transform: translate3d(-2px, 2px, 0) rotateZ(-2deg) scale(1.01); }
+      100% { transform: translate3d(0, 0, 0) rotateZ(0deg) scale(1); }
+    }
+
+    .ceramic-bowl.opened {
+      transform: translate3d(96px, -78px, 0) rotateZ(28deg) scale(0.76);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .hub-timer-pill {
+      font-size: 11px;
+      font-weight: 900;
+      color: #fde68a;
+      background: linear-gradient(180deg, #27272a, #18181b);
+      border: 1px solid rgba(246, 196, 83, 0.62);
+      padding: 2px 11px;
+      border-radius: 999px;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.55);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* HAI CỘT CHẴN & LẺ 3D */
+    .side-col {
+      min-width: 0;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      margin-top: -12px;
+      padding: 10px 4px;
+      border-radius: 16px;
+      background: linear-gradient(180deg, rgba(16, 20, 30, 0.72) 0%, rgba(10, 12, 18, 0.84) 100%);
+      backdrop-filter: blur(3px);
+      border: 1.5px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .side-col:active {
+      transform: scale(0.95);
+    }
+    .side-col.selected {
+      background: linear-gradient(180deg, rgba(246, 196, 83, 0.22) 0%, rgba(180, 83, 9, 0.24) 100%);
+      border-color: rgba(253, 224, 71, 0.92);
+      box-shadow: 0 0 16px rgba(246, 196, 83, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+    .side-col.winner-flash {
+      border-color: #34d399;
+      box-shadow: 0 0 24px rgba(52, 211, 153, 0.75), inset 0 0 14px rgba(52, 211, 153, 0.35);
+      animation: winnerPulse 0.65s infinite alternate;
+    }
+    @keyframes winnerPulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.03); }
+    }
+    .side-name {
+      font-size: 20px;
+      font-weight: 950;
+      letter-spacing: 0.6px;
+      line-height: 1.05;
+    }
+    .side-col.tai .side-name {
+      color: #fca5a5;
+      text-shadow: 0 2px 8px rgba(239, 68, 68, 0.45);
+    }
+    .side-col.xiu .side-name {
+      color: #fde68a;
+      text-shadow: 0 2px 8px rgba(245, 158, 11, 0.45);
+    }
+    .side-pool {
+      font-size: 11.5px;
+      font-weight: 900;
+      color: var(--gold-bright);
+      font-variant-numeric: tabular-nums;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .side-my-bet {
+      font-size: 9.5px;
+      font-weight: 800;
+      color: #6ee7b7;
+      min-height: 13px;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .side-players {
+      font-size: 10px;
+      color: #d1d5db;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    /* HÀNG 5 Ô CƯỢC VỊ 3D */
+    .xd-sub-grid {
+      position: relative;
+      z-index: 10;
+      margin-top: 6px;
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 4px;
+      width: 97%;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .xd-sub-btn {
+      min-width: 0;
+      min-height: 52px;
+      background: linear-gradient(180deg, rgba(18, 22, 34, 0.88) 0%, rgba(10, 12, 18, 0.94) 100%);
+      border: 1.5px solid rgba(246, 196, 83, 0.4);
+      border-radius: 12px;
+      padding: 4px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+    .xd-sub-btn.center-mid {
+      border-color: rgba(246, 196, 83, 0.78);
+      background: linear-gradient(180deg, rgba(26, 31, 46, 0.92) 0%, rgba(12, 15, 24, 0.96) 100%);
+    }
+    .xd-sub-btn:active {
+      transform: scale(0.94);
+    }
+    .xd-sub-btn.selected {
+      background: linear-gradient(180deg, rgba(246, 196, 83, 0.28), rgba(180, 83, 9, 0.26));
+      border-color: #fde047;
+      box-shadow: 0 0 12px rgba(246, 196, 83, 0.42);
+    }
+    .xd-sub-btn.winner-flash {
+      border-color: #34d399;
+      box-shadow: 0 0 18px rgba(52, 211, 153, 0.85);
+      animation: winnerPulse 0.65s infinite alternate;
+    }
+    .xd-sub-icons {
+      font-size: 9.8px;
+      line-height: 1.1;
+      letter-spacing: -0.6px;
+      white-space: nowrap;
+    }
+    .xd-sub-rate {
+      font-size: 9.5px;
+      font-weight: 950;
+      color: var(--gold-bright);
+      line-height: 1.1;
+    }
+    .xd-sub-mybet {
+      font-size: 8px;
+      font-weight: 800;
+      color: #6ee7b7;
+      min-height: 10px;
+      line-height: 1.1;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* CHIP BAY 3D KHI ĐẶT CƯỢC */
+    .flying-chip {
+      position: fixed;
+      z-index: 999;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 25%, #fef08a 0%, #f59e0b 58%, #92400e 100%);
+      border: 2px dashed #ffffff;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.72), inset 0 2px 3px rgba(255, 255, 255, 0.75);
+      color: #111827;
+      font-size: 8.5px;
+      font-weight: 950;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.42s ease;
+    }
+
+    /* THANH CHỌN CHIP TIỀN 3D */
     .controls-card {
       margin-top: 8px;
       background: rgba(18, 21, 30, 0.96);
       border: 1.5px solid rgba(246, 196, 83, 0.55);
       border-radius: 16px;
-      padding: 8px 8px;
+      padding: 8px;
       box-shadow: 0 8px 22px rgba(0, 0, 0, 0.65);
       display: block;
-    }
-    @keyframes slideUpBet {
-      from { opacity: 0; transform: translateY(8px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .bet-panel-head {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 8px;
-      font-size: 11.5px;
-      font-weight: 900;
-      color: var(--gold-bright);
-      text-align: center;
     }
     .chip-row {
       display: grid;
@@ -705,8 +850,9 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       gap: 6px;
     }
     .chip-btn {
-      background: var(--panel-2);
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: linear-gradient(180deg, #23293a 0%, #161a26 100%);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 3px 0 #0b0e14, inset 0 1px 0 rgba(255, 255, 255, 0.15);
       color: var(--text);
       padding: 9px 4px;
       border-radius: 10px;
@@ -716,55 +862,30 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       transition: transform 0.1s ease, background 0.15s ease;
     }
     .chip-btn:active {
-      transform: scale(0.95);
+      transform: translateY(2px) scale(0.96);
     }
     .chip-btn.active {
-      background: linear-gradient(135deg, #fde047 0%, #d97706 100%);
+      background: linear-gradient(180deg, #fde047 0%, #d97706 100%);
       color: #111827;
       border-color: #fef08a;
+      box-shadow: 0 3px 0 #92400e, 0 0 12px rgba(250, 204, 21, 0.45);
     }
     .chip-btn.allin {
       color: #fca5a5;
-      border-color: rgba(239, 68, 68, 0.45);
+      border-color: rgba(239, 68, 68, 0.48);
     }
     .chip-btn.allin.active {
-      background: linear-gradient(135deg, #ef4444, #b91c1c);
+      background: linear-gradient(180deg, #f87171, #b91c1c);
       color: #ffffff;
+      box-shadow: 0 3px 0 #7f1d1d, 0 0 12px rgba(239, 68, 68, 0.5);
     }
     .chip-btn:disabled {
-      opacity: 0.5;
+      opacity: 0.48;
       cursor: not-allowed;
     }
 
-    /* NÚT MŨI TÊN THOÁT CHỌN TIỀN NẰM DƯỚI BẢNG NÚT CHỌN TIỀN */
-    .exit-arrow-wrap {
-      margin-top: 8px;
-      display: flex;
-      justify-content: center;
-    }
-    .exit-arrow-btn {
-      width: 100%;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      color: #d1d5db;
-      border-radius: 10px;
-      padding: 5px 12px;
-      font-size: 12px;
-      font-weight: 800;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      transition: background 0.15s ease, transform 0.1s ease;
-    }
-    .exit-arrow-btn:active {
-      transform: scale(0.97);
-      background: rgba(255, 255, 255, 0.12);
-    }
-
     .toast-banner {
-      margin-top: 9px;
+      margin-top: 8px;
       text-align: center;
       font-size: 12.5px;
       font-weight: 800;
@@ -776,7 +897,7 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
 
     /* BỐ CỤC 70% KHUNG CHAT - 30% TOP THẮNG */
     .social-split-grid {
-      margin-top: 10px;
+      margin-top: 8px;
       display: grid;
       grid-template-columns: 7fr 3fr;
       gap: 6px;
@@ -977,17 +1098,20 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
 <body>
   <div class="top-bar">
     <div class="brand-title">
-      <span>⚪ XÓC ĐĨA HUB</span>
+      <span>⚪ XÓC ĐĨA 3D HUB</span>
     </div>
-    <div class="balance-chip">
-      <span>💰</span>
-      <span id="balanceDisplay">...</span>
+    <div class="top-actions">
+      <button type="button" class="sound-btn" id="soundToggleBtn" onclick="toggleSoundFX()" title="Bật/Tắt âm thanh">🔊</button>
+      <div class="balance-chip">
+        <span>💰</span>
+        <span id="balanceDisplay">...</span>
+      </div>
     </div>
   </div>
 
   <div class="app-wrap">
     <div class="banner-header">
-      <div class="hero-taixiu">XÓC ĐĨA</div>
+      <div class="hero-taixiu">XÓC ĐĨA 3D</div>
       <div class="session-meta">
         <span id="roundCode">#7000001</span>
         <span class="live-pill">🟢 SERVER CHUNG LIVE</span>
@@ -1011,27 +1135,42 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       </div>
     </div>
 
-    <div class="table-board">
+    <!-- KHUNG BÀN CƯỢC 3D -->
+    <div class="table-board" id="tableBoard">
+      <canvas id="fxCanvas"></canvas>
+
       <div class="status-strip" id="statusStrip" style="margin-bottom: 4px;">BẮT ĐẦU CƯỢC</div>
 
-      <div class="arena-row" style="align-items: start; margin-top: -2px;">
-        <!-- CỘT CHẴN (NÂNG LÊN TRÊN) -->
-        <div class="side-col tai" id="colTAI" style="margin-top: -14px; padding: 10px 4px;" onclick="placeDirectBet('TAI')">
+      <div class="arena-row">
+        <!-- CỘT CHẴN -->
+        <div class="side-col tai" id="colTAI" onclick="placeDirectBet('TAI', event)">
           <div class="side-name">CHẴN</div>
           <div class="side-pool" id="poolTAI">0</div>
           <div class="side-my-bet" id="myBetTAI"></div>
           <div class="side-players">👤 <span id="cntTAI">0</span></div>
         </div>
 
-        <!-- TRUNG TÂM: ĐĨA + 4 QUÂN VỊ + BÁT ÚP (NÂNG LÊN TRÊN) -->
-        <div class="center-col" style="padding-top: 0px; margin-top: -4px;">
-          <div class="plate-arena" id="plateArena">
-            <div class="ceramic-plate">
+        <!-- TRUNG TÂM: ĐĨA 3D + 4 QUÂN VỊ 3D + BÁT KÉO NẶN TƯƠNG TÁC -->
+        <div class="center-col">
+          <div class="plate-arena bowl-covered" id="plateArena">
+            <div class="ceramic-plate" id="ceramicPlate">
               <div class="ceramic-plate-inner">
-                <div class="xd-coin xd-coin-1" id="coin1"></div>
-                <div class="xd-coin xd-coin-2" id="coin2"></div>
-                <div class="xd-coin xd-coin-3" id="coin3"></div>
-                <div class="xd-coin xd-coin-4" id="coin4"></div>
+                <div class="coin-slot coin-slot-1">
+                  <div class="coin-shadow"></div>
+                  <div class="coin-3d" id="coin1"></div>
+                </div>
+                <div class="coin-slot coin-slot-2">
+                  <div class="coin-shadow"></div>
+                  <div class="coin-3d" id="coin2"></div>
+                </div>
+                <div class="coin-slot coin-slot-3">
+                  <div class="coin-shadow"></div>
+                  <div class="coin-3d" id="coin3"></div>
+                </div>
+                <div class="coin-slot coin-slot-4">
+                  <div class="coin-shadow"></div>
+                  <div class="coin-3d" id="coin4"></div>
+                </div>
               </div>
             </div>
 
@@ -1039,13 +1178,14 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
 
             <div class="ceramic-bowl" id="ceramicBowl">
               <div class="bowl-base-ring">GAME BÀI<br>HUB</div>
+              <div class="bowl-peek-hint" id="bowlPeekHint">KÉO NẶN BÁT</div>
             </div>
           </div>
-          <div style="font-size:11px;font-weight:900;color:#fde68a;background:#18181b;border:1px solid rgba(246,196,83,0.55);padding:2px 10px;border-radius:999px;" id="hubTimerBadge">30s</div>
+          <div class="hub-timer-pill" id="hubTimerBadge">30s</div>
         </div>
 
-        <!-- CỘT LẺ (NÂNG LÊN TRÊN) -->
-        <div class="side-col xiu" id="colXIU" style="margin-top: -14px; padding: 10px 4px;" onclick="placeDirectBet('XIU')">
+        <!-- CỘT LẺ -->
+        <div class="side-col xiu" id="colXIU" onclick="placeDirectBet('XIU', event)">
           <div class="side-name">LẺ</div>
           <div class="side-pool" id="poolXIU">0</div>
           <div class="side-my-bet" id="myBetXIU"></div>
@@ -1053,29 +1193,29 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
         </div>
       </div>
 
-      <!-- HÀNG 5 Ô CƯỢC VỊ VUÔNG GÓC TO RÕ: [4T + 4Đ] | [2Đ 2T GIỮA] | [3Đ 1T + 3T 1Đ] -->
+      <!-- HÀNG 5 Ô CƯỢC VỊ 3D -->
       <div class="xd-sub-grid">
-        <button type="button" class="xd-sub-btn" id="colW4" onclick="placeDirectBet('W4')">
+        <button type="button" class="xd-sub-btn" id="colW4" onclick="placeDirectBet('W4', event)">
           <div class="xd-sub-icons">⚪️⚪️⚪️⚪️</div>
           <div class="xd-sub-rate">1:14.5</div>
           <div class="xd-sub-mybet" id="myBetW4"></div>
         </button>
-        <button type="button" class="xd-sub-btn" id="colR4" onclick="placeDirectBet('R4')">
+        <button type="button" class="xd-sub-btn" id="colR4" onclick="placeDirectBet('R4', event)">
           <div class="xd-sub-icons">🔴🔴🔴🔴</div>
           <div class="xd-sub-rate">1:14.5</div>
           <div class="xd-sub-mybet" id="myBetR4"></div>
         </button>
-        <button type="button" class="xd-sub-btn center-mid" id="colR2W2" onclick="placeDirectBet('R2W2')">
+        <button type="button" class="xd-sub-btn center-mid" id="colR2W2" onclick="placeDirectBet('R2W2', event)">
           <div class="xd-sub-icons">🔴🔴⚪️⚪️</div>
           <div class="xd-sub-rate">1:2.5</div>
           <div class="xd-sub-mybet" id="myBetR2W2"></div>
         </button>
-        <button type="button" class="xd-sub-btn" id="colR3W1" onclick="placeDirectBet('R3W1')">
+        <button type="button" class="xd-sub-btn" id="colR3W1" onclick="placeDirectBet('R3W1', event)">
           <div class="xd-sub-icons">🔴🔴🔴⚪️</div>
           <div class="xd-sub-rate">1:3.95</div>
           <div class="xd-sub-mybet" id="myBetR3W1"></div>
         </button>
-        <button type="button" class="xd-sub-btn" id="colW3R1" onclick="placeDirectBet('W3R1')">
+        <button type="button" class="xd-sub-btn" id="colW3R1" onclick="placeDirectBet('W3R1', event)">
           <div class="xd-sub-icons">⚪️⚪️⚪️🔴</div>
           <div class="xd-sub-rate">1:3.95</div>
           <div class="xd-sub-mybet" id="myBetW3R1"></div>
@@ -1083,7 +1223,7 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       </div>
     </div>
 
-    <!-- DÃY CHIP TIỀN NGAY BÊN DƯỚI BÀN CƯỢC (CHỌN CHIP RỒI NHẤP Ô CẦN ĐẶT) -->
+    <!-- DÃY CHIP TIỀN 3D -->
     <div class="controls-card" id="betDrawer">
       <div class="chip-row" id="chipRow"></div>
     </div>
@@ -1120,6 +1260,414 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       tg.expand();
     }
 
+    // =====================================================================
+    // BỘ TẠO ÂM THANH 3D WEB AUDIO API (CHIP, XÓC QUÂN VỊ, MỞ BÁT, THẮNG LỚN)
+    // =====================================================================
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function ensureAudioCtx() {
+      if (!soundEnabled) return null;
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function toggleSoundFX() {
+      soundEnabled = !soundEnabled;
+      const btn = document.getElementById("soundToggleBtn");
+      if (btn) btn.textContent = soundEnabled ? "🔊" : "🔇";
+      if (soundEnabled) {
+        ensureAudioCtx();
+        playChipSound();
+      }
+    }
+
+    function playChipSound() {
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(1480, now);
+      osc.frequency.exponentialRampToValueAtTime(640, now + 0.065);
+      gain.gain.setValueAtTime(0.16, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.075);
+    }
+
+    function playCoinsShakeSound() {
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+      const clicks = [0, 0.08, 0.17, 0.27, 0.38, 0.5];
+      clicks.forEach((offset, i) => {
+        const t = ctx.currentTime + offset;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(680 + (i % 3) * 180, t);
+        osc.frequency.exponentialRampToValueAtTime(240, t + 0.04);
+        gain.gain.setValueAtTime(0.13, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.045);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.05);
+      });
+    }
+
+    function playBowlOpenSound() {
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(360, now);
+      osc.frequency.exponentialRampToValueAtTime(920, now + 0.18);
+      gain.gain.setValueAtTime(0.15, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.21);
+    }
+
+    function playWinFanfareSound() {
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((freq, idx) => {
+        const t = ctx.currentTime + idx * 0.075;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.16, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.25);
+      });
+    }
+
+    // =====================================================================
+    // HỆ THỐNG HẠT 3D PARTICLE & PHÁO HOA TRÊN BÀN CƯỢC (CANVAS FX)
+    // =====================================================================
+    const fxParticles = [];
+    let fxAnimRunning = false;
+
+    function resizeFxCanvas() {
+      const canvas = document.getElementById("fxCanvas");
+      const board = document.getElementById("tableBoard");
+      if (!canvas || !board) return;
+      const rect = board.getBoundingClientRect();
+      canvas.width = Math.max(1, Math.floor(rect.width * (window.devicePixelRatio || 1)));
+      canvas.height = Math.max(1, Math.floor(rect.height * (window.devicePixelRatio || 1)));
+    }
+
+    function spawnBurstParticles(normX, normY, count = 28, palette = ["#fde047", "#f59e0b", "#34d399", "#ef4444", "#ffffff"]) {
+      const canvas = document.getElementById("fxCanvas");
+      if (!canvas) return;
+      resizeFxCanvas();
+      const cx = canvas.width * normX;
+      const cy = canvas.height * normY;
+      const dpr = window.devicePixelRatio || 1;
+
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
+        const speed = (1.8 + Math.random() * 4.5) * dpr;
+        fxParticles.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 1.2 * dpr,
+          gravity: 0.12 * dpr,
+          size: (2.2 + Math.random() * 3.2) * dpr,
+          color: palette[i % palette.length],
+          alpha: 1,
+          decay: 0.018 + Math.random() * 0.014,
+          spin: Math.random() * Math.PI * 2,
+          vSpin: (Math.random() - 0.5) * 0.25
+        });
+      }
+      if (!fxAnimRunning) {
+        fxAnimRunning = true;
+        requestAnimationFrame(stepFxCanvas);
+      }
+    }
+
+    function stepFxCanvas() {
+      const canvas = document.getElementById("fxCanvas");
+      if (!canvas) {
+        fxAnimRunning = false;
+        return;
+      }
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      for (let i = fxParticles.length - 1; i >= 0; i--) {
+        const p = fxParticles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += p.gravity;
+        p.spin += p.vSpin;
+        p.alpha -= p.decay;
+
+        if (p.alpha <= 0) {
+          fxParticles.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.alpha);
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.spin);
+        ctx.fillStyle = p.color;
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 8;
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.72);
+        ctx.restore();
+      }
+
+      if (fxParticles.length > 0) {
+        requestAnimationFrame(stepFxCanvas);
+      } else {
+        fxAnimRunning = false;
+      }
+    }
+
+    function animateFlyingChip(side, chipLabel, clickEvent) {
+      const targetEl = document.getElementById("col" + side);
+      const activeChipEl = document.querySelector(".chip-btn.active") || document.getElementById("chipRow");
+      if (!targetEl || !activeChipEl) return;
+
+      const startRect = activeChipEl.getBoundingClientRect();
+      const endRect = targetEl.getBoundingClientRect();
+
+      const startX = startRect.left + startRect.width / 2;
+      const startY = startRect.top + startRect.height / 2;
+      const endX = (clickEvent && clickEvent.clientX) ? clickEvent.clientX : (endRect.left + endRect.width / 2);
+      const endY = (clickEvent && clickEvent.clientY) ? clickEvent.clientY : (endRect.top + endRect.height / 2);
+
+      const chip = document.createElement("div");
+      chip.className = "flying-chip";
+      chip.textContent = chipLabel;
+      chip.style.left = startX + "px";
+      chip.style.top = startY + "px";
+      chip.style.transform = "translate(-50%, -50%) scale(0.85)";
+      document.body.appendChild(chip);
+
+      requestAnimationFrame(() => {
+        const dx = endX - startX;
+        const dy = endY - startY;
+        chip.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1.08) rotate(22deg)`;
+        chip.style.opacity = "0.15";
+      });
+
+      setTimeout(() => {
+        if (chip.parentNode) chip.parentNode.removeChild(chip);
+      }, 440);
+    }
+
+    // =====================================================================
+    // DỰNG 4 QUÂN VỊ 3D 2 MẶT (ĐỎ / TRẮNG) & LẬT ĐÚNG MẶT KẾT QUẢ
+    // =====================================================================
+    function init3DCoins() {
+      ["coin1", "coin2", "coin3", "coin4"].forEach((id, idx) => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.innerHTML = `<div class="coin-face front-red"></div><div class="coin-face back-white"></div>`;
+          setCoinValue(id, [1, 0, 1, 0][idx], idx);
+        }
+      });
+    }
+
+    function setCoinValue(id, val, indexOffset = 0) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove("flipping");
+      // val === 1 => mặt đỏ (rotateY = 0deg), val === 0 => mặt trắng (rotateY = 180deg)
+      const baseRy = val === 1 ? 0 : 180;
+      const zAngles = [-14, 16, 12, -18];
+      const rz = zAngles[indexOffset % zAngles.length];
+      const tiltX = indexOffset % 2 === 0 ? 16 : -14;
+      el.style.transform = `rotateZ(${rz}deg) rotateX(${tiltX}deg) rotateY(${baseRy}deg)`;
+    }
+
+    function setAllCoinsFlipping(isFlipping) {
+      ["coin1", "coin2", "coin3", "coin4"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (isFlipping) el.classList.add("flipping");
+        else el.classList.remove("flipping");
+      });
+    }
+
+    // =====================================================================
+    // TƯƠNG TÁC KÉO NẶN BÁT 3D BẰNG NGÓN TAY / CHUỘT
+    // =====================================================================
+    let bowlManuallyOpened = false;
+    let isDraggingBowl = false;
+    let dragStartX = 0;
+    let dragStartY = 0;
+    let resultRevealTimer = null;
+
+    function initBowlDragInteraction() {
+      const bowl = document.getElementById("ceramicBowl");
+      if (!bowl) return;
+
+      const onStart = (clientX, clientY) => {
+        if (!serverState || serverState.phase !== "RESULT") return;
+        if (!lockedResultByRound.has(serverState.roundId)) return;
+        if (bowlManuallyOpened || bowl.classList.contains("opened")) return;
+        isDraggingBowl = true;
+        dragStartX = clientX;
+        dragStartY = clientY;
+        bowl.classList.add("dragging");
+      };
+
+      const onMove = (clientX, clientY) => {
+        if (!isDraggingBowl) return;
+        if (resultRevealTimer) {
+          clearTimeout(resultRevealTimer);
+          resultRevealTimer = null;
+        }
+        const dx = clientX - dragStartX;
+        const dy = clientY - dragStartY;
+        const dist = Math.hypot(dx, dy);
+        const rot = Math.max(-28, Math.min(28, dx * 0.22));
+        const arenaEl = document.getElementById("plateArena");
+        if (arenaEl && dist > 6) arenaEl.classList.remove("bowl-covered");
+        bowl.style.transform = `translate3d(${dx}px, ${dy}px, 0) rotateZ(${rot}deg) scale(1.03)`;
+
+        if (dist >= 104) {
+          isDraggingBowl = false;
+          bowl.classList.remove("dragging");
+          revealBowlNow(true);
+        }
+      };
+
+      const onEnd = (clientX, clientY) => {
+        if (!isDraggingBowl) return;
+        isDraggingBowl = false;
+        bowl.classList.remove("dragging");
+        const dist = Math.hypot(clientX - dragStartX, clientY - dragStartY);
+        if (dist < 8 || dist >= 92) {
+          revealBowlNow(true);
+        } else {
+          bowl.style.transform = "translate3d(0, 0, 0) rotateZ(0deg) scale(1)";
+          setTimeout(() => {
+            const arenaEl = document.getElementById("plateArena");
+            if (arenaEl && !bowlManuallyOpened && !isDraggingBowl) {
+              arenaEl.classList.add("bowl-covered");
+            }
+          }, 480);
+          if (!resultRevealTimer && !bowlManuallyOpened) {
+            resultRevealTimer = setTimeout(() => {
+              if (!isDraggingBowl) revealBowlNow(false);
+            }, 3800);
+          }
+        }
+      };
+
+      bowl.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        bowl.setPointerCapture(e.pointerId);
+        onStart(e.clientX, e.clientY);
+      });
+      bowl.addEventListener("pointermove", (e) => {
+        if (!isDraggingBowl) return;
+        onMove(e.clientX, e.clientY);
+      });
+      bowl.addEventListener("pointerup", (e) => {
+        onEnd(e.clientX, e.clientY);
+      });
+      bowl.addEventListener("pointercancel", () => {
+        isDraggingBowl = false;
+        bowl.classList.remove("dragging");
+      });
+    }
+
+    function clearWinnerHighlights() {
+      ["TAI", "XIU", "W4", "R4", "R3W1", "W3R1", "R2W2"].forEach((k) => {
+        const el = document.getElementById("col" + k);
+        if (el) el.classList.remove("winner-flash");
+      });
+    }
+
+    function applyWinnerHighlights(coins) {
+      clearWinnerHighlights();
+      if (!Array.isArray(coins) || coins.length !== 4) return;
+      const redCnt = coins.reduce((s, v) => s + v, 0);
+      const isEven = redCnt % 2 === 0;
+      const mainEl = document.getElementById(isEven ? "colTAI" : "colXIU");
+      if (mainEl) mainEl.classList.add("winner-flash");
+
+      let subKey = "R2W2";
+      if (redCnt === 0) subKey = "W4";
+      else if (redCnt === 4) subKey = "R4";
+      else if (redCnt === 3) subKey = "R3W1";
+      else if (redCnt === 1) subKey = "W3R1";
+      const subEl = document.getElementById("col" + subKey);
+      if (subEl) subEl.classList.add("winner-flash");
+    }
+
+    function revealBowlNow(fromUserAction = false) {
+      const bowl = document.getElementById("ceramicBowl");
+      const arena = document.getElementById("plateArena");
+      const scoreCircle = document.getElementById("scoreCircleBadge");
+      const plate = document.getElementById("ceramicPlate");
+      if (!bowl) return;
+
+      const verifiedCoins = serverState ? lockedResultByRound.get(serverState.roundId) : null;
+      if (!verifiedCoins || verifiedCoins.length !== 4) return;
+
+      const wasClosed = !bowl.classList.contains("opened");
+      bowlManuallyOpened = true;
+      if (arena) arena.classList.remove("bowl-covered");
+      bowl.classList.remove("can-peek");
+      bowl.style.transform = "";
+      bowl.classList.add("opened");
+      scoreCircle.classList.add("visible");
+
+      if (wasClosed) {
+        playBowlOpenSound();
+        if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred("medium");
+        applyWinnerHighlights(verifiedCoins);
+        const redCnt = verifiedCoins.reduce((s, v) => s + v, 0);
+        const isEven = redCnt % 2 === 0;
+        if (plate) plate.classList.add("win-glow");
+        spawnBurstParticles(isEven ? 0.2 : 0.8, 0.38, 26, isEven ? ["#ef4444", "#fde047", "#ffffff"] : ["#fde047", "#38bdf8", "#ffffff"]);
+        if (redCnt === 4 || redCnt === 0) {
+          spawnBurstParticles(0.5, 0.34, 42, ["#fde047", "#f59e0b", "#ef4444", "#ffffff"]);
+        }
+      }
+
+      if (serverState && serverState.settlement && lastSettledRound !== serverState.roundId) {
+        lastSettledRound = serverState.roundId;
+        const st = serverState.settlement;
+        if (st.payout > 0) {
+          setToast(`🎉 CHÚC MỪNG BẠN THẮNG +${fmtMoney(st.payout)}!`, "win");
+          playWinFanfareSound();
+          spawnBurstParticles(0.5, 0.42, 46, ["#34d399", "#fde047", "#f59e0b", "#ffffff"]);
+          if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+        } else if (st.totalBet > 0) {
+          setToast(`😢 Chưa may mắn phiên này (-${fmtMoney(st.totalBet)})`, "lose");
+        }
+        bumpLeaderboardOnRoundResult();
+      }
+    }
+
     const urlParams = new URLSearchParams(window.location.search);
     function resolveTelegramUserId() {
       if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) {
@@ -1153,10 +1701,10 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       return (tg && tg.initData) ? tg.initData : "";
     }
 
-    let selectedChip = 10000;  // Mức chip tiền đang chọn (mặc định 10K, nhấp ô nào đặt thẳng ô đó)
+    let selectedChip = 10000;
     let lastRenderedRound = -1;
     let lastSettledRound = -1;
-    let lockedResultByRound = new Map(); // Khóa cứng kết quả 4 quân vị theo từng roundId, tuyệt đối không bao giờ nhảy đổi khi đã mở nắp
+    let lockedResultByRound = new Map();
     let serverState = null;
     let isSubmitting = false;
 
@@ -1171,15 +1719,6 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       { value: "ALL", label: "🔥 ALL IN", short: "ALL IN", allin: true }
     ];
 
-    const PIP_PATTERNS = {
-      1: [0,0,0, 0,1,0, 0,0,0],
-      2: [1,0,0, 0,0,0, 0,0,1],
-      3: [1,0,0, 0,1,0, 0,0,1],
-      4: [1,0,1, 0,0,0, 1,0,1],
-      5: [1,0,1, 0,1,0, 1,0,1],
-      6: [1,0,1, 1,0,1, 1,0,1]
-    };
-
     function fmtNum(n) {
       return Number(n || 0).toLocaleString("vi-VN");
     }
@@ -1191,20 +1730,7 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       return found ? found.short : fmtNum(val);
     }
 
-    function renderDie(id, val) {
-      const el = document.getElementById(id);
-      if (!el) return;
-      const pat = PIP_PATTERNS[val] || PIP_PATTERNS[1];
-      const red = val === 1 || val === 4;
-      el.innerHTML = pat.map(p =>
-        p ? \`<span class="pip \${red ? "red" : ""}"></span>\` : \`<span class="pip empty"></span>\`
-      ).join("");
-    }
-
     function getXocDiaSymbolInfo(item) {
-      // Ký hiệu theo bảng ảnh 2:
-      // 4 đỏ -> chữ 4 nền đỏ (CHẴN) | 4 trắng -> chữ 0 nền đỏ (CHẴN) | 2 đỏ 2 trắng -> chữ 2 nền đỏ (CHẴN)
-      // 1 trắng 3 đỏ -> chữ 1 nền trắng (LẺ) | 3 trắng 1 đỏ -> chữ 3 nền trắng (LẺ)
       let redCount = 2;
       if (typeof item === "object" && item !== null && typeof item.redCount === "number") {
         redCount = item.redCount;
@@ -1296,9 +1822,9 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
           if (cell) {
             const cls = cell.isChan ? "chan" : "le";
             const lastCls = cell.isLast ? " latest" : "";
-            html += \`<div class="xd-cau-cell"><span class="xd-cau-bead \${cls}\${lastCls}">\${cell.label}</span></div>\`;
+            html += `<div class="xd-cau-cell"><span class="xd-cau-bead ${cls}${lastCls}">${cell.label}</span></div>`;
           } else {
-            html += \`<div class="xd-cau-cell"></div>\`;
+            html += `<div class="xd-cau-cell"></div>`;
           }
         }
       }
@@ -1313,24 +1839,23 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       const row = document.getElementById("chipRow");
       if (!row) return;
       const disabledAttr = (serverState && !serverState.canBet) ? "disabled" : "";
-      row.innerHTML = CHIPS.map(c => \`
-        <button type="button" class="chip-btn \${c.allin ? "allin" : ""} \${selectedChip === c.value ? "active" : ""}"
-          \${disabledAttr}
-          onclick="selectChipAmount(\${typeof c.value === "string" ? \`'\${c.value}'\` : c.value})">
-          \${c.label}
+      row.innerHTML = CHIPS.map(c => `
+        <button type="button" class="chip-btn ${c.allin ? "allin" : ""} ${selectedChip === c.value ? "active" : ""}"
+          ${disabledAttr}
+          onclick="selectChipAmount(${typeof c.value === "string" ? `'${c.value}'` : c.value})">
+          ${c.label}
         </button>
-      \`).join("");
+      `).join("");
     }
 
-    // Chọn mức chip tiền bên dưới
     function selectChipAmount(chipVal) {
       selectedChip = chipVal;
+      playChipSound();
       if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
       renderChips();
     }
 
-    // Nhấp trực tiếp vào ô cửa cược: cập nhật giao diện tức thì (0ms) + gửi server ngầm
-    async function placeDirectBet(side) {
+    async function placeDirectBet(side, clickEvent) {
       if (!serverState || !serverState.canBet) {
         setToast("⛔ Đã hết thời gian đặt cược phiên này!", "lose");
         return;
@@ -1344,7 +1869,7 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       const curBal = Number(serverState.balance || 0);
       const estAmount = chosenChip === "ALL" ? curBal : Number(chosenChip || 0);
       if (estAmount <= 0 || curBal < estAmount) {
-        setToast(\`Số dư không đủ (\${fmtMoney(curBal)})!\`, "lose");
+        setToast(`Số dư không đủ (${fmtMoney(curBal)})!`, "lose");
         return;
       }
 
@@ -1391,8 +1916,10 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
         }
       }
 
+      playChipSound();
+      animateFlyingChip(side, getChipShortLabel(chosenChip), clickEvent);
       if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred("light");
-      setToast(\`✅ Cược \${XD_SIDE_NAMES[side] || side} -\${fmtMoney(estAmount)} thành công!\`, "win");
+      setToast(`✅ Cược ${XD_SIDE_NAMES[side] || side} -${fmtMoney(estAmount)} thành công!`, "win");
       updateUI();
 
       pendingBetsCount += 1;
@@ -1434,7 +1961,6 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
     function applyServerStateSafely(nextState) {
       if (!nextState) return;
       const rId = nextState.roundId;
-      // Nếu server trả về kết quả hợp lệ của đúng phiên này -> lưu khóa cứng theo roundId
       if (
         nextState.phase === "RESULT" &&
         Array.isArray(nextState.coins) &&
@@ -1470,15 +1996,15 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       arena.classList.remove("shake-once");
       void arena.offsetWidth;
       arena.classList.add("shake-once");
+      setAllCoinsFlipping(true);
+      playCoinsShakeSound();
+      setTimeout(() => setAllCoinsFlipping(false), 680);
     }
 
     function applyLockedCoinsToPlate(coins) {
       if (!Array.isArray(coins) || coins.length !== 4) return;
       coins.forEach((v, i) => {
-        const el = document.getElementById("coin" + (i + 1));
-        if (el) {
-          el.className = "xd-coin xd-coin-" + (i + 1) + (v === 1 ? " red" : " white");
-        }
+        setCoinValue("coin" + (i + 1), v, i);
       });
       const redCnt = coins.reduce((s, x) => s + x, 0);
       const scoreCircle = document.getElementById("scoreCircleBadge");
@@ -1490,7 +2016,7 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
     function updateUI() {
       if (!serverState) return;
 
-      document.getElementById("roundCode").textContent = \`#\${serverState.roundId}\`;
+      document.getElementById("roundCode").textContent = `#${serverState.roundId}`;
       document.getElementById("poolTAI").textContent = fmtNum(serverState.poolTAI);
       document.getElementById("poolXIU").textContent = fmtNum(serverState.poolXIU);
       document.getElementById("cntTAI").textContent = serverState.cntTAI;
@@ -1498,8 +2024,8 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
 
       const myTAI = serverState.myBetTAI || 0;
       const myXIU = serverState.myBetXIU || 0;
-      document.getElementById("myBetTAI").textContent = myTAI > 0 ? \`Đã cược: \${fmtNum(myTAI)}đ\` : "";
-      document.getElementById("myBetXIU").textContent = myXIU > 0 ? \`Đã cược: \${fmtNum(myXIU)}đ\` : "";
+      document.getElementById("myBetTAI").textContent = myTAI > 0 ? `Đã cược: ${fmtNum(myTAI)}đ` : "";
+      document.getElementById("myBetXIU").textContent = myXIU > 0 ? `Đã cược: ${fmtNum(myXIU)}đ` : "";
 
       document.getElementById("colTAI").classList.toggle("selected", myTAI > 0);
       document.getElementById("colXIU").classList.toggle("selected", myXIU > 0);
@@ -1516,12 +2042,24 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       const badge = document.getElementById("hubTimerBadge");
       const statusEl = document.getElementById("statusStrip");
       const bowl = document.getElementById("ceramicBowl");
+      const arena = document.getElementById("plateArena");
+      const plate = document.getElementById("ceramicPlate");
       const scoreCircle = document.getElementById("scoreCircleBadge");
 
       if (lastRenderedRound !== serverState.roundId) {
         lastRenderedRound = serverState.roundId;
-        bowl.classList.remove("opened");
+        bowlManuallyOpened = false;
+        isDraggingBowl = false;
+        if (resultRevealTimer) {
+          clearTimeout(resultRevealTimer);
+          resultRevealTimer = null;
+        }
+        bowl.classList.remove("opened", "can-peek", "dragging");
+        bowl.style.transform = "";
+        if (arena) arena.classList.add("bowl-covered");
+        if (plate) plate.classList.remove("win-glow");
         scoreCircle.classList.remove("visible");
+        clearWinnerHighlights();
         setToast("");
         if (serverState.phase === "BETTING") {
           triggerSingleBowlShake();
@@ -1529,47 +2067,54 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       }
 
       if (serverState.phase === "BETTING") {
-        bowl.classList.remove("opened");
+        bowlManuallyOpened = false;
+        bowl.classList.remove("opened", "can-peek");
+        bowl.style.transform = "";
+        if (arena) arena.classList.add("bowl-covered");
+        if (plate) plate.classList.remove("win-glow");
         scoreCircle.classList.remove("visible");
+        clearWinnerHighlights();
 
         if (serverState.elapsedInRound < 6) {
-          statusEl.classList.remove("hidden");
+          statusEl.classList.remove("hidden", "urgent");
           statusEl.textContent = "BẮT ĐẦU CƯỢC";
         } else if (!serverState.canBet) {
           statusEl.classList.remove("hidden");
+          statusEl.classList.add("urgent");
           statusEl.textContent = "NGỪNG NHẬN CƯỢC";
         } else {
           statusEl.classList.add("hidden");
+          statusEl.classList.remove("urgent");
         }
 
-        badge.textContent = \`\${serverState.timeLeft}s\`;
+        badge.textContent = `${serverState.timeLeft}s`;
       } else {
-        // CHỈ MỞ NẮP KHI ĐÃ CÓ KẾT QUẢ CHÍNH XÁC CỦA ĐÚNG PHIÊN HIỆN TẠI
-        // Tuyệt đối không mở bát khi chưa nhận được coins của phiên mới -> không bao giờ bị nhảy đổi kết quả trước mắt người chơi!
         const verifiedCoins = lockedResultByRound.get(serverState.roundId);
         if (verifiedCoins && verifiedCoins.length === 4) {
           applyLockedCoinsToPlate(verifiedCoins);
-          statusEl.classList.add("hidden");
-          bowl.classList.add("opened");
-          scoreCircle.classList.add("visible");
+
+          if (!bowlManuallyOpened) {
+            statusEl.classList.remove("hidden", "urgent");
+            statusEl.textContent = "KÉO HOẶC CHẠM BÁT ĐỂ MỞ";
+            bowl.classList.add("can-peek");
+            if (!resultRevealTimer && !isDraggingBowl) {
+              resultRevealTimer = setTimeout(() => {
+                if (!isDraggingBowl && !bowlManuallyOpened) revealBowlNow(false);
+              }, 3800);
+            }
+          } else {
+            statusEl.classList.add("hidden");
+            revealBowlNow(false);
+          }
         } else {
-          // Chờ đồng bộ kết quả từ server (thường <100ms), giữ bát đậy kín cho đến khi quân vị đã nằm đúng chỗ
-          statusEl.classList.remove("hidden");
+          statusEl.classList.remove("hidden", "urgent");
           statusEl.textContent = "CHUẨN BỊ MỞ BÁT...";
-          bowl.classList.remove("opened");
+          bowl.classList.remove("opened", "can-peek");
+          if (arena) arena.classList.add("bowl-covered");
           scoreCircle.classList.remove("visible");
         }
 
-        badge.textContent = \`\${serverState.timeLeft}s\`;
-
-        if (verifiedCoins && serverState.settlement && lastSettledRound !== serverState.roundId) {
-          lastSettledRound = serverState.roundId;
-          const st = serverState.settlement;
-          if (st.payout > 0) {
-            setToast(\`🎉 CHÚC MỪNG BẠN THẮNG +\${fmtMoney(st.payout)}!\`, "win");
-            if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
-          }
-        }
+        badge.textContent = `${serverState.timeLeft}s`;
       }
 
       renderChips();
@@ -1577,7 +2122,7 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       if (typeof serverState.balance === "number") {
         document.getElementById("balanceDisplay").textContent = fmtMoney(serverState.balance);
       }
-      if (serverState.history) {
+      if (serverState.history && (serverState.phase === "BETTING" || bowlManuallyOpened)) {
         renderBeads(serverState.history);
       }
     }
@@ -1658,23 +2203,11 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
     const usedRecentChats = new Set();
     let lastChatRoundAnnounced = -1;
     let myTotalWonAmount = 0;
-    let debateState = null; // Lưu luồng tranh cãi giữa 2 người chơi
+    let debateState = null;
 
     function pickRandomUser(excludeName = "") {
       const pool = BOT_USERNAMES.filter(u => u !== excludeName);
       return pool[Math.floor(Math.random() * pool.length)];
-    }
-
-    function pickUniqueLine(candidates) {
-      const fresh = candidates.filter(line => !usedRecentChats.has(line));
-      const list = fresh.length > 0 ? fresh : candidates;
-      const chosen = list[Math.floor(Math.random() * list.length)];
-      usedRecentChats.add(chosen);
-      if (usedRecentChats.size > 45) {
-        const first = usedRecentChats.values().next().value;
-        usedRecentChats.delete(first);
-      }
-      return chosen;
     }
 
     function analyzeBeadPattern(history) {
@@ -1693,7 +2226,7 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
           type: "BET",
           side: last === 1 ? "T" : "X",
           streak,
-          desc: \`bệt \${last === 1 ? "tài" : "xỉu"} \${streak} tay\`
+          desc: `bệt ${last === 1 ? "chẵn" : "lẻ"} ${streak} tay`
         };
       }
       if (tail4 === "1010" || tail4 === "0101") {
@@ -1753,7 +2286,7 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       const h = serverState && serverState.history ? serverState.history : [1,0,1,1,0,0,1,0,1,1,1,0,1,0,1,1];
       const pat = analyzeBeadPattern(h);
       const verifiedCoins = serverState ? lockedResultByRound.get(serverState.roundId) : null;
-      const isResultPhase = serverState && serverState.phase === "RESULT" && Array.isArray(verifiedCoins);
+      const isResultPhase = serverState && serverState.phase === "RESULT" && Array.isArray(verifiedCoins) && bowlManuallyOpened;
 
       const s = Math.random() < 0.56 ? (pat.side === "T" ? "c" : "l") : pickOne(["c", "l"]);
       const opp = s === "c" ? "l" : "c";
@@ -1769,49 +2302,49 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
         const winS = isEven ? "c" : "l";
         const loseS = isEven ? "l" : "c";
         const winWord = isEven ? pickOne(["c", "chẵn"]) : pickOne(["l", "lẻ"]);
-        const desc = redCnt === 4 ? "4 đỏ" : redCnt === 0 ? "4 trắng" : \`\${redCnt} đỏ \${4 - redCnt} trắng\`;
+        const desc = redCnt === 4 ? "4 đỏ" : redCnt === 0 ? "4 trắng" : `${redCnt} đỏ ${4 - redCnt} trắng`;
 
         if (redCnt === 4 || redCnt === 0) {
           return pickOne([
-            \`nổ tứ tử \${desc} x3 \${emotion}\`,
-            \`húp tứ \${desc} ấm \${amt}\`,
-            \`ra \${desc} thật kìa x3 tiền\`
+            `nổ tứ tử ${desc} x14.5 ${emotion}`,
+            `húp tứ ${desc} ấm ${amt}`,
+            `ra ${desc} thật kìa ăn đậm luôn`
           ]);
         }
 
         const resultMakers = [
-          () => \`húp \${winWord} \${desc} \${emotion}\`,
-          () => \`ăn \${winS} \${amt} ngọt nước\`,
-          () => \`\${desc} \${winWord} nét\`,
-          () => \`ra \${desc} \${winWord} r\`,
-          () => \`gãy \${loseS} \${amt} cay vl\`,
-          () => \`vừa bẻ sang \${winS} kịp lúc\`,
-          () => \`thông \${winS} r ae ơi\`,
-          () => \`gỡ dc tay \${winWord} mừng rớt nc mắt\`,
-          () => \`đúng nhịp cầu \${winWord} luôn\`
+          () => `húp ${winWord} ${desc} ${emotion}`,
+          () => `ăn ${winS} ${amt} ngọt nước`,
+          () => `${desc} ${winWord} nét`,
+          () => `ra ${desc} ${winWord} r`,
+          () => `gãy ${loseS} ${amt} cay vl`,
+          () => `vừa bẻ sang ${winS} kịp lúc`,
+          () => `thông ${winS} r ae ơi`,
+          () => `gỡ dc tay ${winWord} mừng rớt nc mắt`,
+          () => `đúng nhịp cầu ${winWord} luôn`
         ];
         return pickOne(resultMakers)();
       }
 
       const bettingMakers = [
-        () => \`\${verbBet} \${s} \${amt}\${tailTag}\`,
-        () => \`tay này \${sWord} sáng cửa\${tailTag}\`,
-        () => \`đang \${pat.desc} cứ \${s} mà đi\`,
-        () => \`cầu 123 rõ thế này \${verbBet} \${s}\`,
-        () => \`gãy tay trước r tay này gỡ \${s} \${amt}\`,
-        () => \`\${s} \${amt} r chờ mở bát thôi\`,
-        () => \`ae thấy cầu này \${sWord} ổn ko\`,
-        () => \`bẻ \${opp} sang \${s} phát xem sao\`,
-        () => \`xin vía húp tay \${s} này\`,
-        () => \`nay ăn non dc \${pickOne(["500k", "1m", "2m"])} r đánh nhỏ thôi\`,
-        () => \`cầu đang đẹp ae đừng bẻ vội\`,
-        () => \`vừa vào bàn thấy \${pat.desc} luôn\`,
-        () => \`tay này đánh thăm dò \${s} \${pickOne(["10k", "20k", "50k"])}\`,
-        () => \`chốt \${sWord} r run tay quá ae\`,
-        () => \`nãy h toàn về \${sWord} luôn ấy\`,
-        () => \`ai đang dây đỏ cho xin 1 cửa chuẩn\`,
-        () => \`nhịp \${pat.type} chạy mượt phết\`,
-        () => \`thôi tay này ngồi soi cầu đã\`
+        () => `${verbBet} ${s} ${amt}${tailTag}`,
+        () => `tay này ${sWord} sáng cửa${tailTag}`,
+        () => `đang ${pat.desc} cứ ${s} mà đi`,
+        () => `cầu 123 rõ thế này ${verbBet} ${s}`,
+        () => `gãy tay trước r tay này gỡ ${s} ${amt}`,
+        () => `${s} ${amt} r chờ nặn bát thôi`,
+        () => `ae thấy cầu này ${sWord} ổn ko`,
+        () => `bẻ ${opp} sang ${s} phát xem sao`,
+        () => `xin vía húp tay ${s} này`,
+        () => `nay ăn non dc ${pickOne(["500k", "1m", "2m"])} r đánh nhỏ thôi`,
+        () => `cầu đang đẹp ae đừng bẻ vội`,
+        () => `vừa vào bàn thấy ${pat.desc} luôn`,
+        () => `tay này đánh thăm dò ${s} ${pickOne(["10k", "20k", "50k"])}`,
+        () => `chốt ${sWord} r run tay quá ae`,
+        () => `nãy h toàn về ${sWord} luôn ấy`,
+        () => `ai đang dây đỏ cho xin 1 cửa chuẩn`,
+        () => `nhịp ${pat.type} chạy mượt phết`,
+        () => `thôi tay này ngồi soi cầu đã`
       ];
       return pickOne(bettingMakers)();
     }
@@ -1819,16 +2352,15 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
     function generateContextualChat() {
       const userA = pickRandomUser();
 
-      // Tối đa chỉ 12% cơ hội có 1 câu bình luận ngắn nối tiếp, tuyệt đối không cãi nhau triền miên
       if (debateState && debateState.step === 1) {
         const { userA: prevUser, sideA } = debateState;
         debateState = null;
         const userB = pickRandomUser(prevUser);
         const oppS = sideA === "C" ? "l" : "c";
         const reply = pickOne([
-          \`@\${prevUser} t lại nghiêng về \${oppS} hơn\`,
-          \`thử theo \${prevUser} tay này xem\`,
-          \`@\${prevUser} cầu này \${oppS} cũng đẹp mà\`
+          `@${prevUser} t lại nghiêng về ${oppS} hơn`,
+          `thử theo ${prevUser} tay này xem`,
+          `@${prevUser} cầu này ${oppS} cũng đẹp mà`
         ]);
         recordChatHistory(reply);
         return { user: userB, text: reply };
@@ -1882,8 +2414,8 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       if (!feed) return;
       const item = document.createElement("div");
       item.className = "chat-msg" + (isMe ? " me" : "");
-      const vipHtml = vip ? \`<span class="chat-vip">\${escapeHtml(vip)}</span>\` : "";
-      item.innerHTML = \`\${vipHtml}<span class="chat-user">\${escapeHtml(user)}:</span><span class="chat-text">\${escapeHtml(text)}</span>\`;
+      const vipHtml = vip ? `<span class="chat-vip">${escapeHtml(vip)}</span>` : "";
+      item.innerHTML = `${vipHtml}<span class="chat-user">${escapeHtml(user)}:</span><span class="chat-text">${escapeHtml(text)}</span>`;
       feed.appendChild(item);
       while (feed.children.length > 35) {
         feed.removeChild(feed.firstChild);
@@ -1921,15 +2453,14 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       dismissKeyboard();
       if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred("light");
 
-      // Nếu người chơi chat nhắc tới tài/xỉu/cầu -> người chơi khác phản hồi tự nhiên sau 1.2s
       const lower = val.toLowerCase();
       if (lower.includes("chẵn") || lower.includes("lẻ") || lower.startsWith("c") || lower.startsWith("l") || lower.includes("cầu")) {
         setTimeout(() => {
           const responder = pickRandomUser(myName);
-          const isMentionTai = lower.includes("chẵn") || /^c(\\s|\\d|$)/.test(lower);
-          const replyText = isMentionTai
-            ? \`@\${myName} chuẩn luôn, t cũng đang kết tài tay này\`
-            : \`@\${myName} ngược máu r, t đang vã ngược lại xem ai húp\`;
+          const isMentionChan = lower.includes("chẵn") || /^c(\s|\d|$)/.test(lower);
+          const replyText = isMentionChan
+            ? `@${myName} chuẩn luôn, t cũng đang kết chẵn tay này`
+            : `@${myName} ngược máu r, t đang vã ngược lại xem ai húp`;
           appendChatMessage(responder, replyText, "", false);
         }, 1200);
       }
@@ -1942,7 +2473,7 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       const onlineEl = document.getElementById("onlineChatCount");
       if (onlineEl) {
         const cnt = 115 + Math.floor(Math.random() * 48);
-        onlineEl.textContent = \`🟢 \${cnt}\`;
+        onlineEl.textContent = `🟢 ${cnt}`;
       }
     }
 
@@ -1969,15 +2500,15 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       listEl.innerHTML = sorted.map((item, idx) => {
         const rank = idx + 1;
         const medal = rank === 1 ? "👑" : rank;
-        return \`
-          <div class="top-win-item rank-\${rank}">
+        return `
+          <div class="top-win-item rank-${rank}">
             <div class="top-win-top">
-              <span class="rank-badge">\${medal}</span>
-              <span class="top-win-name">\${escapeHtml(item.name)}</span>
+              <span class="rank-badge">${medal}</span>
+              <span class="top-win-name">${escapeHtml(item.name)}</span>
             </div>
-            <div class="top-win-amount">+\${fmtCompactWin(item.amount)}</div>
+            <div class="top-win-amount">+${fmtCompactWin(item.amount)}</div>
           </div>
-        \`;
+        `;
       }).join("");
     }
 
@@ -2010,17 +2541,19 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
         tg.ready();
         tg.expand();
       }
+      resizeFxCanvas();
+      window.addEventListener("resize", resizeFxCanvas);
+      init3DCoins();
+      initBowlDragInteraction();
       renderChips();
       renderBeads();
-      [1, 0, 1, 0].forEach((v, i) => {
-        const el = document.getElementById("coin" + (i + 1));
-        if (el) el.className = "xd-coin xd-coin-" + (i + 1) + (v === 1 ? " red" : " white");
-      });
       renderTopWinners();
+
       for (let i = 0; i < 5; i++) {
         const initMsg = generateContextualChat();
         appendChatMessage(initMsg.user, initMsg.text, "", false);
       }
+
       const chatInputEl = document.getElementById("chatInput");
       if (chatInputEl) {
         chatInputEl.addEventListener("keydown", (ev) => {
@@ -2047,19 +2580,17 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
         tickLocalClockFast();
         const estServerSec = Math.floor((Date.now() + serverTimeOffsetMs) / 1000);
         const mod = estServerSec % 40;
-        // Chạm đúng giây mở bát (mod === 30) hoặc phiên mới (mod === 0) -> lấy kết quả & cộng tiền thưởng ngay lập tức
         if ((mod === 30 || mod === 0) && lastTriggeredBoundarySec !== estServerSec) {
           lastTriggeredBoundarySec = estServerSec;
           syncServerState(true).then(() => {
-            bumpLeaderboardOnRoundResult();
             if (mod === 30 && serverState && !serverState.settlement) {
-              setTimeout(() => syncServerState(true).then(() => bumpLeaderboardOnRoundResult()), 300);
+              setTimeout(() => syncServerState(true), 300);
             }
           });
         }
       }, 100);
       setInterval(() => {
-        syncServerState().then(() => bumpLeaderboardOnRoundResult());
+        syncServerState();
       }, 500);
       setInterval(spawnVirtualChat, 3600);
     }
