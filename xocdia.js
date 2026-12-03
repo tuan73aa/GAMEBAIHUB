@@ -7,7 +7,7 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Xóc Đĩa 3D - Game Bài Hub</title>
+  <title>Xóc Đĩa - Game Bài Hub</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
@@ -275,21 +275,15 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
     .table-board {
       position: relative;
       overflow: hidden;
-      background-color: #16181f;
-      background-image:
-        radial-gradient(circle at 50% 44%, rgba(250, 204, 21, 0.14), transparent 56%),
-        linear-gradient(180deg, rgba(10, 12, 18, 0.32) 0%, rgba(10, 12, 18, 0.56) 100%),
-        url("__CHIEU_BG_URL__");
-      background-size: cover;
-      background-position: center;
-      background-repeat: no-repeat;
-      border: 2px solid rgba(246, 196, 83, 0.78);
-      border-radius: 24px;
-      padding: 8px 8px 11px;
+      background:
+        radial-gradient(circle at 50% 45%, rgba(251, 191, 36, 0.28) 0%, rgba(120, 53, 15, 0.72) 56%, rgba(30, 16, 6, 0.97) 100%);
+      border: 2.5px solid #fde047;
+      border-radius: 34px;
+      padding: 12px 10px 14px;
       box-shadow:
-        0 16px 36px rgba(0, 0, 0, 0.82),
-        0 0 22px rgba(246, 196, 83, 0.16),
-        inset 0 0 26px rgba(0, 0, 0, 0.48);
+        0 16px 36px rgba(0, 0, 0, 0.85),
+        inset 0 0 28px rgba(253, 224, 71, 0.28),
+        0 0 22px rgba(245, 158, 11, 0.25);
     }
 
     /* CANVAS PHÁO HOA & HẠT ÁNH KIM 3D */
@@ -336,14 +330,14 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       to { transform: scale(1.04); }
     }
 
-    /* 3 CỘT CÂN ĐỐI: CHẴN - BÁT ĐĨA 3D - LẺ */
+    /* 3 CỘT CÂN ĐỐI: CHẴN - BÁT ĐĨA - LẺ */
     .arena-row {
       position: relative;
       z-index: 10;
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 132px minmax(0, 1fr);
-      align-items: start;
-      gap: 5px;
+      grid-template-columns: minmax(0, 1fr) 134px minmax(0, 1fr);
+      align-items: center;
+      gap: 6px;
       width: 100%;
     }
 
@@ -352,10 +346,9 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 5px;
-      width: 132px;
+      gap: 6px;
+      width: 134px;
       position: relative;
-      padding-top: 0px;
     }
 
     /* =====================================================================
@@ -552,82 +545,68 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       height: 120px;
       border-radius: 50%;
       background:
-        radial-gradient(circle at 30% 24%, #ffffff 0%, #f8fafc 34%, #cbd5e1 72%, #475569 100%);
+        radial-gradient(circle at 32% 24%, #ffffff 0%, #fef9c3 18%, #e2e8f0 52%, #94a3b8 82%, #334155 100%);
       box-shadow:
-        0 14px 24px rgba(0, 0, 0, 0.8),
-        0 3px 0 #64748b,
-        inset 0 6px 14px rgba(255, 255, 255, 0.98),
-        inset 0 -9px 16px rgba(15, 23, 42, 0.62);
-      border: 1.5px solid rgba(255, 255, 255, 0.94);
+        0 14px 26px rgba(0, 0, 0, 0.82),
+        0 3px 0 #475569,
+        inset 0 5px 12px rgba(255, 255, 255, 0.98),
+        inset 0 -10px 18px rgba(15, 23, 42, 0.65),
+        0 0 0 2px rgba(253, 224, 71, 0.72);
+      border: 2px solid #fef08a;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       z-index: 20;
-      cursor: grab;
-      touch-action: none;
+      cursor: pointer;
+      touch-action: manipulation;
       transform: translate3d(0, 0, 0) rotateZ(0deg) scale(1);
-      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.42s ease;
       opacity: 1;
       backface-visibility: hidden;
     }
-    .ceramic-bowl.dragging {
-      transition: none;
-      cursor: grabbing;
+    .ceramic-bowl::before {
+      content: "";
+      position: absolute;
+      inset: 10px;
+      border-radius: 50%;
+      border: 1.5px dashed rgba(180, 83, 9, 0.42);
+      pointer-events: none;
     }
     .ceramic-bowl::after {
       content: "";
       position: absolute;
       top: 10px;
-      left: 20px;
-      width: 44px;
-      height: 20px;
+      left: 18px;
+      width: 48px;
+      height: 22px;
       border-radius: 50%;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.85), transparent);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.92), transparent);
       transform: rotate(-24deg);
       pointer-events: none;
     }
     .bowl-base-ring {
-      width: 56px;
-      height: 56px;
+      width: 58px;
+      height: 58px;
       border-radius: 50%;
-      background: radial-gradient(circle at 35% 30%, #1e293b 0%, #090d16 90%);
-      border: 1.5px solid #f6c453;
+      background: radial-gradient(circle at 35% 30%, #7f1d1d 0%, #450a0a 65%, #1c0505 100%);
+      border: 2px solid #fde047;
       box-shadow:
-        inset 0 3px 6px rgba(0, 0, 0, 0.78),
-        0 0 10px rgba(246, 196, 83, 0.38);
+        inset 0 3px 7px rgba(0, 0, 0, 0.82),
+        0 2px 8px rgba(0, 0, 0, 0.55),
+        0 0 12px rgba(253, 224, 71, 0.45);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 7.6px;
+      font-size: 7.8px;
       font-weight: 950;
-      color: #ffe699;
-      letter-spacing: 0.3px;
+      color: #fef08a;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+      letter-spacing: 0.4px;
       line-height: 1.15;
       text-align: center;
       padding: 3px;
       pointer-events: none;
-    }
-    .bowl-peek-hint {
-      position: absolute;
-      bottom: 8px;
-      font-size: 7.4px;
-      font-weight: 900;
-      color: #fef08a;
-      background: rgba(9, 13, 22, 0.82);
-      border: 1px solid rgba(246, 196, 83, 0.6);
-      padding: 1px 6px;
-      border-radius: 999px;
-      opacity: 0;
-      transform: translateY(3px);
-      transition: opacity 0.25s ease, transform 0.25s ease;
-      pointer-events: none;
-      white-space: nowrap;
-    }
-    .ceramic-bowl.can-peek .bowl-peek-hint {
-      opacity: 1;
-      transform: translateY(0);
-      animation: hintPulse 1.05s infinite alternate;
     }
     @keyframes hintPulse {
       from { transform: scale(0.95); }
@@ -670,18 +649,18 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
     .side-col {
       min-width: 0;
       width: 100%;
+      min-height: 118px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: 4px;
-      margin-top: -12px;
+      margin-top: 0;
       padding: 10px 4px;
-      border-radius: 16px;
-      background: linear-gradient(180deg, rgba(16, 20, 30, 0.72) 0%, rgba(10, 12, 18, 0.84) 100%);
-      backdrop-filter: blur(3px);
-      border: 1.5px solid rgba(255, 255, 255, 0.2);
-      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      border-radius: 18px;
+      background: linear-gradient(180deg, rgba(24, 15, 8, 0.74) 0%, rgba(15, 10, 5, 0.88) 100%);
+      border: 1.5px solid rgba(253, 224, 71, 0.36);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(253, 224, 71, 0.16);
       cursor: pointer;
       transition: transform 0.12s ease, border-color 0.2s ease, box-shadow 0.2s ease;
     }
@@ -749,11 +728,11 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
     .xd-sub-grid {
       position: relative;
       z-index: 10;
-      margin-top: 6px;
+      margin-top: 8px;
       display: grid;
       grid-template-columns: repeat(5, minmax(0, 1fr));
       gap: 4px;
-      width: 97%;
+      width: 94%;
       margin-left: auto;
       margin-right: auto;
     }
@@ -1133,7 +1112,7 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
 <body>
   <div class="top-bar">
     <div class="brand-title">
-      <span>⚪ XÓC ĐĨA 3D HUB</span>
+      <span>⚪ XÓC ĐĨA HUB</span>
     </div>
     <div class="top-actions">
       <button type="button" class="sound-btn" id="soundToggleBtn" onclick="toggleSoundFX()" title="Bật/Tắt âm thanh">🔊</button>
@@ -1146,7 +1125,7 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
 
   <div class="app-wrap">
     <div class="banner-header">
-      <div class="hero-taixiu">XÓC ĐĨA 3D</div>
+      <div class="hero-taixiu">XÓC ĐĨA</div>
       <div class="session-meta">
         <span id="roundCode">#7000001</span>
         <span class="live-pill">🟢 SERVER CHUNG LIVE</span>
@@ -1213,8 +1192,7 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
 
             <div class="ceramic-bowl" id="ceramicBowl">
               <div class="bowl-base-ring">GAME BÀI<br>HUB</div>
-              <div class="bowl-peek-hint" id="bowlPeekHint">KÉO NẶN BÁT</div>
-            </div>
+              </div>
             <div class="bowl-lift-shadow" id="bowlLiftShadow"></div>
           </div>
           <div class="hub-timer-pill" id="hubTimerBadge">30s</div>
@@ -1553,87 +1531,23 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
     }
 
     // =====================================================================
-    // TƯƠNG TÁC KÉO NẶN BÁT 3D BẰNG NGÓN TAY / CHUỘT
+    // TƯƠNG TÁC MỞ BÁT TỰ ĐỘNG & CHẠM MỞ NHANH (KHÔNG KÉO NẶN BÁT)
     // =====================================================================
     let bowlManuallyOpened = false;
-    let isDraggingBowl = false;
-    let dragStartX = 0;
-    let dragStartY = 0;
     let resultRevealTimer = null;
 
     function initBowlDragInteraction() {
       const bowl = document.getElementById("ceramicBowl");
       if (!bowl) return;
-
-      const onStart = (clientX, clientY) => {
+      bowl.addEventListener("click", () => {
         if (!serverState || serverState.phase !== "RESULT") return;
         if (!lockedResultByRound.has(serverState.roundId)) return;
         if (bowlManuallyOpened || bowl.classList.contains("opened")) return;
-        isDraggingBowl = true;
-        dragStartX = clientX;
-        dragStartY = clientY;
-        bowl.classList.add("dragging");
-      };
-
-      const onMove = (clientX, clientY) => {
-        if (!isDraggingBowl) return;
         if (resultRevealTimer) {
           clearTimeout(resultRevealTimer);
           resultRevealTimer = null;
         }
-        const dx = clientX - dragStartX;
-        const dy = clientY - dragStartY;
-        const dist = Math.hypot(dx, dy);
-        const rot = Math.max(-28, Math.min(28, dx * 0.22));
-        const arenaEl = document.getElementById("plateArena");
-        if (arenaEl && dist > 6) arenaEl.classList.remove("bowl-covered");
-        bowl.style.transform = \`translate3d(\${dx}px, \${dy}px, 0) rotateZ(\${rot}deg) scale(1.03)\`;
-
-        if (dist >= 104) {
-          isDraggingBowl = false;
-          bowl.classList.remove("dragging");
-          revealBowlNow(true);
-        }
-      };
-
-      const onEnd = (clientX, clientY) => {
-        if (!isDraggingBowl) return;
-        isDraggingBowl = false;
-        bowl.classList.remove("dragging");
-        const dist = Math.hypot(clientX - dragStartX, clientY - dragStartY);
-        if (dist < 8 || dist >= 92) {
-          revealBowlNow(true);
-        } else {
-          bowl.style.transform = "translate3d(0, 0, 0) rotateZ(0deg) scale(1)";
-          setTimeout(() => {
-            const arenaEl = document.getElementById("plateArena");
-            if (arenaEl && !bowlManuallyOpened && !isDraggingBowl) {
-              arenaEl.classList.add("bowl-covered");
-            }
-          }, 480);
-          if (!resultRevealTimer && !bowlManuallyOpened) {
-            resultRevealTimer = setTimeout(() => {
-              if (!isDraggingBowl) revealBowlNow(false);
-            }, 3800);
-          }
-        }
-      };
-
-      bowl.addEventListener("pointerdown", (e) => {
-        e.preventDefault();
-        bowl.setPointerCapture(e.pointerId);
-        onStart(e.clientX, e.clientY);
-      });
-      bowl.addEventListener("pointermove", (e) => {
-        if (!isDraggingBowl) return;
-        onMove(e.clientX, e.clientY);
-      });
-      bowl.addEventListener("pointerup", (e) => {
-        onEnd(e.clientX, e.clientY);
-      });
-      bowl.addEventListener("pointercancel", () => {
-        isDraggingBowl = false;
-        bowl.classList.remove("dragging");
+        revealBowlNow(true);
       });
     }
 
@@ -1687,7 +1601,6 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       const wasClosed = !bowl.classList.contains("opened");
       bowlManuallyOpened = true;
       if (arena) arena.classList.remove("bowl-covered");
-      bowl.classList.remove("can-peek");
       bowl.style.transform = "";
       bowl.classList.add("opened");
       scoreCircle.classList.add("visible");
@@ -1993,10 +1906,15 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
           Object.assign(serverState, prevSnapshot);
           setToast(data.error || "Không thể đặt cược!", "lose");
         } else if (pendingBetsCount <= 1) {
-          if (data.state && typeof data.state.serverNow === "number") {
-            serverTimeOffsetMs = data.state.serverNow - Date.now();
+          if (data.state) {
+            const clk = computeMonotonicClock();
+            data.state.roundId = clk.roundId;
+            data.state.elapsedInRound = clk.elapsed;
+            data.state.phase = clk.phase;
+            data.state.timeLeft = clk.timeLeft;
+            data.state.canBet = clk.canBet;
+            applyServerStateSafely(data.state);
           }
-          applyServerStateSafely(data.state);
           if (typeof data.newBalance === "number") {
             serverState.balance = data.newBalance;
           }
@@ -2077,8 +1995,8 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
 
       const myTAI = serverState.myBetTAI || 0;
       const myXIU = serverState.myBetXIU || 0;
-      document.getElementById("myBetTAI").textContent = myTAI > 0 ? \`Đã cược: \${fmtNum(myTAI)}đ\` : "";
-      document.getElementById("myBetXIU").textContent = myXIU > 0 ? \`Đã cược: \${fmtNum(myXIU)}đ\` : "";
+      document.getElementById("myBetTAI").textContent = myTAI > 0 ? \`\${fmtNum(myTAI)}đ\` : "";
+      document.getElementById("myBetXIU").textContent = myXIU > 0 ? \`\${fmtNum(myXIU)}đ\` : "";
 
       document.getElementById("colTAI").classList.toggle("selected", myTAI > 0);
       document.getElementById("colXIU").classList.toggle("selected", myXIU > 0);
@@ -2102,12 +2020,11 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       if (lastRenderedRound !== serverState.roundId) {
         lastRenderedRound = serverState.roundId;
         bowlManuallyOpened = false;
-        isDraggingBowl = false;
         if (resultRevealTimer) {
           clearTimeout(resultRevealTimer);
           resultRevealTimer = null;
         }
-        bowl.classList.remove("opened", "can-peek", "dragging");
+        bowl.classList.remove("opened", "can-peek");
         bowl.style.transform = "";
         if (arena) arena.classList.add("bowl-covered");
         if (plate) plate.classList.remove("win-glow");
@@ -2148,12 +2065,11 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
 
           if (!bowlManuallyOpened) {
             statusEl.classList.remove("hidden", "urgent");
-            statusEl.textContent = "KÉO HOẶC CHẠM BÁT ĐỂ MỞ";
-            bowl.classList.add("can-peek");
-            if (!resultRevealTimer && !isDraggingBowl) {
+            statusEl.textContent = "MỞ BÁT KẾT QUẢ";
+            if (!resultRevealTimer) {
               resultRevealTimer = setTimeout(() => {
-                if (!isDraggingBowl && !bowlManuallyOpened) revealBowlNow(false);
-              }, 3800);
+                if (!bowlManuallyOpened) revealBowlNow(false);
+              }, 1100);
             }
           } else {
             statusEl.classList.add("hidden");
@@ -2180,9 +2096,41 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       }
     }
 
+    // =====================================================================
+    // ĐỒNG HỒ ĐƠN ĐIỆU CHỐNG NHẢY LUNG TUNG (MONOTONIC SYNCED CLOCK)
+    // =====================================================================
     let syncSeq = 0;
     let serverTimeOffsetMs = 0;
+    let hasCalibratedClock = false;
     let isSyncingNow = false;
+    let lastMonotonicRound = -1;
+    let lastMonotonicPhase = "";
+    let lastMonotonicTimeLeft = 999;
+
+    function computeMonotonicClock() {
+      const estServerMs = Date.now() + serverTimeOffsetMs;
+      const estServerSec = Math.floor(estServerMs / 1000);
+      const roundId = 7000000 + Math.floor(estServerSec / 40);
+      const elapsed = estServerSec % 40;
+      const isBetting = elapsed < 30;
+      const phase = isBetting ? "BETTING" : "RESULT";
+      let timeLeft = isBetting ? (30 - elapsed) : (40 - elapsed);
+
+      // Chống nhảy ngược số giây trong cùng 1 phiên & 1 pha
+      if (roundId === lastMonotonicRound && phase === lastMonotonicPhase) {
+        if (timeLeft > lastMonotonicTimeLeft) {
+          timeLeft = lastMonotonicTimeLeft;
+        }
+      } else {
+        lastMonotonicRound = roundId;
+        lastMonotonicPhase = phase;
+      }
+      lastMonotonicTimeLeft = timeLeft;
+
+      const canBet = isBetting && timeLeft > 5;
+      return { roundId, elapsed, phase, timeLeft, canBet };
+    }
+
     async function syncServerState(force = false) {
       if (isSubmitting && !force) return;
       if (isSyncingNow && !force) return;
@@ -2198,11 +2146,29 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
         const data = await res.json();
         if (mySeq !== syncSeq || (isSubmitting && !force)) return;
         if (data.ok && data.state) {
-          if (typeof data.state.serverNow === "number") {
-            const rttHalf = Math.floor((Date.now() - reqStart) / 2);
-            serverTimeOffsetMs = (data.state.serverNow + rttHalf) - Date.now();
+          const reqEnd = Date.now();
+          const rtt = reqEnd - reqStart;
+          if (typeof data.state.serverNow === "number" && rtt < 2500) {
+            const measuredOffset = (data.state.serverNow + Math.floor(rtt / 2)) - reqEnd;
+            if (!hasCalibratedClock) {
+              serverTimeOffsetMs = measuredOffset;
+              hasCalibratedClock = true;
+            } else {
+              const drift = measuredOffset - serverTimeOffsetMs;
+              // Chỉ hiệu chỉnh nhẹ nếu lệch lớn hơn 900ms để số giây đếm đều 1s/nhịp, không nhảy giật
+              if (Math.abs(drift) > 900) {
+                serverTimeOffsetMs += Math.round(drift * 0.35);
+              }
+            }
           }
-          applyServerStateSafely(data.state);
+          const incoming = data.state;
+          const clk = computeMonotonicClock();
+          incoming.roundId = clk.roundId;
+          incoming.elapsedInRound = clk.elapsed;
+          incoming.phase = clk.phase;
+          incoming.timeLeft = clk.timeLeft;
+          incoming.canBet = clk.canBet;
+          applyServerStateSafely(incoming);
           updateUI();
         }
       } catch (e) {} finally {
@@ -2212,33 +2178,28 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
 
     function tickLocalClockFast() {
       if (!serverState) return;
-      const estServerSec = Math.floor((Date.now() + serverTimeOffsetMs) / 1000);
-      const roundId = 7000000 + Math.floor(estServerSec / 40);
-      const elapsed = estServerSec % 40;
-      const isBetting = elapsed < 30;
-      const timeLeft = isBetting ? (30 - elapsed) : (40 - elapsed);
-      const canBet = isBetting && timeLeft > 5;
+      const clk = computeMonotonicClock();
 
       if (
-        serverState.roundId !== roundId ||
-        serverState.phase !== (isBetting ? "BETTING" : "RESULT") ||
-        serverState.timeLeft !== timeLeft ||
-        serverState.canBet !== canBet
+        serverState.roundId !== clk.roundId ||
+        serverState.phase !== clk.phase ||
+        serverState.timeLeft !== clk.timeLeft ||
+        serverState.canBet !== clk.canBet
       ) {
-        const roundChanged = serverState.roundId !== roundId;
-        serverState.roundId = roundId;
-        serverState.elapsedInRound = elapsed;
-        serverState.phase = isBetting ? "BETTING" : "RESULT";
-        serverState.timeLeft = timeLeft;
-        serverState.canBet = canBet;
+        const roundChanged = serverState.roundId !== clk.roundId;
+        serverState.roundId = clk.roundId;
+        serverState.elapsedInRound = clk.elapsed;
+        serverState.phase = clk.phase;
+        serverState.timeLeft = clk.timeLeft;
+        serverState.canBet = clk.canBet;
         if (roundChanged) {
           serverState.coins = null;
           serverState.coinsRoundId = null;
           serverState.settlement = null;
         }
-        if (lockedResultByRound.has(roundId)) {
-          serverState.coins = lockedResultByRound.get(roundId);
-          serverState.coinsRoundId = roundId;
+        if (lockedResultByRound.has(clk.roundId)) {
+          serverState.coins = lockedResultByRound.get(clk.roundId);
+          serverState.coinsRoundId = clk.roundId;
         }
         updateUI();
       }
@@ -2637,14 +2598,14 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
           lastTriggeredBoundarySec = estServerSec;
           syncServerState(true).then(() => {
             if (mod === 30 && serverState && !serverState.settlement) {
-              setTimeout(() => syncServerState(true), 300);
+              setTimeout(() => syncServerState(true), 350);
             }
           });
         }
-      }, 100);
+      }, 150);
       setInterval(() => {
         syncServerState();
-      }, 500);
+      }, 1000);
       setInterval(spawnVirtualChat, 3600);
     }
 
@@ -3004,8 +2965,8 @@ export async function handleXocDiaCallback(data, chatId, messageId, userId, conf
         reply_markup: {
           inline_keyboard: [
             [
-              { text: "🔴 ĐẶT CHẴN", callback_data: "xd_side_CHAN" },
-              { text: "⚪️ ĐẶT LẺ", callback_data: "xd_side_LE" },
+              { text: "🔴 CHẴN", callback_data: "xd_side_CHAN" },
+              { text: "⚪️ LẺ", callback_data: "xd_side_LE" },
             ],
             [
               { text: `⚪️⚪️⚪️⚪️ (1:${tuRate})`, callback_data: "xd_side_W4" },
@@ -3030,8 +2991,8 @@ export async function handleXocDiaCallback(data, chatId, messageId, userId, conf
   if (data.startsWith("xd_side_")) {
     const side = data.replace("xd_side_", "");
     const xdLabels = {
-      CHAN: "🔴 ĐẶT CHẴN",
-      LE: "⚪️ ĐẶT LẺ",
+      CHAN: "🔴 CHẴN",
+      LE: "⚪️ LẺ",
       W4: "⚪️⚪️⚪️⚪️ (4 Trắng)",
       R4: "🔴🔴🔴🔴 (4 Đỏ)",
       R3W1: "🔴🔴🔴⚪️ (3 Đỏ 1 Trắng)",
@@ -3082,8 +3043,8 @@ export async function handleXocDiaCallback(data, chatId, messageId, userId, conf
 // =========================================================================
 async function playXocDiaRound(chatId, messageId, userId, side, amount, isAllIn, config, env, botToken, getUserBalance, setUserBalance, callTelegram) {
   const xdLabels = {
-    CHAN: "🔴 ĐẶT CHẴN",
-    LE: "⚪️ ĐẶT LẺ",
+    CHAN: "🔴 CHẴN",
+    LE: "⚪️ LẺ",
     W4: "⚪️⚪️⚪️⚪️ (4 Trắng)",
     R4: "🔴🔴🔴🔴 (4 Đỏ)",
     R3W1: "🔴🔴🔴⚪️ (3 Đỏ 1 Trắng)",
@@ -3229,8 +3190,8 @@ async function playXocDiaRound(chatId, messageId, userId, side, amount, isAllIn,
       reply_markup: {
         inline_keyboard: [
           [
-            { text: "🔴 ĐẶT CHẴN", callback_data: "xd_side_CHAN" },
-            { text: "⚪️ ĐẶT LẺ", callback_data: "xd_side_LE" },
+            { text: "🔴 CHẴN", callback_data: "xd_side_CHAN" },
+            { text: "⚪️ LẺ", callback_data: "xd_side_LE" },
           ],
           [{ text: "🎮 Chọn game khác", callback_data: "back_to_games" }],
         ],
