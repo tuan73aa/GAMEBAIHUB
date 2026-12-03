@@ -270,27 +270,29 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
     }
 
     /* =====================================================================
-       KHUNG BÀN CƯỢC 3D CÂN ĐỐI + NỀN CHIẾU + ÁNH SÁNG ĐỘNG
+       KHUNG BÀN CƯỢC 3D PHONG CÁCH LONG HỔ (KHÔNG DÙNG ẢNH NỀN)
        ===================================================================== */
     .table-board {
       position: relative;
       overflow: hidden;
-      background-color: #15171e;
-      background-image:
-        radial-gradient(circle at 50% 45%, rgba(255, 224, 130, 0.14) 0%, rgba(10, 12, 18, 0.35) 62%, rgba(7, 9, 14, 0.68) 100%),
-        url("__CHIEU_BG_URL__");
-      background-size: 100% 100%, cover;
-      background-position: center, center;
-      background-repeat: no-repeat, no-repeat;
-      border: 2px solid rgba(246, 196, 83, 0.82);
-      border-radius: 24px;
-      padding: 12px 8px 16px;
+      background:
+        radial-gradient(circle at 50% 45%, rgba(251, 191, 36, 0.34) 0%, rgba(146, 64, 14, 0.72) 56%, rgba(45, 22, 6, 0.96) 100%);
+      border: 2.5px solid #fde047;
+      border-radius: 34px;
+      padding: 12px 8px 14px;
       box-shadow:
-        0 18px 38px rgba(0, 0, 0, 0.85),
-        inset 0 0 28px rgba(0, 0, 0, 0.55),
-        0 0 22px rgba(246, 196, 83, 0.18);
-      perspective: 950px;
+        0 16px 36px rgba(0, 0, 0, 0.85),
+        inset 0 0 28px rgba(253, 224, 71, 0.32),
+        0 0 22px rgba(245, 158, 11, 0.25);
       transform-style: preserve-3d;
+    }
+    .table-board::before {
+      content: "";
+      position: absolute;
+      inset: 4px;
+      border-radius: 29px;
+      border: 1px solid rgba(254, 240, 138, 0.35);
+      pointer-events: none;
     }
 
     /* Canvas hiệu ứng hạt vàng, pháo sáng & chip bay */
@@ -338,13 +340,13 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       to { transform: scale(1.04); }
     }
 
-    /* 3 CỘT CÂN ĐỐI */
+    /* 3 CỘT CÂN ĐỐI: TÀI - BÁT ĐĨA - XỈU */
     .arena-row {
       position: relative;
       z-index: 10;
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 136px minmax(0, 1fr);
-      align-items: center;
+      grid-template-columns: minmax(0, 1fr) 130px minmax(0, 1fr);
+      align-items: stretch;
       gap: 6px;
       width: 100%;
     }
@@ -355,46 +357,43 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       align-items: center;
       justify-content: center;
       gap: 6px;
-      width: 136px;
+      width: 130px;
       position: relative;
+      padding-top: 2px;
     }
 
     /* =====================================================================
-       SÂN KHẤU ĐĨA SỨ 3D + 3 XÚC XẮC LẬP PHƯƠNG 3D + BÁT ÚP 3D TƯƠNG TÁC
+       SÂN KHẤU ĐĨA SỨ 3D + 3 XÚC XẮC NGÀ CAO CẤP + BÁT SỨ TRẮNG TRƠN
        ===================================================================== */
     .plate-arena {
       position: relative;
-      width: 134px;
-      height: 134px;
+      width: 126px;
+      height: 126px;
       margin: 0 auto;
       display: flex;
       align-items: center;
       justify-content: center;
       z-index: 8;
       flex-shrink: 0;
-      perspective: 720px;
-      transform-style: preserve-3d;
     }
 
-    /* Đĩa sứ 3D nghiêng nhẹ tạo chiều sâu thực */
+    /* Đĩa sứ 3D cân đối */
     .ceramic-plate {
       position: relative;
-      width: 130px;
-      height: 130px;
+      width: 124px;
+      height: 124px;
       border-radius: 50%;
-      background: radial-gradient(circle at 30% 26%, #ffffff 0%, #f1f5f9 55%, #cbd5e1 85%, #64748b 100%);
+      background: radial-gradient(circle at 32% 26%, #ffffff 0%, #f8fafc 52%, #cbd5e1 86%, #64748b 100%);
       box-shadow:
-        0 14px 24px rgba(0, 0, 0, 0.78),
+        0 12px 22px rgba(0, 0, 0, 0.78),
         0 4px 0 #94a3b8,
         0 7px 0 #475569,
         inset 0 3px 6px rgba(255, 255, 255, 0.98),
-        inset 0 -6px 12px rgba(15, 23, 42, 0.35);
-      border: 2.5px solid #f8fafc;
+        inset 0 -5px 10px rgba(15, 23, 42, 0.32);
+      border: 2px solid #ffffff;
       display: flex;
       align-items: center;
       justify-content: center;
-      transform: rotateX(16deg);
-      transform-style: preserve-3d;
       transition: box-shadow 0.3s ease;
     }
     .ceramic-plate.win-glow {
@@ -407,40 +406,46 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
     }
 
     .ceramic-plate-inner {
-      width: 96px;
-      height: 96px;
+      width: 92px;
+      height: 92px;
       border-radius: 50%;
-      border: 1.5px solid rgba(217, 119, 6, 0.42);
-      background: radial-gradient(circle at 38% 32%, #ffffff 0%, #e2e8f0 78%, #cbd5e1 100%);
+      border: 1.5px solid rgba(148, 163, 184, 0.55);
+      background: radial-gradient(circle at 38% 32%, #ffffff 0%, #f1f5f9 75%, #cbd5e1 100%);
       box-shadow:
-        inset 0 5px 10px rgba(0, 0, 0, 0.25),
-        inset 0 -2px 4px rgba(255, 255, 255, 0.85);
+        inset 0 4px 9px rgba(15, 23, 42, 0.24),
+        inset 0 -2px 4px rgba(255, 255, 255, 0.9);
       position: relative;
-      transform-style: preserve-3d;
+      overflow: hidden;
+      transition: opacity 0.18s ease;
+    }
+    /* Ẩn xúc xắc hoàn toàn bên trong khi bát đang úp hoặc đang xóc -> tuyệt đối không bao giờ lồi ra ngoài bát */
+    .plate-arena.bowl-covered .ceramic-plate-inner {
+      opacity: 0;
+      visibility: hidden;
     }
 
     /* =====================================================================
-       XÚC XẮC LẬP PHƯƠNG 3D THỰC THỤ (6 MẶT CSS 3D + ĐỔ BÓNG + LĂN 3 TRỤC)
+       XÚC XẮC NGÀ VOI 3D SẮC NÉT (BO GÓC MỊN, CHẤM BÓNG SÂU, ĐỔ BÓNG THẬT)
        ===================================================================== */
     .dice-slot {
       position: absolute;
-      width: 28px;
-      height: 28px;
-      perspective: 320px;
+      width: 27px;
+      height: 27px;
+      perspective: 360px;
       transform-style: preserve-3d;
       z-index: 6;
     }
-    .dice-slot-1 { top: 10px; left: 34px; }
-    .dice-slot-2 { bottom: 13px; left: 13px; }
-    .dice-slot-3 { bottom: 13px; right: 13px; }
+    .dice-slot-1 { top: 10px; left: 32px; }
+    .dice-slot-2 { bottom: 13px; left: 12px; }
+    .dice-slot-3 { bottom: 13px; right: 12px; }
 
     .die-shadow {
       position: absolute;
-      inset: 2px;
-      border-radius: 7px;
-      background: rgba(15, 23, 42, 0.48);
-      filter: blur(3px);
-      transform: translateZ(-2px) translate(2px, 4px);
+      inset: 1px;
+      border-radius: 8px;
+      background: radial-gradient(circle, rgba(15, 23, 42, 0.55) 20%, rgba(15, 23, 42, 0) 75%);
+      filter: blur(2.5px);
+      transform: translate(2.5px, 4px);
     }
 
     .cube-3d {
@@ -448,54 +453,57 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       height: 100%;
       position: relative;
       transform-style: preserve-3d;
-      transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
-      transform: translateZ(14px) rotateX(-18deg) rotateY(22deg) rotateZ(0deg);
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      transform: translateZ(13.5px) rotateX(-14deg) rotateY(16deg) rotateZ(0deg);
     }
     .cube-3d.rolling {
-      animation: diceTumble3D 0.65s cubic-bezier(0.36, 0.07, 0.19, 0.97) infinite;
+      animation: diceTumble3D 0.6s cubic-bezier(0.36, 0.07, 0.19, 0.97) infinite;
     }
     @keyframes diceTumble3D {
-      0%   { transform: translateZ(26px) rotateX(0deg) rotateY(0deg) rotateZ(0deg); }
-      25%  { transform: translateZ(38px) rotateX(190deg) rotateY(120deg) rotateZ(65deg); }
-      50%  { transform: translateZ(28px) rotateX(360deg) rotateY(250deg) rotateZ(140deg); }
-      75%  { transform: translateZ(36px) rotateX(520deg) rotateY(380deg) rotateZ(240deg); }
-      100% { transform: translateZ(26px) rotateX(720deg) rotateY(540deg) rotateZ(360deg); }
+      0%   { transform: translateZ(13.5px) rotateX(0deg) rotateY(0deg) rotateZ(0deg); }
+      50%  { transform: translateZ(16px) rotateX(360deg) rotateY(240deg) rotateZ(120deg); }
+      100% { transform: translateZ(13.5px) rotateX(720deg) rotateY(540deg) rotateZ(360deg); }
     }
 
     .cube-face {
       position: absolute;
-      width: 28px;
-      height: 28px;
-      border-radius: 6px;
-      background: linear-gradient(145deg, #ffffff 0%, #f8fafc 58%, #cbd5e1 100%);
-      border: 1px solid #cbd5e1;
+      width: 27px;
+      height: 27px;
+      border-radius: 7px;
+      background: linear-gradient(145deg, #ffffff 0%, #fffbeb 48%, #e2e8f0 100%);
+      border: 1px solid rgba(148, 163, 184, 0.72);
       box-shadow:
-        inset 0 1.5px 2px #ffffff,
-        inset 0 -2px 3px rgba(100, 116, 139, 0.45);
+        inset 0 2px 2.5px #ffffff,
+        inset 0 -2.5px 3.5px rgba(71, 85, 105, 0.42),
+        0 1px 2px rgba(15, 23, 42, 0.25);
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       grid-template-rows: repeat(3, 1fr);
-      padding: 3.5px;
-      gap: 1.2px;
+      padding: 3.6px;
+      gap: 1.4px;
       backface-visibility: hidden;
     }
-    .cube-face.f1 { transform: rotateY(0deg) translateZ(14px); }
-    .cube-face.f6 { transform: rotateY(180deg) translateZ(14px); }
-    .cube-face.f2 { transform: rotateY(90deg) translateZ(14px); }
-    .cube-face.f5 { transform: rotateY(-90deg) translateZ(14px); }
-    .cube-face.f3 { transform: rotateX(90deg) translateZ(14px); }
-    .cube-face.f4 { transform: rotateX(-90deg) translateZ(14px); }
+    .cube-face.f1 { transform: rotateY(0deg) translateZ(13.5px); }
+    .cube-face.f6 { transform: rotateY(180deg) translateZ(13.5px); }
+    .cube-face.f2 { transform: rotateY(90deg) translateZ(13.5px); }
+    .cube-face.f5 { transform: rotateY(-90deg) translateZ(13.5px); }
+    .cube-face.f3 { transform: rotateX(90deg) translateZ(13.5px); }
+    .cube-face.f4 { transform: rotateX(-90deg) translateZ(13.5px); }
 
     .pip {
       width: 100%;
       height: 100%;
       border-radius: 50%;
-      background: radial-gradient(circle at 32% 32%, #334155, #020617 85%);
-      box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.85);
+      background: radial-gradient(circle at 35% 32%, #475569 0%, #0f172a 62%, #020617 100%);
+      box-shadow:
+        inset 0 1px 1.2px rgba(0, 0, 0, 0.9),
+        0 0.5px 0.5px rgba(255, 255, 255, 0.85);
     }
     .pip.red {
-      background: radial-gradient(circle at 32% 32%, #f87171, #dc2626 55%, #7f1d1d 90%);
-      box-shadow: inset 0 1px 1.2px rgba(69, 10, 10, 0.8);
+      background: radial-gradient(circle at 35% 32%, #fca5a5 0%, #ef4444 45%, #991b1b 100%);
+      box-shadow:
+        inset 0 1px 1.2px rgba(69, 10, 10, 0.85),
+        0 0.5px 0.5px rgba(255, 255, 255, 0.85);
     }
     .pip.empty {
       background: transparent;
@@ -536,21 +544,23 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
     }
 
     /* =====================================================================
-       BÁT SỨ VÒM 3D CÓ THỂ KÉO NẶN BÁT HOẶC NHẤP MỞ NHANH
+       BÁT SỨ VÒM 3D TRẮNG TINH KHÔI (ĐÃ XOÁ VIỀN VÀNG) + KÉO NẶN BÁT
        ===================================================================== */
     .ceramic-bowl {
       position: absolute;
-      width: 126px;
-      height: 126px;
+      inset: 0;
+      margin: auto;
+      width: 122px;
+      height: 122px;
       border-radius: 50%;
       background:
-        radial-gradient(circle at 28% 24%, #ffffff 0%, #f1f5f9 28%, #94a3b8 68%, #1e293b 100%);
+        radial-gradient(circle at 30% 24%, #ffffff 0%, #f8fafc 34%, #cbd5e1 72%, #475569 100%);
       box-shadow:
-        0 16px 26px rgba(0, 0, 0, 0.85),
-        0 4px 0 #475569,
+        0 14px 24px rgba(0, 0, 0, 0.78),
+        0 3px 0 #64748b,
         inset 0 6px 14px rgba(255, 255, 255, 0.98),
-        inset 0 -10px 18px rgba(15, 23, 42, 0.78);
-      border: 2px solid #f8fafc;
+        inset 0 -9px 16px rgba(15, 23, 42, 0.62);
+      border: 1.5px solid rgba(255, 255, 255, 0.92);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -558,8 +568,8 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       z-index: 20;
       cursor: grab;
       touch-action: none;
-      transform: translate3d(0, 0, 56px) rotateX(16deg) rotateZ(0deg) scale(1);
-      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.52s ease;
+      transform: translate3d(0, 0, 0) rotateZ(0deg) scale(1);
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
       opacity: 1;
       backface-visibility: hidden;
     }
@@ -575,25 +585,25 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       width: 44px;
       height: 20px;
       border-radius: 50%;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.75), transparent);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.82), transparent);
       transform: rotate(-24deg);
       pointer-events: none;
     }
     .bowl-base-ring {
-      width: 58px;
-      height: 58px;
+      width: 56px;
+      height: 56px;
       border-radius: 50%;
-      background: radial-gradient(circle at 35% 30%, #1e293b 0%, #090d16 90%);
-      border: 2px solid #f6c453;
+      background: radial-gradient(circle at 35% 30%, #334155 0%, #0f172a 90%);
+      border: 1.5px solid rgba(226, 232, 240, 0.7);
       box-shadow:
-        inset 0 3px 6px rgba(0, 0, 0, 0.8),
-        0 0 12px rgba(246, 196, 83, 0.45);
+        inset 0 3px 6px rgba(0, 0, 0, 0.75),
+        0 2px 6px rgba(15, 23, 42, 0.45);
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 7.8px;
       font-weight: 950;
-      color: #ffe699;
+      color: #f8fafc;
       letter-spacing: 0.3px;
       line-height: 1.15;
       text-align: center;
@@ -626,22 +636,22 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       to { transform: scale(1.05); }
     }
 
-    /* HIỆU ỨNG XÓC BÁT 3D MẠNH MẼ */
+    /* HIỆU ỨNG XÓC BÁT GỌN GÀNG, CHẮC CHẮN */
     .plate-arena.shake-once {
-      animation: arenaShake3D 0.72s cubic-bezier(0.36, 0.07, 0.19, 0.97) 1;
+      animation: arenaShake3D 0.68s cubic-bezier(0.36, 0.07, 0.19, 0.97) 1;
     }
     @keyframes arenaShake3D {
-      0%   { transform: translate3d(0, 0, 0) rotateZ(0deg) rotateX(0deg) scale(1); }
-      14%  { transform: translate3d(-8px, -6px, 14px) rotateZ(-8deg) rotateX(10deg) scale(1.06); }
-      28%  { transform: translate3d(8px, 5px, 18px) rotateZ(8deg) rotateX(-8deg) scale(1.07); }
-      44%  { transform: translate3d(-7px, 6px, 15px) rotateZ(-6deg) rotateX(8deg) scale(1.05); }
-      60%  { transform: translate3d(7px, -5px, 12px) rotateZ(6deg) rotateX(-6deg) scale(1.04); }
-      78%  { transform: translate3d(-3px, 3px, 6px) rotateZ(-3deg) rotateX(3deg) scale(1.02); }
-      100% { transform: translate3d(0, 0, 0) rotateZ(0deg) rotateX(0deg) scale(1); }
+      0%   { transform: translate3d(0, 0, 0) rotateZ(0deg) scale(1); }
+      15%  { transform: translate3d(-7px, -5px, 0) rotateZ(-7deg) scale(1.04); }
+      30%  { transform: translate3d(7px, 4px, 0) rotateZ(7deg) scale(1.05); }
+      45%  { transform: translate3d(-6px, 5px, 0) rotateZ(-5deg) scale(1.04); }
+      62%  { transform: translate3d(6px, -4px, 0) rotateZ(5deg) scale(1.03); }
+      80%  { transform: translate3d(-2px, 2px, 0) rotateZ(-2deg) scale(1.01); }
+      100% { transform: translate3d(0, 0, 0) rotateZ(0deg) scale(1); }
     }
 
     .ceramic-bowl.opened {
-      transform: translate3d(105px, -85px, 72px) rotateZ(32deg) rotateX(20deg) scale(0.76) !important;
+      transform: translate3d(96px, -78px, 0) rotateZ(28deg) scale(0.76) !important;
       opacity: 0;
       pointer-events: none;
     }
@@ -671,47 +681,45 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
     }
 
     /* =====================================================================
-       2 CỬA CƯỢC TÀI / XỈU 3D NỔI + HIỆU ỨNG THẮNG + CHIP BAY
+       2 CỬA CƯỢC TÀI / XỈU CÂN ĐỐI ĐỒNG BỘ BÀN LONG HỔ
        ===================================================================== */
     .side-col {
       position: relative;
       min-width: 0;
       width: 100%;
+      min-height: 146px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: 5px;
-      padding: 13px 4px;
-      border-radius: 17px;
-      background: linear-gradient(180deg, rgba(17, 20, 30, 0.76) 0%, rgba(9, 11, 17, 0.86) 100%);
-      backdrop-filter: blur(4px);
-      border: 1.5px solid rgba(255, 255, 255, 0.2);
+      padding: 12px 4px;
+      border-radius: 20px;
+      background: rgba(15, 10, 4, 0.52);
+      border: 1.5px solid rgba(253, 224, 71, 0.32);
       box-shadow:
-        0 8px 18px rgba(0, 0, 0, 0.65),
-        inset 0 1px 1px rgba(255, 255, 255, 0.16);
+        0 8px 18px rgba(0, 0, 0, 0.55),
+        inset 0 1px 1px rgba(254, 240, 138, 0.16);
       cursor: pointer;
-      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
       overflow: hidden;
     }
     .side-col:active {
-      transform: scale(0.93) translateY(2px);
+      transform: scale(0.95);
     }
     .side-col.selected {
-      background: linear-gradient(180deg, rgba(246, 196, 83, 0.22) 0%, rgba(120, 53, 15, 0.35) 100%);
-      border-color: rgba(250, 204, 21, 0.92);
-      box-shadow:
-        0 8px 20px rgba(246, 196, 83, 0.28),
-        inset 0 0 16px rgba(250, 204, 21, 0.22);
+      background: rgba(250, 204, 21, 0.24);
+      border-color: #fde047;
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.45);
     }
     .side-col.winner-flash {
-      border-color: #fde047 !important;
-      background: linear-gradient(180deg, rgba(250, 204, 21, 0.36) 0%, rgba(180, 83, 9, 0.5) 100%) !important;
-      animation: winnerPulse3D 0.65s ease-in-out infinite alternate;
+      border-color: #fef08a !important;
+      background: rgba(250, 204, 21, 0.36) !important;
+      animation: winnerPulse3D 0.75s ease-in-out infinite alternate;
     }
     @keyframes winnerPulse3D {
-      0%   { transform: scale(1); box-shadow: 0 0 14px rgba(250, 204, 21, 0.55); }
-      100% { transform: scale(1.04); box-shadow: 0 0 28px rgba(250, 204, 21, 0.95), inset 0 0 18px rgba(254, 240, 138, 0.45); }
+      0%   { transform: scale(1); box-shadow: 0 0 12px rgba(253, 224, 71, 0.5); }
+      100% { transform: scale(1.03); box-shadow: 0 0 26px rgba(253, 224, 71, 0.95); }
     }
 
     .side-name {
@@ -721,16 +729,19 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       line-height: 1.05;
     }
     .side-col.tai .side-name {
-      background: linear-gradient(180deg, #ffffff 0%, #cbd5e1 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.9));
+      color: #18181b;
+      text-shadow:
+        0 1px 0 #fde047,
+        0 -1px 0 #fde047,
+        1px 0 0 #fde047,
+        -1px 0 0 #fde047,
+        0 3px 8px rgba(0, 0, 0, 0.75);
     }
     .side-col.xiu .side-name {
-      background: linear-gradient(180deg, #fef08a 0%, #f59e0b 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.9));
+      color: #ffffff;
+      text-shadow:
+        0 2px 10px rgba(253, 224, 71, 0.85),
+        0 2px 6px rgba(0, 0, 0, 0.85);
     }
     .side-pool {
       font-size: 12px;
@@ -1135,7 +1146,7 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
 
         <!-- TRUNG TÂM: ĐĨA 3D + 3 XÚC XẮC LẬP PHƯƠNG 3D + BÁT NẶN TƯƠNG TÁC -->
         <div class="center-col">
-          <div class="plate-arena" id="plateArena">
+          <div class="plate-arena bowl-covered" id="plateArena">
             <div class="ceramic-plate" id="ceramicPlate">
               <div class="ceramic-plate-inner">
                 <!-- Xúc xắc 1 -->
@@ -1527,7 +1538,9 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
         const dy = clientY - dragStartY;
         const dist = Math.hypot(dx, dy);
         const rot = Math.max(-28, Math.min(28, dx * 0.25));
-        bowl.style.transform = \`translate3d(\${dx}px, \${dy}px, 60px) rotateZ(\${rot}deg) rotateX(16deg) scale(1.03)\`;
+        const arenaEl = document.getElementById("plateArena");
+        if (arenaEl && Math.hypot(dx, dy) > 12) arenaEl.classList.remove("bowl-covered");
+        bowl.style.transform = \`translate3d(\${dx}px, \${dy}px, 0) rotateZ(\${rot}deg) scale(1.03)\`;
 
         // Kéo lệch quá 46px sẽ bung mở bát tự động
         if (dist > 46) {
@@ -1546,7 +1559,9 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
         if (dist < 10) {
           revealBowlNow(true);
         } else {
-          bowl.style.transform = "translate3d(0, 0, 56px) rotateX(16deg) rotateZ(0deg) scale(1)";
+          const arenaEl = document.getElementById("plateArena");
+          if (arenaEl && !bowlManuallyOpened) arenaEl.classList.add("bowl-covered");
+          bowl.style.transform = "translate3d(0, 0, 0) rotateZ(0deg) scale(1)";
         }
       };
 
@@ -1570,12 +1585,14 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
 
     function revealBowlNow(fromUserAction = false) {
       const bowl = document.getElementById("ceramicBowl");
+      const arena = document.getElementById("plateArena");
       const scoreCircle = document.getElementById("scoreCircleBadge");
       const plate = document.getElementById("ceramicPlate");
       if (!bowl) return;
 
       const wasClosed = !bowl.classList.contains("opened");
       bowlManuallyOpened = true;
+      if (arena) arena.classList.remove("bowl-covered");
       bowl.classList.remove("can-peek");
       bowl.style.transform = "";
       bowl.classList.add("opened");
@@ -1924,6 +1941,8 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
           clearTimeout(resultRevealTimer);
           resultRevealTimer = null;
         }
+        const arena = document.getElementById("plateArena");
+        if (arena) arena.classList.add("bowl-covered");
         bowl.classList.remove("opened", "can-peek");
         bowl.style.transform = "";
         scoreCircle.classList.remove("visible");
@@ -1937,6 +1956,8 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       }
 
       if (serverState.phase === "BETTING") {
+        const arena = document.getElementById("plateArena");
+        if (arena) arena.classList.add("bowl-covered");
         bowl.classList.remove("opened", "can-peek");
         scoreCircle.classList.remove("visible");
         if (plate) plate.classList.remove("win-glow");
