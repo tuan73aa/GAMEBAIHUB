@@ -145,59 +145,57 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       font-weight: 800;
     }
 
-    /* BẢNG SOI CẦU TÀI XỈU (HIỂN THỊ ĐẦY ĐỦ TẤT CẢ CÁC Ô VUÔNG ĐEN RÕ NÉT) */
+    /* BẢNG SOI CẦU TÀI XỈU NHỎ GỌN ĐẸP NHƯ XÓC ĐĨA */
     .tx-cau-panel {
-      margin: 0 auto 7px;
-      background: #080a0f;
-      border: 1.5px solid rgba(246, 196, 83, 0.65);
-      border-radius: 11px;
-      padding: 5px 6px 6px;
-      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.75);
-      width: 92%;
-      max-width: 340px;
+      margin: 0 auto 6px;
+      background: rgba(8, 9, 13, 0.94);
+      border: 1px solid rgba(246, 196, 83, 0.52);
+      border-radius: 10px;
+      padding: 3px 4px 4px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
+      width: 78%;
+      max-width: 300px;
     }
     .tx-cau-grid-wrap {
       position: relative;
       width: 100%;
       overflow-x: auto;
-      background: #1f2634;
-      border: 1px solid rgba(246, 196, 83, 0.35);
+      background: #06070a;
+      border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 6px;
-      padding: 2px;
+      padding: 1.5px;
     }
     .tx-cau-grid {
       display: grid;
-      grid-template-rows: repeat(6, 11px);
+      grid-template-rows: repeat(6, 9.5px);
       grid-auto-flow: column;
-      grid-auto-columns: 11px;
-      gap: 1.5px;
-      background: #273042;
+      grid-auto-columns: 9.5px;
+      gap: 1px;
+      background: rgba(255, 255, 255, 0.08);
       width: max-content;
       min-width: 100%;
     }
     .tx-cau-cell {
-      width: 11px;
-      height: 11px;
-      background: #030406;
-      border: 0.5px solid rgba(255, 255, 255, 0.14);
-      border-radius: 1.5px;
+      width: 9.5px;
+      height: 9.5px;
+      background: #0a0c10;
       display: flex;
       align-items: center;
       justify-content: center;
       position: relative;
     }
     .tx-cau-bead {
-      width: 8.8px;
-      height: 8.8px;
+      width: 8.2px;
+      height: 8.2px;
       border-radius: 50%;
-      font-size: 6.4px;
+      font-size: 6.2px;
       font-weight: 950;
       line-height: 1;
       display: flex;
       align-items: center;
       justify-content: center;
       border: 1px solid #facc15;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
       z-index: 2;
     }
     .tx-cau-bead.tai {
@@ -214,7 +212,7 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       box-shadow: 0 0 0 1.4px #38bdf8, 0 0 6px rgba(56, 189, 248, 0.95);
     }
     .tx-cau-stats {
-      margin-top: 4px;
+      margin-top: 3px;
     }
     .tx-cau-labels {
       display: flex;
@@ -563,13 +561,15 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       height: 122px;
       border-radius: 50%;
       background:
-        radial-gradient(circle at 30% 24%, #ffffff 0%, #f8fafc 34%, #cbd5e1 72%, #475569 100%);
+        radial-gradient(circle at 30% 22%, #ffffff 0%, #fefce8 16%, #f1f5f9 46%, #94a3b8 78%, #1e293b 100%);
       box-shadow:
-        0 14px 24px rgba(0, 0, 0, 0.78),
-        0 3px 0 #64748b,
-        inset 0 6px 14px rgba(255, 255, 255, 0.98),
-        inset 0 -9px 16px rgba(15, 23, 42, 0.62);
-      border: 1.5px solid rgba(255, 255, 255, 0.92);
+        0 16px 28px rgba(0, 0, 0, 0.86),
+        0 3.5px 0 #475569,
+        inset 0 6px 14px rgba(255, 255, 255, 1),
+        inset 0 -11px 20px rgba(15, 23, 42, 0.72),
+        0 0 0 2.5px rgba(250, 204, 21, 0.85),
+        0 0 18px rgba(250, 204, 21, 0.35);
+      border: 2px solid #fef08a;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -586,34 +586,47 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       transition: none;
       cursor: grabbing;
     }
+    .ceramic-bowl::before {
+      content: "";
+      position: absolute;
+      inset: 8px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(217, 119, 6, 0.55);
+      box-shadow: inset 0 0 0 2px rgba(253, 224, 71, 0.25);
+      pointer-events: none;
+    }
     .ceramic-bowl::after {
       content: "";
       position: absolute;
-      top: 10px;
-      left: 20px;
-      width: 44px;
-      height: 20px;
+      top: 9px;
+      left: 17px;
+      width: 52px;
+      height: 23px;
       border-radius: 50%;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.82), transparent);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(255, 255, 255, 0.1));
       transform: rotate(-24deg);
       pointer-events: none;
     }
     .bowl-base-ring {
-      width: 56px;
-      height: 56px;
+      position: relative;
+      width: 58px;
+      height: 58px;
       border-radius: 50%;
-      background: radial-gradient(circle at 35% 30%, #334155 0%, #0f172a 90%);
-      border: 1.5px solid rgba(226, 232, 240, 0.7);
+      background: radial-gradient(circle at 35% 28%, #991b1b 0%, #450a0a 62%, #180303 100%);
+      border: 2px solid #fde047;
       box-shadow:
-        inset 0 3px 6px rgba(0, 0, 0, 0.75),
-        0 2px 6px rgba(15, 23, 42, 0.45);
+        inset 0 3px 8px rgba(0, 0, 0, 0.85),
+        0 2px 8px rgba(0, 0, 0, 0.65),
+        0 0 0 2.5px rgba(180, 83, 9, 0.5),
+        0 0 14px rgba(253, 224, 71, 0.55);
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 7.8px;
       font-weight: 950;
-      color: #f8fafc;
-      letter-spacing: 0.3px;
+      color: #fef08a;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.92);
+      letter-spacing: 0.45px;
       line-height: 1.15;
       text-align: center;
       padding: 3px;
@@ -1798,8 +1811,8 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       });
 
       const wrapEl = document.getElementById("txCauWrap");
-      const wrapW = wrapEl && wrapEl.clientWidth ? wrapEl.clientWidth : 316;
-      const visibleCols = Math.max(22, Math.floor((wrapW - 4) / 12.5));
+      const wrapW = wrapEl && wrapEl.clientWidth ? wrapEl.clientWidth : 284;
+      const visibleCols = Math.max(24, Math.floor((wrapW - 3) / 10.5));
       if (grid.length > visibleCols) {
         grid.splice(0, grid.length - visibleCols);
       }
@@ -2441,8 +2454,50 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       { name: "KhongMinh369", amount: 34200000 },
       { name: "Anhminhbao1", amount: 27850000 },
       { name: "Tay666668", amount: 19400000 },
-      { name: "chinecon1234999", amount: 14750000 }
+      { name: "chinecon1234999", amount: 14750000 },
+      { name: "longbep68", amount: 11200000 },
+      { name: "namtayto", amount: 9450000 },
+      { name: "phongallin", amount: 7800000 }
     ];
+
+    // Theo dõi cược của các Bot trong từng phiên để khi Bot thắng sẽ cộng tiền lên Top Thắng
+    let activeRoundBotBets = {
+      roundId: -1,
+      bets: [] // { name, side, amount }
+    };
+
+    function simulateBotPlayTick() {
+      if (!serverState || serverState.phase !== "BETTING" || !serverState.canBet) return;
+      if (activeRoundBotBets.roundId !== serverState.roundId) {
+        activeRoundBotBets = { roundId: serverState.roundId, bets: [] };
+      }
+      const count = Math.random() < 0.45 ? 2 : 1;
+      const chipChoices = [50000, 100000, 200000, 300000, 500000, 1000000, 1500000, 2000000];
+      for (let i = 0; i < count; i++) {
+        const botName = Math.random() < 0.65
+          ? topWinners[Math.floor(Math.random() * topWinners.length)].name
+          : pickRandomUser();
+        const side = Math.random() < 0.5 ? "TAI" : "XIU";
+        const betAmt = chipChoices[Math.floor(Math.random() * chipChoices.length)];
+        activeRoundBotBets.bets.push({ name: botName, side, amount: betAmt });
+
+        if (side === "TAI") {
+          serverState.poolTAI = Number(serverState.poolTAI || 0) + betAmt;
+          serverState.cntTAI = Number(serverState.cntTAI || 0) + 1;
+        } else {
+          serverState.poolXIU = Number(serverState.poolXIU || 0) + betAmt;
+          serverState.cntXIU = Number(serverState.cntXIU || 0) + 1;
+        }
+      }
+      const pTaiEl = document.getElementById("poolTAI");
+      const pXiuEl = document.getElementById("poolXIU");
+      const cTaiEl = document.getElementById("cntTAI");
+      const cXiuEl = document.getElementById("cntXIU");
+      if (pTaiEl) pTaiEl.textContent = fmtNum(serverState.poolTAI);
+      if (pXiuEl) pXiuEl.textContent = fmtNum(serverState.poolXIU);
+      if (cTaiEl) cTaiEl.textContent = serverState.cntTAI;
+      if (cXiuEl) cXiuEl.textContent = serverState.cntXIU;
+    }
 
     function fmtCompactWin(n) {
       const num = Number(n || 0);
@@ -2476,12 +2531,50 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
 
     function bumpLeaderboardOnRoundResult() {
       if (!serverState || serverState.phase !== "RESULT") return;
+      if (!Array.isArray(serverState.dice) || serverState.dice.length !== 3) return;
       if (lastChatRoundAnnounced === serverState.roundId) return;
       lastChatRoundAnnounced = serverState.roundId;
 
-      const idx = Math.floor(Math.random() * topWinners.length);
-      const gain = (Math.floor(Math.random() * 18) + 5) * 100000;
-      topWinners[idx].amount += gain;
+      const [d1, d2, d3] = serverState.dice;
+      const sum = d1 + d2 + d3;
+      const winSide = sum >= 11 ? "TAI" : "XIU";
+      const isBao = (d1 === 1 && d2 === 1 && d3 === 1) || (d1 === 6 && d2 === 6 && d3 === 6);
+      const mult = isBao ? 3.0 : 1.95;
+
+      if (activeRoundBotBets.roundId !== serverState.roundId || activeRoundBotBets.bets.length === 0) {
+        activeRoundBotBets = {
+          roundId: serverState.roundId,
+          bets: [
+            { name: topWinners[Math.floor(Math.random() * topWinners.length)].name, side: winSide, amount: 500000 },
+            { name: pickRandomUser(), side: winSide, amount: 300000 },
+            { name: pickRandomUser(), side: winSide === "TAI" ? "XIU" : "TAI", amount: 400000 }
+          ]
+        };
+      }
+
+      const botProfitMap = new Map();
+      activeRoundBotBets.bets.forEach((b) => {
+        if (b.side === winSide) {
+          const won = Math.floor(b.amount * mult);
+          botProfitMap.set(b.name, (botProfitMap.get(b.name) || 0) + won);
+        }
+      });
+
+      let topBotWinner = null;
+      let topBotWonVal = 0;
+
+      botProfitMap.forEach((wonVal, botName) => {
+        if (wonVal > topBotWonVal) {
+          topBotWonVal = wonVal;
+          topBotWinner = botName;
+        }
+        const existingBot = topWinners.find(w => w.name === botName);
+        if (existingBot) {
+          existingBot.amount += wonVal;
+        } else {
+          topWinners.push({ name: botName, amount: wonVal });
+        }
+      });
 
       if (serverState.settlement && serverState.settlement.payout > 0) {
         myTotalWonAmount += serverState.settlement.payout;
@@ -2493,8 +2586,15 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
           topWinners.push({ name: myName, amount: serverState.settlement.payout });
         }
       }
+
       renderTopWinners();
-      spawnVirtualChat();
+
+      if (topBotWinner && topBotWonVal >= 300000) {
+        const sTag = winSide === "TAI" ? "tài" : "xỉu";
+        appendChatMessage(topBotWinner, \`húp \${sTag} +\${fmtCompactWin(topBotWonVal)} lên top nhẹ ae ơi 🔥\`, "VIP", false);
+      } else {
+        spawnVirtualChat();
+      }
     }
 
     function initGame() {
@@ -2555,6 +2655,7 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       setInterval(() => {
         syncServerState().then(() => bumpLeaderboardOnRoundResult());
       }, 1500);
+      setInterval(simulateBotPlayTick, 1800);
       setInterval(spawnVirtualChat, 3600);
     }
 
