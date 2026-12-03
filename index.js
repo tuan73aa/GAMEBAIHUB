@@ -2902,3 +2902,4 @@ async function callTelegram(method, payload, botToken, timeoutMs = 8000) {
   } finally {
     clearTimeout(timer);
   }
+}
