@@ -1103,6 +1103,7 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       isSubmitting = true;
       try {
         const res = await fetch("/api/taixiu/bet", {
+          cache: "no-store",
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -1259,6 +1260,7 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       const reqStart = Date.now();
       try {
         const res = await fetch("/api/taixiu/state", {
+          cache: "no-store",
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ userId: resolveTelegramUserId(), initData: getInitDataRaw() })
@@ -1808,7 +1810,6 @@ function getAmbientPoolStats(roundId, elapsedInRound) {
 }
 
 const MEMORY_ROUND_STORE = new Map();
-const MEMORY_BALANCE_STORE = new Map();
 
 async function getSharedRoundLedger(roundId, env) {
   const key = `TX_ROUND_${roundId}`;
@@ -1991,7 +1992,7 @@ function extractVerifiedTelegramUserId(body) {
 }
 
 export async function handleSharedTaiXiuState(request, env, deps) {
-  const { loadBotConfig, extractVerifiedTelegramUserId } = deps;
+  const { loadBotConfig } = deps;
   const [config, body] = await Promise.all([
     loadBotConfig(env),
     request.json().catch(() => ({})),
@@ -2005,7 +2006,7 @@ export async function handleSharedTaiXiuState(request, env, deps) {
 }
 
 export async function handleSharedTaiXiuBet(request, env, deps) {
-  const { loadBotConfig, getUserBalance, setUserBalance, extractVerifiedTelegramUserId, isAdmin } = deps;
+  const { loadBotConfig, getUserBalance, setUserBalance, isAdmin } = deps;
   const [config, body] = await Promise.all([
     loadBotConfig(env),
     request.json().catch(() => ({})),
@@ -2093,7 +2094,7 @@ export async function handleSharedTaiXiuBet(request, env, deps) {
 // API MINI APP DÀNH RIÊNG CHO TÀI XỈU
 // =========================================================================
 export async function handleMiniAppBalance(request, env, deps) {
-  const { loadBotConfig, getUserBalance, extractVerifiedTelegramUserId } = deps;
+  const { loadBotConfig, getUserBalance } = deps;
   const config = await loadBotConfig(env);
   const body = await request.json().catch(() => ({}));
   const userId = extractVerifiedTelegramUserId(body);
@@ -2113,7 +2114,7 @@ export async function handleMiniAppBalance(request, env, deps) {
 }
 
 export async function handleMiniAppTaiXiu(request, env, deps) {
-  const { loadBotConfig, getUserBalance, setUserBalance, extractVerifiedTelegramUserId, isAdmin } = deps;
+  const { loadBotConfig, getUserBalance, setUserBalance, isAdmin } = deps;
   const config = await loadBotConfig(env);
   const body = await request.json().catch(() => ({}));
   const userId = extractVerifiedTelegramUserId(body);
