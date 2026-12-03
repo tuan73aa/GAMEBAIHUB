@@ -26,7 +26,7 @@ const DEFAULT_CONFIG = {
     ],
     [
       { text: "🎲 Tài Xỉu", callback_data: "game_taixiu" },
-      { text: "⚪ Xóc Đĩa 3D", callback_data: "game_xocdia" },
+      { text: "⚪ Xóc Đĩa", callback_data: "game_xocdia" },
     ],
     [
       { text: "🐉 Long Hổ 3D", callback_data: "game_longho" },
