@@ -26,7 +26,7 @@ const DEFAULT_CONFIG = {
     ],
     [
       { text: "🎲 Tài Xỉu", callback_data: "game_taixiu" },
-      { text: "⚪ Xóc Đĩa", callback_data: "game_xocdia" },
+      { text: "⚪ Xóc Đĩa 3D", callback_data: "game_xocdia" },
     ],
     [
       { text: "🐉 Long Hổ 3D", callback_data: "game_longho" },
@@ -213,7 +213,7 @@ async function notifyAdminWithdrawRequest(withdrawId, userId, username, amount, 
 function buildInlineKeyboard(config, origin, userId) {
   const uidParam = encodeURIComponent(String(userId));
   const taixiuUrl = `${origin}/webapp?uid=${uidParam}&v=${Date.now()}`;
-  const xocdiaUrl = `${origin}/xocdia?uid=${uidParam}`;
+  const xocdiaUrl = `${origin}/xocdia?uid=${uidParam}&v=${Date.now()}`;
   const longhoUrl = `${origin}/longho?uid=${uidParam}`;
   const baseRows = (config.inline_keyboard || DEFAULT_CONFIG.inline_keyboard).map((row) => [...row]);
   const hasLongHo = baseRows.some((row) => row.some((b) => b.callback_data === "game_longho"));
@@ -2902,4 +2902,3 @@ async function callTelegram(method, payload, botToken, timeoutMs = 8000) {
   } finally {
     clearTimeout(timer);
   }
-}
