@@ -167,30 +167,30 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
     }
     .tx-cau-grid {
       display: grid;
-      grid-template-rows: repeat(6, 11px);
+      grid-template-rows: repeat(6, 13px);
       grid-auto-flow: column;
-      grid-auto-columns: 11px;
+      grid-auto-columns: 13px;
       gap: 1.5px;
       background: #273042;
       width: max-content;
       min-width: 100%;
     }
     .tx-cau-cell {
-      width: 11px;
-      height: 11px;
+      width: 13px;
+      height: 13px;
       background: #030406;
       border: 0.5px solid rgba(255, 255, 255, 0.14);
-      border-radius: 1.5px;
+      border-radius: 2px;
       display: flex;
       align-items: center;
       justify-content: center;
       position: relative;
     }
     .tx-cau-bead {
-      width: 8.8px;
-      height: 8.8px;
+      width: 10.5px;
+      height: 10.5px;
       border-radius: 50%;
-      font-size: 6.4px;
+      font-size: 7.2px;
       font-weight: 950;
       line-height: 1;
       display: flex;
@@ -278,7 +278,7 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
        ===================================================================== */
     .table-board {
       position: relative;
-      overflow: hidden;
+      overflow: visible;
       background:
         radial-gradient(circle at 50% 45%, rgba(251, 191, 36, 0.28) 0%, rgba(120, 53, 15, 0.72) 56%, rgba(30, 16, 6, 0.97) 100%);
       border: 2.5px solid #fde047;
@@ -475,26 +475,27 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       left: 0;
       width: 28px;
       height: 28px;
-      border-radius: 5.5px;
-      background: linear-gradient(145deg, #ffffff 0%, #f8fafc 55%, #cbd5e1 100%);
-      border: 1px solid #94a3b8;
+      border-radius: 4.5px;
+      background: radial-gradient(circle at 32% 28%, #ffffff 0%, #f1f5f9 62%, #cbd5e1 100%);
+      border: 0.8px solid rgba(148, 163, 184, 0.85);
       box-shadow:
         inset 0 1.5px 2px #ffffff,
-        inset 0 -2px 3px rgba(51, 65, 85, 0.38);
+        inset 0 -2px 3px rgba(51, 65, 85, 0.32),
+        0 0 1.5px rgba(100, 116, 139, 0.85);
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       grid-template-rows: repeat(3, 1fr);
-      padding: 4px;
+      padding: 4.2px;
       gap: 1.5px;
       backface-visibility: hidden;
       -webkit-backface-visibility: hidden;
     }
-    .cube-face.f1 { transform: rotateY(0deg) translateZ(14px); }
-    .cube-face.f6 { transform: rotateY(180deg) translateZ(14px); }
-    .cube-face.f2 { transform: rotateY(90deg) translateZ(14px); }
-    .cube-face.f5 { transform: rotateY(-90deg) translateZ(14px); }
-    .cube-face.f3 { transform: rotateX(90deg) translateZ(14px); }
-    .cube-face.f4 { transform: rotateX(-90deg) translateZ(14px); }
+    .cube-face.f1 { transform: rotateY(0deg) translateZ(13.5px); }
+    .cube-face.f6 { transform: rotateY(180deg) translateZ(13.5px); }
+    .cube-face.f2 { transform: rotateY(90deg) translateZ(13.5px); }
+    .cube-face.f5 { transform: rotateY(-90deg) translateZ(13.5px); }
+    .cube-face.f3 { transform: rotateX(90deg) translateZ(13.5px); }
+    .cube-face.f4 { transform: rotateX(-90deg) translateZ(13.5px); }
 
     .pip {
       width: 100%;
@@ -1564,10 +1565,10 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
         const dist = Math.hypot(dx, dy);
         const rot = Math.max(-28, Math.min(28, dx * 0.25));
         const arenaEl = document.getElementById("plateArena");
-        if (arenaEl && Math.hypot(dx, dy) > 12) arenaEl.classList.remove("bowl-covered");
+        if (arenaEl && dist > 8) arenaEl.classList.remove("bowl-covered");
         bowl.style.transform = \`translate3d(\${dx}px, \${dy}px, 0) rotateZ(\${rot}deg) scale(1.03)\`;
 
-        if (dist > 46) {
+        if (dist >= 86) {
           isDraggingBowl = false;
           bowl.classList.remove("dragging");
           revealBowlNow(true);
@@ -1579,7 +1580,7 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
         isDraggingBowl = false;
         bowl.classList.remove("dragging");
         const dist = Math.hypot(clientX - dragStartX, clientY - dragStartY);
-        if (dist < 10) {
+        if (dist < 10 || dist >= 86) {
           revealBowlNow(true);
         } else {
           const arenaEl = document.getElementById("plateArena");
@@ -1777,15 +1778,23 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
         lastSide = info.isTai;
       });
 
-      const minCols = 26;
-      while (grid.length < minCols) {
-        grid.push(new Array(ROWS).fill(null));
+      const wrap = document.getElementById("txCauWrap");
+      const wrapW = wrap ? wrap.clientWidth : 310;
+      const visibleCols = Math.max(18, Math.floor((wrapW - 4) / 14.5));
+
+      let displayGrid = grid;
+      if (grid.length > visibleCols) {
+        displayGrid = grid.slice(grid.length - visibleCols);
+      } else {
+        while (displayGrid.length < visibleCols) {
+          displayGrid.push(new Array(ROWS).fill(null));
+        }
       }
 
       let html = "";
-      for (let c = 0; c < grid.length; c++) {
+      for (let c = 0; c < displayGrid.length; c++) {
         for (let r = 0; r < ROWS; r++) {
-          const cell = grid[c][r];
+          const cell = displayGrid[c][r];
           if (cell) {
             const cls = cell.isTai ? "tai" : "xiu";
             const lastCls = cell.isLast ? " latest" : "";
@@ -1796,8 +1805,7 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
         }
       }
       track.innerHTML = html;
-      const wrap = document.getElementById("txCauWrap");
-      if (wrap) wrap.scrollLeft = wrap.scrollWidth;
+      if (wrap) wrap.scrollLeft = 0;
     }
 
     let pendingBetsCount = 0;
@@ -2019,7 +2027,7 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
             if (!resultRevealTimer) {
               resultRevealTimer = setTimeout(() => {
                 revealBowlNow(false);
-              }, 2400);
+              }, 4500);
             }
           } else {
             revealBowlNow(false);
@@ -2579,7 +2587,7 @@ async function getDeterministicRoundDice(roundId, env) {
 async function getSharedRecentHistory(currentRoundId, includeCurrent, env) {
   const endRound = includeCurrent ? currentRoundId : currentRoundId - 1;
   const list = [];
-  for (let r = endRound - 43; r <= endRound; r++) {
+  for (let r = endRound - 27; r <= endRound; r++) {
     const [a, b, c] = await getDeterministicRoundDice(r, env);
     list.push(a + b + c >= 11 ? 1 : 0);
   }
