@@ -1,5 +1,5 @@
 // =========================================================================
-// MODULE GAME TÀI XỈU 3D (WEBAPP 3D + SERVER ĐỒNG BỘ REAL-TIME + BOT CALLBACK)
+// MODULE GAME TÀI XỈU 3D (WEBAPP + SERVER ĐỒNG BỘ REAL-TIME + BOT CALLBACK)
 // =========================================================================
 
 export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
@@ -9,7 +9,6 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Tài Xỉu 3D - Game Bài Hub</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <style>
     :root {
       --bg: #07090e;
@@ -33,8 +32,8 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       padding: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background:
-        radial-gradient(circle at 50% 16%, rgba(245, 158, 11, 0.2), transparent 48%),
-        radial-gradient(circle at 50% 84%, rgba(217, 119, 6, 0.16), transparent 56%),
+        radial-gradient(circle at 50% 18%, rgba(245, 158, 11, 0.18), transparent 46%),
+        radial-gradient(circle at 50% 82%, rgba(217, 119, 6, 0.14), transparent 55%),
         var(--bg);
       color: var(--text);
       min-height: 100vh;
@@ -46,7 +45,7 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
     .top-bar {
       position: sticky;
       top: 0;
-      z-index: 40;
+      z-index: 30;
       background: rgba(10, 12, 18, 0.92);
       backdrop-filter: blur(12px);
       border-bottom: 1px solid rgba(246, 196, 83, 0.22);
@@ -65,23 +64,27 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       align-items: center;
       gap: 6px;
     }
-    .top-right-group {
+    .top-right-tools {
       display: flex;
       align-items: center;
       gap: 6px;
     }
-    .sound-toggle-btn {
+    .sound-btn {
       background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(246, 196, 83, 0.35);
-      border-radius: 999px;
+      border: 1px solid rgba(246, 196, 83, 0.45);
       color: #fde68a;
-      width: 28px;
-      height: 28px;
+      border-radius: 999px;
+      width: 30px;
+      height: 30px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 13px;
+      font-size: 14px;
       cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    .sound-btn:active {
+      transform: scale(0.92);
     }
     .balance-chip {
       background: linear-gradient(135deg, rgba(246, 196, 83, 0.22), rgba(156, 107, 20, 0.18));
@@ -94,44 +97,37 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       display: flex;
       align-items: center;
       gap: 5px;
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
-    }
-    .balance-chip.pulse-win {
-      animation: balanceWinPop 0.65s ease;
-    }
-    @keyframes balanceWinPop {
-      0% { transform: scale(1); }
-      35% { transform: scale(1.12); box-shadow: 0 0 18px rgba(52, 211, 153, 0.8); }
-      100% { transform: scale(1); }
+      box-shadow: 0 2px 10px rgba(246, 196, 83, 0.15);
     }
 
     .app-wrap {
       max-width: 440px;
       margin: 0 auto;
-      padding: 6px 10px 0;
+      padding: 8px 10px 0;
     }
 
-    /* BANNER TIÊU ĐỀ */
+    /* BANNER TIÊU ĐỀ 3D */
     .banner-header {
       position: relative;
       text-align: center;
-      margin-bottom: 5px;
+      margin-bottom: 6px;
+      padding-top: 2px;
     }
     .hero-taixiu {
-      margin: 0;
-      font-size: 28px;
+      margin: 2px 0 0;
+      font-size: 30px;
       font-weight: 950;
       line-height: 1.05;
-      letter-spacing: 1.5px;
+      letter-spacing: 1.8px;
       text-transform: uppercase;
-      background: linear-gradient(180deg, #fff6c2 0%, #f7c948 45%, #b4690e 100%);
+      background: linear-gradient(180deg, #fffbeb 0%, #f7c948 48%, #b4690e 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
-      filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.85));
+      filter: drop-shadow(0 3px 10px rgba(245, 158, 11, 0.45));
     }
     .session-meta {
-      margin-top: 3px;
-      font-size: 10.5px;
+      margin-top: 4px;
+      font-size: 11px;
       color: #d1d5db;
       font-weight: 700;
       display: flex;
@@ -145,20 +141,20 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       color: #6ee7b7;
       border-radius: 999px;
       padding: 1px 8px;
-      font-size: 9.5px;
+      font-size: 10px;
       font-weight: 800;
     }
 
     /* BẢNG SOI CẦU TÀI XỈU */
     .tx-cau-panel {
-      margin: 0 auto 6px;
+      margin: 0 auto 7px;
       background: rgba(8, 9, 13, 0.94);
       border: 1px solid rgba(246, 196, 83, 0.5);
-      border-radius: 10px;
-      padding: 3px 4px 4px;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
-      width: 80%;
-      max-width: 300px;
+      border-radius: 11px;
+      padding: 4px 5px 5px;
+      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.65);
+      width: 82%;
+      max-width: 310px;
     }
     .tx-cau-grid-wrap {
       position: relative;
@@ -211,14 +207,11 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       border-color: #eab308;
     }
     .tx-cau-bead.latest {
-      box-shadow: 0 0 0 1.4px #38bdf8, 0 0 6px rgba(56, 189, 248, 0.9);
-      animation: pulseLatestBead 1.2s infinite alternate;
+      box-shadow: 0 0 0 1.4px #38bdf8, 0 0 6px rgba(56, 189, 248, 0.95);
     }
-    @keyframes pulseLatestBead {
-      from { transform: scale(0.95); }
-      to { transform: scale(1.15); }
+    .tx-cau-stats {
+      margin-top: 3px;
     }
-    .tx-cau-stats { margin-top: 3px; }
     .tx-cau-labels {
       display: flex;
       align-items: center;
@@ -229,91 +222,130 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       margin-bottom: 2px;
       padding: 0 2px;
     }
-    .tx-cau-labels .lbl-tai { color: #ef4444; }
-    .tx-cau-labels .lbl-xiu { color: #ffffff; }
+    .tx-cau-labels .lbl-tai {
+      color: #ef4444;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+    }
+    .tx-cau-labels .lbl-xiu {
+      color: #ffffff;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+    }
     .tx-cau-bar {
       width: 100%;
-      height: 11px;
+      height: 12px;
       border-radius: 999px;
       background: #ffffff;
       border: 1px solid rgba(246, 196, 83, 0.65);
       overflow: hidden;
       display: flex;
       align-items: center;
+      position: relative;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
     }
     .tx-cau-bar-tai {
       height: 100%;
       background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
       color: #ffffff;
-      font-size: 8.5px;
+      font-size: 8.8px;
       font-weight: 950;
       display: flex;
       align-items: center;
       justify-content: center;
       transition: width 0.35s ease;
+      white-space: nowrap;
+      overflow: hidden;
     }
     .tx-cau-bar-xiu {
       height: 100%;
       background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%);
       color: #111827;
-      font-size: 8.5px;
+      font-size: 8.8px;
       font-weight: 950;
       display: flex;
       align-items: center;
       justify-content: center;
       transition: width 0.35s ease;
+      white-space: nowrap;
+      overflow: hidden;
     }
 
-    /* KHUNG BÀN CƯỢC 3D CHÍNH */
+    /* =====================================================================
+       KHUNG BÀN CƯỢC 3D CÂN ĐỐI + NỀN CHIẾU + ÁNH SÁNG ĐỘNG
+       ===================================================================== */
     .table-board {
       position: relative;
       overflow: hidden;
-      background-color: #12151e;
+      background-color: #15171e;
       background-image:
-        radial-gradient(circle at 50% 42%, rgba(245, 158, 11, 0.22), rgba(10, 12, 18, 0.72) 75%),
+        radial-gradient(circle at 50% 45%, rgba(255, 224, 130, 0.14) 0%, rgba(10, 12, 18, 0.35) 62%, rgba(7, 9, 14, 0.68) 100%),
         url("__CHIEU_BG_URL__");
-      background-size: cover;
-      background-position: center;
-      border: 2px solid rgba(246, 196, 83, 0.8);
+      background-size: 100% 100%, cover;
+      background-position: center, center;
+      background-repeat: no-repeat, no-repeat;
+      border: 2px solid rgba(246, 196, 83, 0.82);
       border-radius: 24px;
-      padding: 8px 8px 10px;
+      padding: 12px 8px 16px;
       box-shadow:
-        0 16px 36px rgba(0, 0, 0, 0.85),
-        inset 0 0 28px rgba(245, 158, 11, 0.16);
-      perspective: 900px;
+        0 18px 38px rgba(0, 0, 0, 0.85),
+        inset 0 0 28px rgba(0, 0, 0, 0.55),
+        0 0 22px rgba(246, 196, 83, 0.18);
+      perspective: 950px;
+      transform-style: preserve-3d;
+    }
+
+    /* Canvas hiệu ứng hạt vàng, pháo sáng & chip bay */
+    #fxCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 25;
     }
 
     /* DÒNG TRẠNG THÁI */
     .status-strip {
       position: relative;
-      z-index: 18;
+      z-index: 12;
       text-align: center;
-      font-size: 11px;
-      font-weight: 900;
+      font-size: 11.5px;
+      font-weight: 950;
       color: #fde68a;
       text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
       background: rgba(10, 12, 18, 0.78);
       border: 1px solid rgba(246, 196, 83, 0.55);
       border-radius: 999px;
-      padding: 2px 12px;
-      margin: 0 auto 4px;
+      padding: 3px 14px;
+      margin: 0 auto 10px;
       width: fit-content;
-      min-height: 20px;
-      letter-spacing: 0.4px;
+      min-height: 23px;
+      letter-spacing: 0.6px;
       transition: opacity 0.2s ease, transform 0.2s ease;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
     }
     .status-strip.hidden {
       visibility: hidden;
       opacity: 0;
     }
+    .status-strip.urgent {
+      color: #fecaca;
+      border-color: rgba(239, 68, 68, 0.85);
+      background: rgba(127, 29, 29, 0.82);
+      animation: pulseUrgent 0.6s infinite alternate;
+    }
+    @keyframes pulseUrgent {
+      from { transform: scale(0.98); }
+      to { transform: scale(1.04); }
+    }
 
-    /* 3 CỘT CÂN ĐỐI VỚI SÂN KHẤU 3D Ở GIỮA */
+    /* 3 CỘT CÂN ĐỐI */
     .arena-row {
       position: relative;
+      z-index: 10;
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 152px minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr) 136px minmax(0, 1fr);
       align-items: center;
-      gap: 4px;
+      gap: 6px;
       width: 100%;
     }
 
@@ -322,70 +354,163 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 2px;
-      width: 152px;
+      gap: 6px;
+      width: 136px;
       position: relative;
     }
 
-    /* KHU VỰC SÂN KHẤU 3D WEBGL (ĐĨA + 3 XÚC XẮC 3D + BÁT SỨ 3D TƯƠNG TÁC) */
-    .stage-3d-wrap {
+    /* =====================================================================
+       SÂN KHẤU ĐĨA SỨ 3D + 3 XÚC XẮC LẬP PHƯƠNG 3D + BÁT ÚP 3D TƯƠNG TÁC
+       ===================================================================== */
+    .plate-arena {
       position: relative;
-      width: 152px;
-      height: 152px;
+      width: 134px;
+      height: 134px;
+      margin: 0 auto;
       display: flex;
       align-items: center;
       justify-content: center;
-      cursor: grab;
-      touch-action: none;
+      z-index: 8;
+      flex-shrink: 0;
+      perspective: 720px;
+      transform-style: preserve-3d;
     }
-    .stage-3d-wrap:active {
-      cursor: grabbing;
-    }
-    #threeCanvas {
-      width: 152px !important;
-      height: 152px !important;
-      display: block;
+
+    /* Đĩa sứ 3D nghiêng nhẹ tạo chiều sâu thực */
+    .ceramic-plate {
+      position: relative;
+      width: 130px;
+      height: 130px;
       border-radius: 50%;
-      filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.78));
+      background: radial-gradient(circle at 30% 26%, #ffffff 0%, #f1f5f9 55%, #cbd5e1 85%, #64748b 100%);
+      box-shadow:
+        0 14px 24px rgba(0, 0, 0, 0.78),
+        0 4px 0 #94a3b8,
+        0 7px 0 #475569,
+        inset 0 3px 6px rgba(255, 255, 255, 0.98),
+        inset 0 -6px 12px rgba(15, 23, 42, 0.35);
+      border: 2.5px solid #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform: rotateX(16deg);
+      transform-style: preserve-3d;
+      transition: box-shadow 0.3s ease;
+    }
+    .ceramic-plate.win-glow {
+      box-shadow:
+        0 14px 28px rgba(246, 196, 83, 0.55),
+        0 4px 0 #eab308,
+        0 7px 0 #a16207,
+        inset 0 3px 8px #ffffff,
+        0 0 28px rgba(250, 204, 21, 0.85);
     }
 
-    /* GỢI Ý NẶN BÁT TƯƠNG TÁC */
-    .nan-hint {
+    .ceramic-plate-inner {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(217, 119, 6, 0.42);
+      background: radial-gradient(circle at 38% 32%, #ffffff 0%, #e2e8f0 78%, #cbd5e1 100%);
+      box-shadow:
+        inset 0 5px 10px rgba(0, 0, 0, 0.25),
+        inset 0 -2px 4px rgba(255, 255, 255, 0.85);
+      position: relative;
+      transform-style: preserve-3d;
+    }
+
+    /* =====================================================================
+       XÚC XẮC LẬP PHƯƠNG 3D THỰC THỤ (6 MẶT CSS 3D + ĐỔ BÓNG + LĂN 3 TRỤC)
+       ===================================================================== */
+    .dice-slot {
       position: absolute;
-      bottom: 4px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: rgba(15, 23, 42, 0.85);
-      border: 1px solid rgba(250, 204, 21, 0.7);
-      color: #fef08a;
-      font-size: 9px;
-      font-weight: 900;
-      padding: 2px 7px;
-      border-radius: 999px;
-      white-space: nowrap;
-      pointer-events: none;
-      z-index: 20;
-      opacity: 0;
-      transition: opacity 0.2s ease;
-      animation: bounceHint 1s infinite alternate;
+      width: 28px;
+      height: 28px;
+      perspective: 320px;
+      transform-style: preserve-3d;
+      z-index: 6;
     }
-    .nan-hint.visible {
-      opacity: 1;
-    }
-    @keyframes bounceHint {
-      from { transform: translate(-50%, 0); }
-      to { transform: translate(-50%, -3px); }
+    .dice-slot-1 { top: 10px; left: 34px; }
+    .dice-slot-2 { bottom: 13px; left: 13px; }
+    .dice-slot-3 { bottom: 13px; right: 13px; }
+
+    .die-shadow {
+      position: absolute;
+      inset: 2px;
+      border-radius: 7px;
+      background: rgba(15, 23, 42, 0.48);
+      filter: blur(3px);
+      transform: translateZ(-2px) translate(2px, 4px);
     }
 
-    /* Ô TRÒN SỐ ĐIỂM 3D NỔI BẬT KHI MỞ BÁT */
+    .cube-3d {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+      transform: translateZ(14px) rotateX(-18deg) rotateY(22deg) rotateZ(0deg);
+    }
+    .cube-3d.rolling {
+      animation: diceTumble3D 0.65s cubic-bezier(0.36, 0.07, 0.19, 0.97) infinite;
+    }
+    @keyframes diceTumble3D {
+      0%   { transform: translateZ(26px) rotateX(0deg) rotateY(0deg) rotateZ(0deg); }
+      25%  { transform: translateZ(38px) rotateX(190deg) rotateY(120deg) rotateZ(65deg); }
+      50%  { transform: translateZ(28px) rotateX(360deg) rotateY(250deg) rotateZ(140deg); }
+      75%  { transform: translateZ(36px) rotateX(520deg) rotateY(380deg) rotateZ(240deg); }
+      100% { transform: translateZ(26px) rotateX(720deg) rotateY(540deg) rotateZ(360deg); }
+    }
+
+    .cube-face {
+      position: absolute;
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      background: linear-gradient(145deg, #ffffff 0%, #f8fafc 58%, #cbd5e1 100%);
+      border: 1px solid #cbd5e1;
+      box-shadow:
+        inset 0 1.5px 2px #ffffff,
+        inset 0 -2px 3px rgba(100, 116, 139, 0.45);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      padding: 3.5px;
+      gap: 1.2px;
+      backface-visibility: hidden;
+    }
+    .cube-face.f1 { transform: rotateY(0deg) translateZ(14px); }
+    .cube-face.f6 { transform: rotateY(180deg) translateZ(14px); }
+    .cube-face.f2 { transform: rotateY(90deg) translateZ(14px); }
+    .cube-face.f5 { transform: rotateY(-90deg) translateZ(14px); }
+    .cube-face.f3 { transform: rotateX(90deg) translateZ(14px); }
+    .cube-face.f4 { transform: rotateX(-90deg) translateZ(14px); }
+
+    .pip {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 32%, #334155, #020617 85%);
+      box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.85);
+    }
+    .pip.red {
+      background: radial-gradient(circle at 32% 32%, #f87171, #dc2626 55%, #7f1d1d 90%);
+      box-shadow: inset 0 1px 1.2px rgba(69, 10, 10, 0.8);
+    }
+    .pip.empty {
+      background: transparent;
+      box-shadow: none;
+    }
+
+    /* Ô TRÒN SỐ ĐIỂM 3D NỔI GÓC PHẢI TRÊN CỦA ĐĨA */
     .score-badge-circle {
       position: absolute;
-      top: 4px;
-      right: 4px;
+      top: -2px;
+      right: -2px;
       width: 34px;
       height: 34px;
       border-radius: 50%;
-      background: radial-gradient(circle at 30% 25%, #ef4444 0%, #b91c1c 80%, #7f1d1d 100%);
+      background: radial-gradient(circle at 30% 25%, #ef4444 0%, #b91c1c 78%, #7f1d1d 100%);
       border: 2px solid #fef08a;
       color: #ffffff;
       font-size: 14px;
@@ -393,48 +518,160 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       display: none;
       align-items: center;
       justify-content: center;
-      z-index: 22;
+      z-index: 18;
       box-shadow:
-        0 4px 12px rgba(0, 0, 0, 0.85),
-        0 0 14px rgba(250, 204, 21, 0.65),
-        inset 0 1px 2px rgba(255, 255, 255, 0.5);
+        0 6px 14px rgba(0, 0, 0, 0.82),
+        inset 0 2px 3px rgba(255, 255, 255, 0.55);
       font-variant-numeric: tabular-nums;
+      transform: translateZ(36px);
     }
     .score-badge-circle.visible {
       display: flex;
       animation: popScore3D 0.35s cubic-bezier(0.22, 1, 0.36, 1);
     }
     @keyframes popScore3D {
-      0% { transform: scale(0.2) rotate(-25deg); opacity: 0; }
-      70% { transform: scale(1.15) rotate(6deg); opacity: 1; }
-      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+      0%   { transform: translateZ(36px) scale(0.2) rotate(-25deg); opacity: 0; }
+      70%  { transform: translateZ(36px) scale(1.16) rotate(5deg); opacity: 1; }
+      100% { transform: translateZ(36px) scale(1) rotate(0deg); opacity: 1; }
     }
 
-    /* TIMER BADGE */
-    .hub-timer-badge {
-      font-size: 11.5px;
+    /* =====================================================================
+       BÁT SỨ VÒM 3D CÓ THỂ KÉO NẶN BÁT HOẶC NHẤP MỞ NHANH
+       ===================================================================== */
+    .ceramic-bowl {
+      position: absolute;
+      width: 122px;
+      height: 122px;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 28% 24%, rgba(255, 255, 255, 0.98) 0%, rgba(241, 245, 249, 0.92) 26%, rgba(148, 163, 184, 0.92) 68%, rgba(30, 41, 59, 0.98) 100%);
+      box-shadow:
+        0 16px 26px rgba(0, 0, 0, 0.82),
+        0 4px 0 #475569,
+        inset 0 6px 14px rgba(255, 255, 255, 0.95),
+        inset 0 -10px 18px rgba(15, 23, 42, 0.72);
+      border: 2px solid #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 14;
+      cursor: grab;
+      touch-action: none;
+      transform: translate3d(0, 0, 26px) rotateX(12deg) rotateZ(0deg) scale(1);
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.52s ease;
+      opacity: 1;
+    }
+    .ceramic-bowl.dragging {
+      transition: none;
+      cursor: grabbing;
+    }
+    .ceramic-bowl::after {
+      content: "";
+      position: absolute;
+      top: 10px;
+      left: 20px;
+      width: 44px;
+      height: 20px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.75), transparent);
+      transform: rotate(-24deg);
+      pointer-events: none;
+    }
+    .bowl-base-ring {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #1e293b 0%, #090d16 90%);
+      border: 2px solid #f6c453;
+      box-shadow:
+        inset 0 3px 6px rgba(0, 0, 0, 0.8),
+        0 0 12px rgba(246, 196, 83, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 7.8px;
+      font-weight: 950;
+      color: #ffe699;
+      letter-spacing: 0.3px;
+      line-height: 1.15;
+      text-align: center;
+      padding: 3px;
+      pointer-events: none;
+    }
+    .bowl-peek-hint {
+      position: absolute;
+      bottom: 8px;
+      font-size: 7.5px;
+      font-weight: 900;
+      color: #fef08a;
+      background: rgba(9, 13, 22, 0.78);
+      border: 1px solid rgba(246, 196, 83, 0.55);
+      padding: 1px 6px;
+      border-radius: 999px;
+      opacity: 0;
+      transform: translateY(3px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    .ceramic-bowl.can-peek .bowl-peek-hint {
+      opacity: 1;
+      transform: translateY(0);
+      animation: hintPulse 1.1s infinite alternate;
+    }
+    @keyframes hintPulse {
+      from { transform: scale(0.95); }
+      to { transform: scale(1.05); }
+    }
+
+    /* HIỆU ỨNG XÓC BÁT 3D MẠNH MẼ */
+    .plate-arena.shake-once {
+      animation: arenaShake3D 0.72s cubic-bezier(0.36, 0.07, 0.19, 0.97) 1;
+    }
+    @keyframes arenaShake3D {
+      0%   { transform: translate3d(0, 0, 0) rotateZ(0deg) rotateX(0deg) scale(1); }
+      14%  { transform: translate3d(-8px, -6px, 14px) rotateZ(-8deg) rotateX(10deg) scale(1.06); }
+      28%  { transform: translate3d(8px, 5px, 18px) rotateZ(8deg) rotateX(-8deg) scale(1.07); }
+      44%  { transform: translate3d(-7px, 6px, 15px) rotateZ(-6deg) rotateX(8deg) scale(1.05); }
+      60%  { transform: translate3d(7px, -5px, 12px) rotateZ(6deg) rotateX(-6deg) scale(1.04); }
+      78%  { transform: translate3d(-3px, 3px, 6px) rotateZ(-3deg) rotateX(3deg) scale(1.02); }
+      100% { transform: translate3d(0, 0, 0) rotateZ(0deg) rotateX(0deg) scale(1); }
+    }
+
+    .ceramic-bowl.opened {
+      transform: translate3d(105px, -85px, 45px) rotateZ(32deg) rotateX(20deg) scale(0.76) !important;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* ĐỒNG HỒ ĐẾM NGƯỢC 3D NỔI DƯỚI ĐĨA */
+    .hub-timer-pill {
+      font-size: 12px;
       font-weight: 950;
       color: #fde68a;
       background: linear-gradient(180deg, #27272a 0%, #09090b 100%);
-      border: 1.5px solid rgba(246, 196, 83, 0.65);
-      padding: 2px 12px;
+      border: 1.5px solid rgba(246, 196, 83, 0.75);
+      padding: 2.5px 13px;
       border-radius: 999px;
-      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.6);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.75);
       font-variant-numeric: tabular-nums;
       transition: all 0.2s ease;
     }
-    .hub-timer-badge.urgent {
+    .hub-timer-pill.danger {
       color: #ffffff;
       background: linear-gradient(180deg, #ef4444 0%, #991b1b 100%);
       border-color: #fecaca;
-      animation: urgentPulse 0.5s infinite alternate;
+      animation: timerBeat 0.5s infinite alternate;
     }
-    @keyframes urgentPulse {
+    @keyframes timerBeat {
       from { transform: scale(1); }
-      to { transform: scale(1.08); }
+      to { transform: scale(1.1); }
     }
 
-    /* HAI CỬA CƯỢC TÀI - XỈU VỚI HIỆU ỨNG 3D TILT & GLOW */
+    /* =====================================================================
+       2 CỬA CƯỢC TÀI / XỈU 3D NỔI + HIỆU ỨNG THẮNG + CHIP BAY
+       ===================================================================== */
     .side-col {
       position: relative;
       min-width: 0;
@@ -443,15 +680,15 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 4px;
-      padding: 12px 4px;
-      border-radius: 16px;
-      background: linear-gradient(180deg, rgba(18, 22, 34, 0.72) 0%, rgba(10, 12, 18, 0.82) 100%);
+      gap: 5px;
+      padding: 13px 4px;
+      border-radius: 17px;
+      background: linear-gradient(180deg, rgba(17, 20, 30, 0.76) 0%, rgba(9, 11, 17, 0.86) 100%);
       backdrop-filter: blur(4px);
-      border: 1.5px solid rgba(255, 255, 255, 0.18);
+      border: 1.5px solid rgba(255, 255, 255, 0.2);
       box-shadow:
-        0 6px 14px rgba(0, 0, 0, 0.55),
-        inset 0 1px 0 rgba(255, 255, 255, 0.15);
+        0 8px 18px rgba(0, 0, 0, 0.65),
+        inset 0 1px 1px rgba(255, 255, 255, 0.16);
       cursor: pointer;
       transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease;
       overflow: hidden;
@@ -460,39 +697,42 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       transform: scale(0.93) translateY(2px);
     }
     .side-col.selected {
-      background: linear-gradient(180deg, rgba(246, 196, 83, 0.22) 0%, rgba(180, 83, 9, 0.2) 100%);
-      border-color: rgba(246, 196, 83, 0.92);
-      box-shadow: 0 0 18px rgba(246, 196, 83, 0.35), inset 0 1px 0 rgba(254, 240, 138, 0.4);
-    }
-    .side-col.winner-glow {
-      border-color: #fde047 !important;
-      background: linear-gradient(180deg, rgba(250, 204, 21, 0.36) 0%, rgba(217, 119, 6, 0.32) 100%) !important;
+      background: linear-gradient(180deg, rgba(246, 196, 83, 0.22) 0%, rgba(120, 53, 15, 0.35) 100%);
+      border-color: rgba(250, 204, 21, 0.92);
       box-shadow:
-        0 0 26px rgba(250, 204, 21, 0.78),
-        inset 0 0 16px rgba(254, 240, 138, 0.45) !important;
-      animation: winnerColPulse 0.75s infinite alternate;
+        0 8px 20px rgba(246, 196, 83, 0.28),
+        inset 0 0 16px rgba(250, 204, 21, 0.22);
     }
-    @keyframes winnerColPulse {
-      from { transform: scale(1); }
-      to { transform: scale(1.03); }
+    .side-col.winner-flash {
+      border-color: #fde047 !important;
+      background: linear-gradient(180deg, rgba(250, 204, 21, 0.36) 0%, rgba(180, 83, 9, 0.5) 100%) !important;
+      animation: winnerPulse3D 0.65s ease-in-out infinite alternate;
+    }
+    @keyframes winnerPulse3D {
+      0%   { transform: scale(1); box-shadow: 0 0 14px rgba(250, 204, 21, 0.55); }
+      100% { transform: scale(1.04); box-shadow: 0 0 28px rgba(250, 204, 21, 0.95), inset 0 0 18px rgba(254, 240, 138, 0.45); }
     }
 
     .side-name {
-      font-size: 21px;
+      font-size: 22px;
       font-weight: 950;
       letter-spacing: 0.8px;
       line-height: 1.05;
     }
     .side-col.tai .side-name {
-      color: #ffffff;
-      text-shadow: 0 2px 10px rgba(239, 68, 68, 0.55);
+      background: linear-gradient(180deg, #ffffff 0%, #cbd5e1 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.9));
     }
     .side-col.xiu .side-name {
-      color: #fde68a;
-      text-shadow: 0 2px 10px rgba(245, 158, 11, 0.55);
+      background: linear-gradient(180deg, #fef08a 0%, #f59e0b 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.9));
     }
     .side-pool {
-      font-size: 11.5px;
+      font-size: 12px;
       font-weight: 900;
       color: var(--gold-bright);
       font-variant-numeric: tabular-nums;
@@ -502,10 +742,10 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       white-space: nowrap;
     }
     .side-my-bet {
-      font-size: 9.5px;
-      font-weight: 800;
+      font-size: 9.8px;
+      font-weight: 850;
       color: #6ee7b7;
-      min-height: 13px;
+      min-height: 14px;
       max-width: 100%;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -520,103 +760,125 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       gap: 3px;
     }
 
-    /* CHIP 3D BAY TỪ KHAY VÀO CỬA CƯỢC */
-    .flying-chip {
-      position: fixed;
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 30% 30%, #fef08a 0%, #f59e0b 65%, #92400e 100%);
-      border: 2px dashed #ffffff;
-      box-shadow: 0 6px 12px rgba(0, 0, 0, 0.75);
-      color: #111827;
-      font-size: 8px;
-      font-weight: 950;
-      display: flex;
+    /* Chồng chip 3D mini hiển thị trên ô cược khi người chơi đã đặt */
+    .chip-stack-badge {
+      display: none;
       align-items: center;
-      justify-content: center;
-      pointer-events: none;
-      z-index: 999;
-      transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.48s ease;
+      gap: 3px;
+      background: rgba(6, 78, 59, 0.88);
+      border: 1px solid #34d399;
+      color: #ecfdf5;
+      font-size: 9px;
+      font-weight: 900;
+      padding: 1.5px 7px;
+      border-radius: 999px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+    }
+    .chip-stack-badge.show {
+      display: inline-flex;
+      animation: chipBounceIn 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes chipBounceIn {
+      from { transform: scale(0.4); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
     }
 
-    /* KHAY CHIP 3D BÊN DƯỚI BÀN CƯỢC */
+    /* =====================================================================
+       DÃY CHIP TIỀN 3D CASINO BÊN DƯỚI BÀN CƯỢC
+       ===================================================================== */
     .controls-card {
-      margin-top: 8px;
-      background: rgba(18, 21, 30, 0.96);
-      border: 1.5px solid rgba(246, 196, 83, 0.55);
-      border-radius: 16px;
-      padding: 8px;
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.65);
+      margin-top: 9px;
+      background: linear-gradient(180deg, rgba(22, 26, 38, 0.96) 0%, rgba(13, 15, 22, 0.98) 100%);
+      border: 1.5px solid rgba(246, 196, 83, 0.6);
+      border-radius: 18px;
+      padding: 9px 8px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.72);
       display: block;
     }
     .chip-row {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
+      gap: 7px;
     }
     .chip-btn {
       position: relative;
-      background: linear-gradient(180deg, #252b3d 0%, #141824 100%);
-      border: 1.5px solid rgba(255, 255, 255, 0.16);
-      box-shadow: 0 3px 0 #090b10, 0 5px 10px rgba(0, 0, 0, 0.45);
+      background: linear-gradient(180deg, #272d3d 0%, #151924 100%);
+      border: 1.5px dashed rgba(255, 255, 255, 0.28);
+      box-shadow:
+        0 4px 0 #090b10,
+        0 6px 12px rgba(0, 0, 0, 0.6),
+        inset 0 1px 1px rgba(255, 255, 255, 0.2);
       color: var(--text);
-      padding: 8px 4px;
-      border-radius: 11px;
+      padding: 9px 4px;
+      border-radius: 12px;
       font-size: 12px;
       font-weight: 900;
       cursor: pointer;
       transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.15s ease;
     }
     .chip-btn:active {
-      transform: translateY(2px);
-      box-shadow: 0 1px 0 #090b10;
+      transform: translateY(3px) scale(0.96);
+      box-shadow: 0 1px 0 #090b10, 0 2px 5px rgba(0, 0, 0, 0.5);
     }
     .chip-btn.active {
-      background: linear-gradient(180deg, #fef08a 0%, #f59e0b 55%, #b45309 100%);
+      background: linear-gradient(180deg, #fef08a 0%, #f59e0b 65%, #b45309 100%);
       color: #111827;
-      border-color: #ffffff;
-      box-shadow: 0 3px 0 #78350f, 0 0 14px rgba(245, 158, 11, 0.55);
-      transform: translateY(-1px);
+      border: 1.5px dashed #78350f;
+      box-shadow:
+        0 4px 0 #78350f,
+        0 0 16px rgba(250, 204, 21, 0.55),
+        inset 0 1px 2px #ffffff;
+      transform: translateY(-2px);
     }
     .chip-btn.allin {
-      color: #fca5a5;
-      border-color: rgba(239, 68, 68, 0.5);
+      color: #fecaca;
+      border-color: rgba(248, 113, 113, 0.65);
     }
     .chip-btn.allin.active {
-      background: linear-gradient(180deg, #f87171 0%, #dc2626 60%, #7f1d1d 100%);
+      background: linear-gradient(180deg, #f87171 0%, #dc2626 65%, #7f1d1d 100%);
       color: #ffffff;
-      box-shadow: 0 3px 0 #450a0a, 0 0 14px rgba(239, 68, 68, 0.65);
+      border-color: #fef08a;
+      box-shadow:
+        0 4px 0 #450a0a,
+        0 0 16px rgba(239, 68, 68, 0.65);
     }
     .chip-btn:disabled {
       opacity: 0.48;
       cursor: not-allowed;
+      transform: none;
+    }
+
+    /* CHIP BAY 3D KHI ĐẶT CƯỢC */
+    .flying-chip {
+      position: fixed;
+      z-index: 9999;
+      pointer-events: none;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: radial-gradient(circle at 30% 30%, #fef08a, #d97706);
+      border: 2px dashed #78350f;
+      color: #111827;
+      font-size: 11px;
+      font-weight: 950;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.65);
+      transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.42s ease;
     }
 
     .toast-banner {
-      margin-top: 8px;
+      margin-top: 9px;
       text-align: center;
       font-size: 12.5px;
-      font-weight: 800;
-      min-height: 18px;
+      font-weight: 850;
+      min-height: 19px;
       color: var(--gold-bright);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
     }
     .toast-banner.win { color: #34d399; }
     .toast-banner.lose { color: #f87171; }
 
-    /* PARTICLES PHÁO HOA & XU THẮNG */
-    #fxCanvas {
-      position: fixed;
-      inset: 0;
-      width: 100vw;
-      height: 100vh;
-      pointer-events: none;
-      z-index: 950;
-    }
-
     /* BỐ CỤC 70% KHUNG CHAT - 30% TOP THẮNG */
     .social-split-grid {
-      margin-top: 8px;
+      margin-top: 9px;
       display: grid;
       grid-template-columns: 7fr 3fr;
       gap: 6px;
@@ -657,7 +919,7 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       white-space: nowrap;
     }
     .chat-feed {
-      height: 152px;
+      height: 156px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -665,7 +927,9 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       padding-right: 2px;
       scroll-behavior: smooth;
     }
-    .chat-feed::-webkit-scrollbar { width: 2.5px; }
+    .chat-feed::-webkit-scrollbar {
+      width: 2.5px;
+    }
     .chat-feed::-webkit-scrollbar-thumb {
       background: rgba(246, 196, 83, 0.35);
       border-radius: 99px;
@@ -699,8 +963,12 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       color: #fde047;
       margin-right: 4px;
     }
-    .chat-msg.me .chat-user { color: #6ee7b7; }
-    .chat-text { color: #f3f4f6; }
+    .chat-msg.me .chat-user {
+      color: #6ee7b7;
+    }
+    .chat-text {
+      color: #f3f4f6;
+    }
     .chat-input-row {
       margin-top: 6px;
       display: flex;
@@ -718,7 +986,9 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       outline: none;
       user-select: text;
     }
-    .chat-input:focus { border-color: rgba(246, 196, 83, 0.7); }
+    .chat-input:focus {
+      border-color: rgba(246, 196, 83, 0.7);
+    }
     .chat-send-btn {
       background: linear-gradient(135deg, #fde047 0%, #d97706 100%);
       border: none;
@@ -729,6 +999,9 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       padding: 0 10px;
       cursor: pointer;
       flex-shrink: 0;
+    }
+    .chat-send-btn:active {
+      transform: scale(0.95);
     }
 
     /* CỘT TOP THẮNG 30% BÊN PHẢI */
@@ -771,9 +1044,18 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       background: #27272a;
       color: #e5e7eb;
     }
-    .rank-1 .rank-badge { background: linear-gradient(135deg, #fde047, #d97706); color: #111827; }
-    .rank-2 .rank-badge { background: linear-gradient(135deg, #e5e7eb, #9ca3af); color: #111827; }
-    .rank-3 .rank-badge { background: linear-gradient(135deg, #fdba74, #c2410c); color: #111827; }
+    .rank-1 .rank-badge {
+      background: linear-gradient(135deg, #fde047, #d97706);
+      color: #111827;
+    }
+    .rank-2 .rank-badge {
+      background: linear-gradient(135deg, #e5e7eb, #9ca3af);
+      color: #111827;
+    }
+    .rank-3 .rank-badge {
+      background: linear-gradient(135deg, #fdba74, #c2410c);
+      color: #111827;
+    }
     .top-win-name {
       font-weight: 800;
       color: #f3f4f6;
@@ -795,15 +1077,13 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
   </style>
 </head>
 <body>
-  <canvas id="fxCanvas"></canvas>
-
   <div class="top-bar">
     <div class="brand-title">
       <span>🎲 TÀI XỈU 3D HUB</span>
     </div>
-    <div class="top-right-group">
-      <button type="button" class="sound-toggle-btn" id="soundToggleBtn" onclick="toggleGameSound()" title="Bật/Tắt âm thanh">🔊</button>
-      <div class="balance-chip" id="balanceChipBox">
+    <div class="top-right-tools">
+      <button type="button" class="sound-btn" id="soundToggleBtn" onclick="toggleSoundFX()" title="Bật/Tắt âm thanh 3D">🔊</button>
+      <div class="balance-chip">
         <span>💰</span>
         <span id="balanceDisplay">...</span>
       </div>
@@ -812,7 +1092,7 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
 
   <div class="app-wrap">
     <div class="banner-header">
-      <div class="hero-taixiu">TÀI XỈU 3D</div>
+      <div class="hero-taixiu">TÀI XỈU</div>
       <div class="session-meta">
         <span id="roundCode">#7000001</span>
         <span class="live-pill">🟢 SERVER CHUNG LIVE</span>
@@ -836,32 +1116,60 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       </div>
     </div>
 
-    <div class="table-board">
+    <!-- KHUNG BÀN CƯỢC 3D -->
+    <div class="table-board" id="tableBoard">
+      <canvas id="fxCanvas"></canvas>
+
       <div class="status-strip" id="statusStrip">BẮT ĐẦU CƯỢC</div>
 
       <div class="arena-row">
         <!-- CỘT TÀI -->
-        <div class="side-col tai" id="colTAI" onclick="placeDirectBet('TAI')">
+        <div class="side-col tai" id="colTAI" onclick="placeDirectBet('TAI', event)">
           <div class="side-name">TÀI</div>
           <div class="side-pool" id="poolTAI">0</div>
+          <div class="chip-stack-badge" id="stackBadgeTAI">🪙 0</div>
           <div class="side-my-bet" id="myBetTAI"></div>
           <div class="side-players">👤 <span id="cntTAI">0</span></div>
         </div>
 
-        <!-- TRUNG TÂM 3D WEBGL: ĐĨA SỨ 3D + 3 XÚC XẮC 3D + BÁT SỨ 3D NẶN TƯƠNG TÁC -->
+        <!-- TRUNG TÂM: ĐĨA 3D + 3 XÚC XẮC LẬP PHƯƠNG 3D + BÁT NẶN TƯƠNG TÁC -->
         <div class="center-col">
-          <div class="stage-3d-wrap" id="stage3dWrap">
-            <canvas id="threeCanvas" width="304" height="304"></canvas>
+          <div class="plate-arena" id="plateArena">
+            <div class="ceramic-plate" id="ceramicPlate">
+              <div class="ceramic-plate-inner">
+                <!-- Xúc xắc 1 -->
+                <div class="dice-slot dice-slot-1">
+                  <div class="die-shadow"></div>
+                  <div class="cube-3d" id="cube1"></div>
+                </div>
+                <!-- Xúc xắc 2 -->
+                <div class="dice-slot dice-slot-2">
+                  <div class="die-shadow"></div>
+                  <div class="cube-3d" id="cube2"></div>
+                </div>
+                <!-- Xúc xắc 3 -->
+                <div class="dice-slot dice-slot-3">
+                  <div class="die-shadow"></div>
+                  <div class="cube-3d" id="cube3"></div>
+                </div>
+              </div>
+            </div>
+
             <div class="score-badge-circle" id="scoreCircleBadge">15</div>
-            <div class="nan-hint" id="nanHint">👆 Vuốt nặn bát!</div>
+
+            <div class="ceramic-bowl" id="ceramicBowl">
+              <div class="bowl-base-ring">GAME BÀI<br>HUB</div>
+              <div class="bowl-peek-hint" id="bowlPeekHint">KÉO NẶN BÁT</div>
+            </div>
           </div>
-          <div class="hub-timer-badge" id="hubTimerBadge">30s</div>
+          <div class="hub-timer-pill" id="hubTimerBadge">30s</div>
         </div>
 
         <!-- CỘT XỈU -->
-        <div class="side-col xiu" id="colXIU" onclick="placeDirectBet('XIU')">
+        <div class="side-col xiu" id="colXIU" onclick="placeDirectBet('XIU', event)">
           <div class="side-name">XỈU</div>
           <div class="side-pool" id="poolXIU">0</div>
+          <div class="chip-stack-badge" id="stackBadgeXIU">🪙 0</div>
           <div class="side-my-bet" id="myBetXIU"></div>
           <div class="side-players"><span id="cntXIU">0</span> 👤</div>
         </div>
@@ -905,12 +1213,13 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       tg.expand();
     }
 
-    // =========================================================================
-    // HỆ THỐNG ÂM THANH TỔNG HỢP WEB AUDIO API (LẮC BÁT, ĐẶT CHIP, MỞ BÁT, THẮNG)
-    // =========================================================================
+    // =====================================================================
+    // BỘ TẠO ÂM THANH 3D WEB AUDIO API (KHÔNG CẦN FILE MP3 NGOÀI)
+    // =====================================================================
     let soundEnabled = true;
     let audioCtx = null;
-    function getAudioCtx() {
+
+    function ensureAudioCtx() {
       if (!soundEnabled) return null;
       if (!audioCtx) {
         const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -921,675 +1230,381 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       }
       return audioCtx;
     }
-    function toggleGameSound() {
+
+    function toggleSoundFX() {
       soundEnabled = !soundEnabled;
       const btn = document.getElementById("soundToggleBtn");
       if (btn) btn.textContent = soundEnabled ? "🔊" : "🔇";
-      if (soundEnabled) playChipSound();
+      if (soundEnabled) {
+        ensureAudioCtx();
+        playChipSound();
+      }
     }
+
     function playChipSound() {
-      const ctx = getAudioCtx();
+      const ctx = ensureAudioCtx();
       if (!ctx) return;
       const now = ctx.currentTime;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = "triangle";
-      osc.frequency.setValueAtTime(1150, now);
-      osc.frequency.exponentialRampToValueAtTime(2200, now + 0.06);
-      gain.gain.setValueAtTime(0.18, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+      osc.frequency.setValueAtTime(1450, now);
+      osc.frequency.exponentialRampToValueAtTime(620, now + 0.065);
+      gain.gain.setValueAtTime(0.16, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.start(now);
-      osc.stop(now + 0.085);
+      osc.stop(now + 0.075);
     }
-    function playShakeDiceSound() {
-      const ctx = getAudioCtx();
+
+    function playDiceShakeSound() {
+      const ctx = ensureAudioCtx();
       if (!ctx) return;
-      const now = ctx.currentTime;
-      for (let i = 0; i < 6; i++) {
-        const t = now + i * 0.075;
+      const clicks = [0, 0.09, 0.19, 0.3, 0.42, 0.54];
+      clicks.forEach((offset, i) => {
+        const t = ctx.currentTime + offset;
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = "sine";
-        osc.frequency.setValueAtTime(520 + (i % 3) * 190, t);
-        osc.frequency.exponentialRampToValueAtTime(210, t + 0.045);
-        gain.gain.setValueAtTime(0.22, t);
+        osc.frequency.setValueAtTime(520 + (i % 3) * 140, t);
+        osc.frequency.exponentialRampToValueAtTime(180, t + 0.045);
+        gain.gain.setValueAtTime(0.14, t);
         gain.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
         osc.connect(gain);
         gain.connect(ctx.destination);
         osc.start(t);
         osc.stop(t + 0.055);
-      }
+      });
     }
-    function playOpenBowlSound() {
-      const ctx = getAudioCtx();
+
+    function playBowlOpenSound() {
+      const ctx = ensureAudioCtx();
       if (!ctx) return;
       const now = ctx.currentTime;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = "sine";
       osc.frequency.setValueAtTime(340, now);
-      osc.frequency.exponentialRampToValueAtTime(880, now + 0.22);
-      gain.gain.setValueAtTime(0.2, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+      osc.frequency.exponentialRampToValueAtTime(880, now + 0.18);
+      gain.gain.setValueAtTime(0.15, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.start(now);
-      osc.stop(now + 0.26);
+      osc.stop(now + 0.21);
     }
-    function playWinFanfare() {
-      const ctx = getAudioCtx();
+
+    function playWinFanfareSound() {
+      const ctx = ensureAudioCtx();
       if (!ctx) return;
       const notes = [523.25, 659.25, 783.99, 1046.5];
-      const now = ctx.currentTime;
       notes.forEach((freq, idx) => {
-        const t = now + idx * 0.09;
+        const t = ctx.currentTime + idx * 0.075;
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = "triangle";
         osc.frequency.setValueAtTime(freq, t);
-        gain.gain.setValueAtTime(0.22, t);
-        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+        gain.gain.setValueAtTime(0.16, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
         osc.connect(gain);
         gain.connect(ctx.destination);
         osc.start(t);
-        osc.stop(t + 0.3);
+        osc.stop(t + 0.25);
       });
     }
 
-    // =========================================================================
-    // HỆ THỐNG PHÁO HOA & ĐỒNG XU 2D PARTICLE OVERLAY KHI THẮNG LỚN
-    // =========================================================================
-    const fxCanvas = document.getElementById("fxCanvas");
-    const fxCtx = fxCanvas ? fxCanvas.getContext("2d") : null;
-    let fxParticles = [];
-    function resizeFxCanvas() {
-      if (!fxCanvas) return;
-      fxCanvas.width = window.innerWidth;
-      fxCanvas.height = window.innerHeight;
-    }
-    window.addEventListener("resize", resizeFxCanvas);
-    resizeFxCanvas();
+    // =====================================================================
+    // HỆ THỐNG HẠT 3D PARTICLE & PHÁO HOA TRÊN BÀN CƯỢC (CANVAS FX)
+    // =====================================================================
+    const fxParticles = [];
+    let fxAnimRunning = false;
 
-    function spawnWinCelebration() {
-      if (!fxCanvas) return;
-      const cx = window.innerWidth / 2;
-      const cy = window.innerHeight * 0.36;
-      const colors = ["#fde047", "#f59e0b", "#34d399", "#fb7185", "#38bdf8", "#ffffff"];
-      for (let i = 0; i < 68; i++) {
-        const angle = (Math.PI * 2 * i) / 68 + (Math.random() - 0.5) * 0.25;
-        const speed = 3 + Math.random() * 7.5;
+    function resizeFxCanvas() {
+      const canvas = document.getElementById("fxCanvas");
+      const board = document.getElementById("tableBoard");
+      if (!canvas || !board) return;
+      const rect = board.getBoundingClientRect();
+      canvas.width = Math.max(1, Math.floor(rect.width * (window.devicePixelRatio || 1)));
+      canvas.height = Math.max(1, Math.floor(rect.height * (window.devicePixelRatio || 1)));
+    }
+
+    function spawnBurstParticles(normX, normY, count = 28, palette = ["#fde047", "#f59e0b", "#34d399", "#ffffff"]) {
+      const canvas = document.getElementById("fxCanvas");
+      if (!canvas) return;
+      resizeFxCanvas();
+      const cx = canvas.width * normX;
+      const cy = canvas.height * normY;
+      const dpr = window.devicePixelRatio || 1;
+
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
+        const speed = (1.8 + Math.random() * 4.4) * dpr;
         fxParticles.push({
           x: cx,
           y: cy,
           vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed - 2.5,
-          size: 4 + Math.random() * 5,
-          color: colors[i % colors.length],
+          vy: Math.sin(angle) * speed - 1.2 * dpr,
+          gravity: 0.12 * dpr,
+          size: (2.2 + Math.random() * 3.2) * dpr,
+          color: palette[i % palette.length],
           alpha: 1,
-          rot: Math.random() * Math.PI * 2,
-          vRot: (Math.random() - 0.5) * 0.25,
-          isCoin: i % 3 === 0
+          decay: 0.018 + Math.random() * 0.014,
+          spin: Math.random() * Math.PI * 2,
+          vSpin: (Math.random() - 0.5) * 0.25
         });
+      }
+      if (!fxAnimRunning) {
+        fxAnimRunning = true;
+        requestAnimationFrame(stepFxCanvas);
       }
     }
 
-    function updateFxParticles() {
-      if (!fxCtx || !fxCanvas) return;
-      fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
-      if (fxParticles.length === 0) return;
+    function stepFxCanvas() {
+      const canvas = document.getElementById("fxCanvas");
+      if (!canvas) {
+        fxAnimRunning = false;
+        return;
+      }
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
       for (let i = fxParticles.length - 1; i >= 0; i--) {
         const p = fxParticles[i];
         p.x += p.vx;
         p.y += p.vy;
-        p.vy += 0.24;
-        p.vx *= 0.985;
-        p.rot += p.vRot;
-        p.alpha -= 0.016;
+        p.vy += p.gravity;
+        p.spin += p.vSpin;
+        p.alpha -= p.decay;
+
         if (p.alpha <= 0) {
           fxParticles.splice(i, 1);
           continue;
         }
-        fxCtx.save();
-        fxCtx.globalAlpha = Math.max(0, p.alpha);
-        fxCtx.translate(p.x, p.y);
-        fxCtx.rotate(p.rot);
-        if (p.isCoin) {
-          fxCtx.fillStyle = "#facc15";
-          fxCtx.beginPath();
-          fxCtx.arc(0, 0, p.size, 0, Math.PI * 2);
-          fxCtx.fill();
-          fxCtx.strokeStyle = "#fef08a";
-          fxCtx.lineWidth = 1.2;
-          fxCtx.stroke();
-        } else {
-          fxCtx.fillStyle = p.color;
-          fxCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
-        }
-        fxCtx.restore();
-      }
-    }
-
-    // =========================================================================
-    // SÂN KHẤU 3D THREE.JS (ĐĨA SỨ + 3 XÚC XẮC 3D + BÁT SỨ 3D NẶN TƯƠNG TÁC)
-    // =========================================================================
-    const threeState = {
-      ready: false,
-      scene: null,
-      camera: null,
-      renderer: null,
-      arenaGroup: null,
-      diceMeshes: [],
-      diceTargetQuats: [],
-      diceSpinVelocities: [],
-      bowlGroup: null,
-      bowlMode: "CLOSED", // CLOSED | SHAKING | PEEKING | OPENED
-      shakeTimer: 0,
-      bowlTargetPos: { x: 0, y: 0.16, z: 0 },
-      bowlTargetRot: { x: 0, y: 0, z: 0 },
-      bowlOpacity: 1,
-      dragActive: false,
-      dragStart: { x: 0, y: 0 },
-      dragOffset: { x: 0, z: 0 },
-      userPeekRevealed: false,
-      currentDiceVals: [4, 5, 6]
-    };
-
-    function createDiceFaceTexture(num) {
-      const c = document.createElement("canvas");
-      c.width = 256;
-      c.height = 256;
-      const ctx = c.getContext("2d");
-
-      const bgGrad = ctx.createRadialGradient(100, 90, 20, 128, 128, 175);
-      bgGrad.addColorStop(0, "#ffffff");
-      bgGrad.addColorStop(0.75, "#f1f5f9");
-      bgGrad.addColorStop(1, "#cbd5e1");
-      ctx.fillStyle = bgGrad;
-      ctx.fillRect(0, 0, 256, 256);
-
-      ctx.strokeStyle = "rgba(148, 163, 184, 0.55)";
-      ctx.lineWidth = 10;
-      ctx.strokeRect(5, 5, 246, 246);
-
-      const isRed = num === 1 || num === 4;
-      const pipCoords = {
-        1: [[128, 128]],
-        2: [[68, 68], [188, 188]],
-        3: [[64, 64], [128, 128], [192, 192]],
-        4: [[68, 68], [188, 68], [68, 188], [188, 188]],
-        5: [[66, 66], [190, 66], [128, 128], [66, 190], [190, 190]],
-        6: [[68, 56], [188, 56], [68, 128], [188, 128], [68, 200], [188, 200]]
-      };
-      const radius = num === 1 ? 38 : 24;
-      (pipCoords[num] || []).forEach(([px, py]) => {
         ctx.save();
-        const grad = ctx.createRadialGradient(px - 5, py - 5, 3, px, py, radius);
-        if (isRed) {
-          grad.addColorStop(0, "#ff6b6b");
-          grad.addColorStop(0.55, "#dc2626");
-          grad.addColorStop(1, "#7f1d1d");
-        } else {
-          grad.addColorStop(0, "#475569");
-          grad.addColorStop(0.5, "#0f172a");
-          grad.addColorStop(1, "#020617");
-        }
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(px, py, radius, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = "rgba(255,255,255,0.35)";
-        ctx.beginPath();
-        ctx.arc(px - radius * 0.28, py - radius * 0.28, radius * 0.22, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.globalAlpha = Math.max(0, p.alpha);
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.spin);
+        ctx.fillStyle = p.color;
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 8;
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.72);
         ctx.restore();
-      });
-
-      const tex = new THREE.CanvasTexture(c);
-      tex.anisotropy = 4;
-      return tex;
-    }
-
-    function createBowlCrownTexture() {
-      const c = document.createElement("canvas");
-      c.width = 256;
-      c.height = 256;
-      const ctx = c.getContext("2d");
-
-      const grad = ctx.createRadialGradient(128, 128, 10, 128, 128, 126);
-      grad.addColorStop(0, "#1e293b");
-      grad.addColorStop(0.75, "#090d16");
-      grad.addColorStop(1, "#020617");
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(128, 128, 124, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.strokeStyle = "#f6c453";
-      ctx.lineWidth = 8;
-      ctx.beginPath();
-      ctx.arc(128, 128, 114, 0, Math.PI * 2);
-      ctx.stroke();
-
-      ctx.strokeStyle = "rgba(254, 240, 138, 0.45)";
-      ctx.lineWidth = 3;
-      ctx.setLineDash([10, 8]);
-      ctx.beginPath();
-      ctx.arc(128, 128, 96, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      ctx.fillStyle = "#ffe699";
-      ctx.font = "900 28px sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText("GAME BÀI", 128, 112);
-      ctx.fillStyle = "#f59e0b";
-      ctx.font = "900 32px sans-serif";
-      ctx.fillText("HUB 3D", 128, 148);
-
-      return new THREE.CanvasTexture(c);
-    }
-
-    function getQuaternionForTopFace(faceVal, yawAngle = 0) {
-      const qAlign = new THREE.Quaternion();
-      const euler = new THREE.Euler(0, 0, 0, "YXZ");
-      switch (faceVal) {
-        case 1:
-          euler.set(0, yawAngle, 0);
-          break;
-        case 6:
-          euler.set(Math.PI, yawAngle, 0);
-          break;
-        case 2:
-          euler.set(-Math.PI / 2, yawAngle, 0);
-          break;
-        case 5:
-          euler.set(Math.PI / 2, yawAngle, 0);
-          break;
-        case 3:
-          euler.set(0, yawAngle, Math.PI / 2);
-          break;
-        case 4:
-          euler.set(0, yawAngle, -Math.PI / 2);
-          break;
-        default:
-          euler.set(0, yawAngle, 0);
       }
-      qAlign.setFromEuler(euler);
-      return qAlign;
-    }
 
-    function initThreeStage() {
-      const canvas = document.getElementById("threeCanvas");
-      if (!canvas || typeof THREE === "undefined") return;
-
-      const scene = new THREE.Scene();
-      const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
-      camera.position.set(0, 7.6, 4.3);
-      camera.lookAt(0, 0.25, 0.15);
-
-      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
-      renderer.setSize(304, 304, false);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-
-      const ambientLight = new THREE.AmbientLight(0xffffff, 0.72);
-      scene.add(ambientLight);
-
-      const keyLight = new THREE.DirectionalLight(0xfffbeb, 1.15);
-      keyLight.position.set(3.5, 8.5, 4.5);
-      keyLight.castShadow = true;
-      keyLight.shadow.mapSize.width = 512;
-      keyLight.shadow.mapSize.height = 512;
-      scene.add(keyLight);
-
-      const rimLight = new THREE.PointLight(0xf59e0b, 0.85, 16);
-      rimLight.position.set(-4, 4, -3);
-      scene.add(rimLight);
-
-      const arenaGroup = new THREE.Group();
-      scene.add(arenaGroup);
-
-      // 1. ĐĨA SỨ 3D VIỀN VÀNG
-      const plateOuterGeo = new THREE.CylinderGeometry(2.45, 2.05, 0.28, 48);
-      const plateMat = new THREE.MeshStandardMaterial({
-        color: 0xf8fafc,
-        roughness: 0.22,
-        metalness: 0.08
-      });
-      const plateMesh = new THREE.Mesh(plateOuterGeo, plateMat);
-      plateMesh.position.y = 0;
-      plateMesh.receiveShadow = true;
-      arenaGroup.add(plateMesh);
-
-      const plateInnerGeo = new THREE.CylinderGeometry(1.85, 1.85, 0.3, 48);
-      const plateInnerMat = new THREE.MeshStandardMaterial({
-        color: 0xe2e8f0,
-        roughness: 0.3,
-        metalness: 0.05
-      });
-      const plateInnerMesh = new THREE.Mesh(plateInnerGeo, plateInnerMat);
-      plateInnerMesh.position.y = 0.01;
-      plateInnerMesh.receiveShadow = true;
-      arenaGroup.add(plateInnerMesh);
-
-      const goldRingGeo = new THREE.TorusGeometry(2.43, 0.055, 16, 64);
-      const goldMat = new THREE.MeshStandardMaterial({
-        color: 0xf6c453,
-        roughness: 0.25,
-        metalness: 0.82
-      });
-      const goldRing = new THREE.Mesh(goldRingGeo, goldMat);
-      goldRing.rotation.x = Math.PI / 2;
-      goldRing.position.y = 0.14;
-      arenaGroup.add(goldRing);
-
-      // 2. BA VIÊN XÚC XẮC 3D
-      const diceMaterials = [
-        new THREE.MeshStandardMaterial({ map: createDiceFaceTexture(3), roughness: 0.25 }),
-        new THREE.MeshStandardMaterial({ map: createDiceFaceTexture(4), roughness: 0.25 }),
-        new THREE.MeshStandardMaterial({ map: createDiceFaceTexture(1), roughness: 0.25 }),
-        new THREE.MeshStandardMaterial({ map: createDiceFaceTexture(6), roughness: 0.25 }),
-        new THREE.MeshStandardMaterial({ map: createDiceFaceTexture(2), roughness: 0.25 }),
-        new THREE.MeshStandardMaterial({ map: createDiceFaceTexture(5), roughness: 0.25 })
-      ];
-
-      const diceOffsets = [
-        { x: 0.0, z: -0.62, yaw: 0.35 },
-        { x: -0.65, z: 0.48, yaw: -0.45 },
-        { x: 0.65, z: 0.48, yaw: 0.62 }
-      ];
-
-      const diceMeshes = [];
-      const diceTargetQuats = [];
-      const diceSpinVelocities = [];
-
-      diceOffsets.forEach((off, idx) => {
-        const dGeo = new THREE.BoxGeometry(0.68, 0.68, 0.68);
-        const mesh = new THREE.Mesh(dGeo, diceMaterials);
-        mesh.position.set(off.x, 0.49, off.z);
-        mesh.castShadow = true;
-        mesh.receiveShadow = true;
-        const initVal = [4, 5, 6][idx];
-        const q = getQuaternionForTopFace(initVal, off.yaw);
-        mesh.quaternion.copy(q);
-        arenaGroup.add(mesh);
-        diceMeshes.push(mesh);
-        diceTargetQuats.push(q.clone());
-        diceSpinVelocities.push({ x: 0.25 + idx * 0.06, y: 0.32 - idx * 0.05, z: 0.22 });
-      });
-
-      // 3. BÁT SỨ 3D ÚP TRÊN ĐĨA
-      const bowlGroup = new THREE.Group();
-      const domeGeo = new THREE.SphereGeometry(2.26, 48, 24, 0, Math.PI * 2, 0, Math.PI * 0.48);
-      const bowlMat = new THREE.MeshStandardMaterial({
-        color: 0xf1f5f9,
-        roughness: 0.18,
-        metalness: 0.12,
-        transparent: true,
-        opacity: 1,
-        side: THREE.DoubleSide
-      });
-      const domeMesh = new THREE.Mesh(domeGeo, bowlMat);
-      domeMesh.castShadow = true;
-      bowlGroup.add(domeMesh);
-
-      const bowlRimGeo = new THREE.TorusGeometry(2.25, 0.06, 16, 64);
-      const bowlRim = new THREE.Mesh(bowlRimGeo, goldMat);
-      bowlRim.rotation.x = Math.PI / 2;
-      bowlRim.position.y = 0.04;
-      bowlGroup.add(bowlRim);
-
-      const crownGeo = new THREE.CylinderGeometry(0.95, 1.05, 0.22, 36);
-      const crownMat = new THREE.MeshStandardMaterial({
-        map: createBowlCrownTexture(),
-        roughness: 0.3,
-        metalness: 0.4,
-        transparent: true,
-        opacity: 1
-      });
-      const crownMesh = new THREE.Mesh(crownGeo, crownMat);
-      crownMesh.position.y = 2.18;
-      bowlGroup.add(crownMesh);
-
-      bowlGroup.position.set(0, 0.16, 0);
-      arenaGroup.add(bowlGroup);
-
-      threeState.ready = true;
-      threeState.scene = scene;
-      threeState.camera = camera;
-      threeState.renderer = renderer;
-      threeState.arenaGroup = arenaGroup;
-      threeState.diceMeshes = diceMeshes;
-      threeState.diceTargetQuats = diceTargetQuats;
-      threeState.diceSpinVelocities = diceSpinVelocities;
-      threeState.bowlGroup = bowlGroup;
-      threeState.bowlMat = bowlMat;
-      threeState.crownMat = crownMat;
-
-      setupBowlDragInteraction();
-    }
-
-    function setupBowlDragInteraction() {
-      const wrap = document.getElementById("stage3dWrap");
-      if (!wrap) return;
-
-      const onStart = (clientX, clientY) => {
-        if (!threeState.ready) return;
-        threeState.dragActive = true;
-        threeState.dragStart = { x: clientX, y: clientY };
-        getAudioCtx();
-      };
-
-      const onMove = (clientX, clientY) => {
-        if (!threeState.dragActive || !threeState.ready) return;
-        const dx = (clientX - threeState.dragStart.x) / 36;
-        const dy = (clientY - threeState.dragStart.y) / 36;
-
-        if (threeState.bowlMode === "PEEKING") {
-          threeState.dragOffset.x = Math.max(-3.6, Math.min(3.6, dx));
-          threeState.dragOffset.z = Math.max(-3.2, Math.min(3.2, dy));
-          const dist = Math.hypot(threeState.dragOffset.x, threeState.dragOffset.z);
-          if (dist > 1.85 && !threeState.userPeekRevealed) {
-            threeState.userPeekRevealed = true;
-            revealScoreAfterPeek();
-          }
-        } else if (threeState.bowlMode === "CLOSED") {
-          threeState.bowlTargetRot.z = Math.max(-0.18, Math.min(0.18, -dx * 0.12));
-          threeState.bowlTargetRot.x = Math.max(-0.18, Math.min(0.18, dy * 0.12));
-        }
-      };
-
-      const onEnd = () => {
-        if (!threeState.dragActive) return;
-        threeState.dragActive = false;
-        if (threeState.bowlMode === "PEEKING") {
-          const dist = Math.hypot(threeState.dragOffset.x, threeState.dragOffset.z);
-          if (dist > 1.25 || threeState.userPeekRevealed) {
-            threeState.userPeekRevealed = true;
-            threeState.bowlMode = "OPENED";
-            revealScoreAfterPeek();
-          } else {
-            threeState.dragOffset = { x: 0, z: 0 };
-          }
-        } else if (threeState.bowlMode === "CLOSED") {
-          threeState.bowlTargetRot = { x: 0, y: 0, z: 0 };
-        }
-      };
-
-      wrap.addEventListener("mousedown", (e) => onStart(e.clientX, e.clientY));
-      window.addEventListener("mousemove", (e) => onMove(e.clientX, e.clientY));
-      window.addEventListener("mouseup", onEnd);
-
-      wrap.addEventListener("touchstart", (e) => {
-        if (e.touches && e.touches[0]) onStart(e.touches[0].clientX, e.touches[0].clientY);
-      }, { passive: true });
-      wrap.addEventListener("touchmove", (e) => {
-        if (e.touches && e.touches[0]) onMove(e.touches[0].clientX, e.touches[0].clientY);
-      }, { passive: true });
-      wrap.addEventListener("touchend", onEnd);
-    }
-
-    function trigger3DBowlShake() {
-      if (!threeState.ready) return;
-      threeState.bowlMode = "SHAKING";
-      threeState.shakeTimer = 42;
-      threeState.userPeekRevealed = false;
-      threeState.dragOffset = { x: 0, z: 0 };
-      const hint = document.getElementById("nanHint");
-      if (hint) hint.classList.remove("visible");
-      playShakeDiceSound();
-    }
-
-    function set3DDiceTargets(diceArr) {
-      if (!threeState.ready || !Array.isArray(diceArr)) return;
-      threeState.currentDiceVals = diceArr;
-      const yaws = [0.32, -0.48, 0.58];
-      diceArr.forEach((val, i) => {
-        if (threeState.diceTargetQuats[i]) {
-          threeState.diceTargetQuats[i].copy(getQuaternionForTopFace(val, yaws[i] || 0));
-        }
-      });
-    }
-
-    function revealScoreAfterPeek() {
-      const hint = document.getElementById("nanHint");
-      if (hint) hint.classList.remove("visible");
-      const scoreCircle = document.getElementById("scoreCircleBadge");
-      if (scoreCircle && threeState.currentDiceVals) {
-        const sum = threeState.currentDiceVals.reduce((a, b) => a + b, 0);
-        scoreCircle.textContent = String(sum);
-        scoreCircle.classList.add("visible");
-        highlightWinningColumn(sum >= 11 ? "TAI" : "XIU");
-      }
-      playOpenBowlSound();
-    }
-
-    function highlightWinningColumn(winSide) {
-      const colT = document.getElementById("colTAI");
-      const colX = document.getElementById("colXIU");
-      if (colT) colT.classList.toggle("winner-glow", winSide === "TAI");
-      if (colX) colX.classList.toggle("winner-glow", winSide === "XIU");
-    }
-
-    function clearWinningColumnGlow() {
-      const colT = document.getElementById("colTAI");
-      const colX = document.getElementById("colXIU");
-      if (colT) colT.classList.remove("winner-glow");
-      if (colX) colX.classList.remove("winner-glow");
-    }
-
-    function animate3DLoop() {
-      requestAnimationFrame(animate3DLoop);
-      updateFxParticles();
-
-      if (!threeState.ready) return;
-      const { arenaGroup, diceMeshes, diceTargetQuats, diceSpinVelocities, bowlGroup, bowlMat, crownMat } = threeState;
-
-      if (threeState.bowlMode === "SHAKING" && threeState.shakeTimer > 0) {
-        threeState.shakeTimer -= 1;
-        const t = threeState.shakeTimer;
-        arenaGroup.position.x = Math.sin(t * 1.45) * 0.28;
-        arenaGroup.position.z = Math.cos(t * 1.65) * 0.22;
-        arenaGroup.position.y = Math.abs(Math.sin(t * 0.9)) * 0.25;
-        arenaGroup.rotation.z = Math.sin(t * 1.2) * 0.14;
-
-        diceMeshes.forEach((m, idx) => {
-          const vel = diceSpinVelocities[idx];
-          m.rotation.x += vel.x;
-          m.rotation.y += vel.y;
-          m.rotation.z += vel.z;
-          m.position.y = 0.55 + Math.abs(Math.sin(t * 0.85 + idx)) * 0.45;
-        });
-
-        if (threeState.shakeTimer <= 0) {
-          threeState.bowlMode = "CLOSED";
-          arenaGroup.position.set(0, 0, 0);
-          arenaGroup.rotation.set(0, 0, 0);
-        }
+      if (fxParticles.length > 0) {
+        requestAnimationFrame(stepFxCanvas);
       } else {
-        arenaGroup.position.lerp(new THREE.Vector3(0, 0, 0), 0.2);
-        arenaGroup.rotation.z += (0 - arenaGroup.rotation.z) * 0.2;
-
-        diceMeshes.forEach((m, idx) => {
-          m.position.y += (0.49 - m.position.y) * 0.22;
-          if (diceTargetQuats[idx]) {
-            m.quaternion.slerp(diceTargetQuats[idx], 0.22);
-          }
-        });
+        fxAnimRunning = false;
       }
-
-      if (threeState.bowlMode === "CLOSED" || threeState.bowlMode === "SHAKING") {
-        threeState.bowlTargetPos = { x: 0, y: 0.16, z: 0 };
-        threeState.bowlOpacity += (1 - threeState.bowlOpacity) * 0.2;
-      } else if (threeState.bowlMode === "PEEKING") {
-        threeState.bowlTargetPos = {
-          x: threeState.dragOffset.x,
-          y: 0.24,
-          z: threeState.dragOffset.z
-        };
-        threeState.bowlTargetRot = {
-          x: threeState.dragOffset.z * 0.12,
-          y: 0,
-          z: -threeState.dragOffset.x * 0.12
-        };
-        threeState.bowlOpacity += (1 - threeState.bowlOpacity) * 0.2;
-      } else if (threeState.bowlMode === "OPENED") {
-        threeState.bowlTargetPos = { x: 3.4, y: 2.3, z: -2.4 };
-        threeState.bowlTargetRot = { x: -0.35, y: 0.3, z: -0.55 };
-        threeState.bowlOpacity += (0 - threeState.bowlOpacity) * 0.14;
-      }
-
-      bowlGroup.position.x += (threeState.bowlTargetPos.x - bowlGroup.position.x) * 0.18;
-      bowlGroup.position.y += (threeState.bowlTargetPos.y - bowlGroup.position.y) * 0.18;
-      bowlGroup.position.z += (threeState.bowlTargetPos.z - bowlGroup.position.z) * 0.18;
-
-      bowlGroup.rotation.x += (threeState.bowlTargetRot.x - bowlGroup.rotation.x) * 0.18;
-      bowlGroup.rotation.y += (threeState.bowlTargetRot.y - bowlGroup.rotation.y) * 0.18;
-      bowlGroup.rotation.z += (threeState.bowlTargetRot.z - bowlGroup.rotation.z) * 0.18;
-
-      bowlMat.opacity = threeState.bowlOpacity;
-      crownMat.opacity = threeState.bowlOpacity;
-      bowlGroup.visible = threeState.bowlOpacity > 0.03;
-
-      threeState.renderer.render(threeState.scene, threeState.camera);
     }
 
-    function animateChipFlyToSide(side, chipLabel, sourceBtnEl) {
-      const targetCol = document.getElementById(side === "TAI" ? "colTAI" : "colXIU");
-      if (!targetCol) return;
-      const startRect = sourceBtnEl
-        ? sourceBtnEl.getBoundingClientRect()
-        : document.getElementById("chipRow").getBoundingClientRect();
-      const endRect = targetCol.getBoundingClientRect();
+    function animateFlyingChip(side, chipLabel, clickEvent) {
+      const targetEl = document.getElementById(side === "TAI" ? "colTAI" : "colXIU");
+      const activeChipEl = document.querySelector(".chip-btn.active") || document.getElementById("chipRow");
+      if (!targetEl || !activeChipEl) return;
+
+      const startRect = activeChipEl.getBoundingClientRect();
+      const endRect = targetEl.getBoundingClientRect();
+
+      const startX = startRect.left + startRect.width / 2;
+      const startY = startRect.top + startRect.height / 2;
+      const endX = (clickEvent && clickEvent.clientX) ? clickEvent.clientX : (endRect.left + endRect.width / 2);
+      const endY = (clickEvent && clickEvent.clientY) ? clickEvent.clientY : (endRect.top + endRect.height / 2);
 
       const chip = document.createElement("div");
       chip.className = "flying-chip";
       chip.textContent = chipLabel;
-      const startX = startRect.left + startRect.width / 2 - 14;
-      const startY = startRect.top + startRect.height / 2 - 14;
       chip.style.left = startX + "px";
       chip.style.top = startY + "px";
+      chip.style.transform = "translate(-50%, -50%) scale(0.85)";
       document.body.appendChild(chip);
 
-      const jitterX = (Math.random() - 0.5) * 26;
-      const jitterY = (Math.random() - 0.5) * 20;
-      const dx = (endRect.left + endRect.width / 2 - 14 + jitterX) - startX;
-      const dy = (endRect.top + endRect.height / 2 - 14 + jitterY) - startY;
-
       requestAnimationFrame(() => {
-        chip.style.transform = \`translate(\${dx}px, \${dy}px) scale(0.85) rotate(360deg)\`;
-        chip.style.opacity = "0.2";
+        const dx = endX - startX;
+        const dy = endY - startY;
+        chip.style.transform = \`translate(calc(-50% + \${dx}px), calc(-50% + \${dy}px)) scale(1.08) rotate(18deg)\`;
+        chip.style.opacity = "0.15";
       });
+
       setTimeout(() => {
         if (chip.parentNode) chip.parentNode.removeChild(chip);
-      }, 500);
+      }, 440);
     }
 
+    // =====================================================================
+    // DỰNG KHỐI XÚC XẮC LẬP PHƯƠNG 3D 6 MẶT & XOAY ĐÚNG MẶT KẾT QUẢ
+    // =====================================================================
+    const PIP_PATTERNS = {
+      1: [0,0,0, 0,1,0, 0,0,0],
+      2: [1,0,0, 0,0,0, 0,0,1],
+      3: [1,0,0, 0,1,0, 0,0,1],
+      4: [1,0,1, 0,0,0, 1,0,1],
+      5: [1,0,1, 0,1,0, 1,0,1],
+      6: [1,0,1, 1,0,1, 1,0,1]
+    };
+
+    const FACE_ROTATIONS = {
+      1: { rx: 0, ry: 0 },
+      6: { rx: 0, ry: 180 },
+      2: { rx: 0, ry: -90 },
+      5: { rx: 0, ry: 90 },
+      3: { rx: -90, ry: 0 },
+      4: { rx: 90, ry: 0 }
+    };
+
+    function buildCubeFacesHtml() {
+      return [1, 2, 3, 4, 5, 6].map(faceVal => {
+        const pat = PIP_PATTERNS[faceVal];
+        const isRed = faceVal === 1 || faceVal === 4;
+        const pipsHtml = pat.map(p =>
+          p ? \`<span class="pip \${isRed ? "red" : ""}"></span>\` : \`<span class="pip empty"></span>\`
+        ).join("");
+        return \`<div class="cube-face f\${faceVal}">\${pipsHtml}</div>\`;
+      }).join("");
+    }
+
+    function init3DCubes() {
+      ["cube1", "cube2", "cube3"].forEach((id, idx) => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.innerHTML = buildCubeFacesHtml();
+          setCubeValue(id, [4, 5, 6][idx], idx);
+        }
+      });
+    }
+
+    function setCubeValue(id, val, indexOffset = 0) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove("rolling");
+      const rot = FACE_ROTATIONS[val] || FACE_ROTATIONS[1];
+      const zAngles = [-14, 18, -22];
+      const rz = zAngles[indexOffset % zAngles.length];
+      // Nghiêng nhẹ góc nhìn 3D tự nhiên để lộ cả cạnh bên của viên xúc xắc
+      const tiltX = rot.rx - 10;
+      const tiltY = rot.ry + (indexOffset === 1 ? 12 : -10);
+      el.style.transform = \`translateZ(14px) rotateZ(\${rz}deg) rotateX(\${tiltX}deg) rotateY(\${tiltY}deg)\`;
+    }
+
+    function setAllCubesRolling(isRolling) {
+      ["cube1", "cube2", "cube3"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (isRolling) {
+          el.classList.add("rolling");
+        } else {
+          el.classList.remove("rolling");
+        }
+      });
+    }
+
+    // =====================================================================
+    // TƯƠNG TÁC KÉO NẶN BÁT 3D BẰNG NGÓN TAY / CHUỘT
+    // =====================================================================
+    let bowlManuallyOpened = false;
+    let isDraggingBowl = false;
+    let dragStartX = 0;
+    let dragStartY = 0;
+
+    function initBowlDragInteraction() {
+      const bowl = document.getElementById("ceramicBowl");
+      if (!bowl) return;
+
+      const onStart = (clientX, clientY) => {
+        if (!serverState || serverState.phase !== "RESULT") return;
+        if (bowlManuallyOpened || bowl.classList.contains("opened")) return;
+        isDraggingBowl = true;
+        dragStartX = clientX;
+        dragStartY = clientY;
+        bowl.classList.add("dragging");
+      };
+
+      const onMove = (clientX, clientY) => {
+        if (!isDraggingBowl) return;
+        const dx = clientX - dragStartX;
+        const dy = clientY - dragStartY;
+        const dist = Math.hypot(dx, dy);
+        const rot = Math.max(-28, Math.min(28, dx * 0.25));
+        bowl.style.transform = \`translate3d(\${dx}px, \${dy}px, 34px) rotateZ(\${rot}deg) rotateX(14deg) scale(1.03)\`;
+
+        // Kéo lệch quá 46px sẽ bung mở bát tự động
+        if (dist > 46) {
+          isDraggingBowl = false;
+          bowl.classList.remove("dragging");
+          revealBowlNow(true);
+        }
+      };
+
+      const onEnd = (clientX, clientY) => {
+        if (!isDraggingBowl) return;
+        isDraggingBowl = false;
+        bowl.classList.remove("dragging");
+        const dist = Math.hypot(clientX - dragStartX, clientY - dragStartY);
+        // Nhấp nhẹ vào bát ở pha kết quả cũng mở bát ngay
+        if (dist < 10) {
+          revealBowlNow(true);
+        } else {
+          bowl.style.transform = "translate3d(0, 0, 26px) rotateX(12deg) rotateZ(0deg) scale(1)";
+        }
+      };
+
+      bowl.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        bowl.setPointerCapture(e.pointerId);
+        onStart(e.clientX, e.clientY);
+      });
+      bowl.addEventListener("pointermove", (e) => {
+        if (!isDraggingBowl) return;
+        onMove(e.clientX, e.clientY);
+      });
+      bowl.addEventListener("pointerup", (e) => {
+        onEnd(e.clientX, e.clientY);
+      });
+      bowl.addEventListener("pointercancel", () => {
+        isDraggingBowl = false;
+        bowl.classList.remove("dragging");
+      });
+    }
+
+    function revealBowlNow(fromUserAction = false) {
+      const bowl = document.getElementById("ceramicBowl");
+      const scoreCircle = document.getElementById("scoreCircleBadge");
+      const plate = document.getElementById("ceramicPlate");
+      if (!bowl) return;
+
+      const wasClosed = !bowl.classList.contains("opened");
+      bowlManuallyOpened = true;
+      bowl.classList.remove("can-peek");
+      bowl.style.transform = "";
+      bowl.classList.add("opened");
+
+      if (wasClosed) {
+        playBowlOpenSound();
+        if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred("medium");
+      }
+
+      if (serverState && Array.isArray(serverState.dice)) {
+        const [a, b, c] = serverState.dice;
+        const sum = a + b + c;
+        if (scoreCircle) {
+          scoreCircle.textContent = String(sum);
+          scoreCircle.classList.add("visible");
+        }
+        const winSide = sum >= 11 ? "TAI" : "XIU";
+        document.getElementById("colTAI").classList.toggle("winner-flash", winSide === "TAI");
+        document.getElementById("colXIU").classList.toggle("winner-flash", winSide === "XIU");
+        if (plate) plate.classList.add("win-glow");
+
+        if (wasClosed) {
+          spawnBurstParticles(winSide === "TAI" ? 0.2 : 0.8, 0.5, 24, ["#fde047", "#f59e0b", "#ffffff"]);
+        }
+      }
+    }
+
+    // =====================================================================
+    // KẾT NỐI TELEGRAM & ĐỒNG BỘ SERVER REAL-TIME
+    // =====================================================================
     const urlParams = new URLSearchParams(window.location.search);
     function resolveTelegramUserId() {
       if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) {
@@ -1626,7 +1641,7 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
     let selectedChip = 10000;
     let lastRenderedRound = -1;
     let lastSettledRound = -1;
-    let lastOpenedBowlRound = -1;
+    let resultRevealTimer = null;
     let serverState = null;
     let isSubmitting = false;
 
@@ -1638,7 +1653,7 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       { value: 200000, label: "200K", short: "200K" },
       { value: 500000, label: "500K", short: "500K" },
       { value: 1000000, label: "1M", short: "1M" },
-      { value: "ALL", label: "🔥 ALL IN", short: "ALL", allin: true }
+      { value: "ALL", label: "🔥 ALL IN", short: "ALL IN", allin: true }
     ];
 
     function fmtNum(n) {
@@ -1751,7 +1766,7 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       if (!row) return;
       const disabledAttr = (serverState && !serverState.canBet) ? "disabled" : "";
       row.innerHTML = CHIPS.map(c => \`
-        <button type="button" id="chipBtn_\${c.value}" class="chip-btn \${c.allin ? "allin" : ""} \${selectedChip === c.value ? "active" : ""}"
+        <button type="button" class="chip-btn \${c.allin ? "allin" : ""} \${selectedChip === c.value ? "active" : ""}"
           \${disabledAttr}
           onclick="selectChipAmount(\${typeof c.value === "string" ? \`'\${c.value}'\` : c.value})">
           \${c.label}
@@ -1766,7 +1781,7 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       renderChips();
     }
 
-    async function placeDirectBet(side) {
+    async function placeDirectBet(side, clickEvent) {
       if (!serverState || !serverState.canBet) {
         setToast("⛔ Đã hết thời gian đặt cược phiên này!", "lose");
         return;
@@ -1784,9 +1799,9 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
         return;
       }
 
-      const activeBtn = document.getElementById(\`chipBtn_\${chosenChip}\`);
-      animateChipFlyToSide(side, getChipShortLabel(chosenChip), activeBtn);
+      // Hiệu ứng âm thanh + chip bay 3D tức thì
       playChipSound();
+      animateFlyingChip(side, getChipShortLabel(chosenChip), clickEvent);
 
       const prevSnapshot = {
         balance: curBal,
@@ -1855,6 +1870,18 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       el.textContent = msg;
     }
 
+    function triggerSingleBowlShake() {
+      const arena = document.getElementById("plateArena");
+      arena.classList.remove("shake-once");
+      void arena.offsetWidth;
+      arena.classList.add("shake-once");
+      setAllCubesRolling(true);
+      playDiceShakeSound();
+      setTimeout(() => {
+        setAllCubesRolling(false);
+      }, 720);
+    }
+
     function updateUI() {
       if (!serverState) return;
 
@@ -1869,85 +1896,100 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       document.getElementById("myBetTAI").textContent = myTAI > 0 ? \`Đã cược: \${fmtNum(myTAI)}đ\` : "";
       document.getElementById("myBetXIU").textContent = myXIU > 0 ? \`Đã cược: \${fmtNum(myXIU)}đ\` : "";
 
+      const stackTAI = document.getElementById("stackBadgeTAI");
+      const stackXIU = document.getElementById("stackBadgeXIU");
+      if (stackTAI) {
+        stackTAI.classList.toggle("show", myTAI > 0);
+        if (myTAI > 0) stackTAI.textContent = \`🪙 \${fmtCompactWin(myTAI)}\`;
+      }
+      if (stackXIU) {
+        stackXIU.classList.toggle("show", myXIU > 0);
+        if (myXIU > 0) stackXIU.textContent = \`🪙 \${fmtCompactWin(myXIU)}\`;
+      }
+
       document.getElementById("colTAI").classList.toggle("selected", myTAI > 0);
       document.getElementById("colXIU").classList.toggle("selected", myXIU > 0);
 
       const badge = document.getElementById("hubTimerBadge");
       const statusEl = document.getElementById("statusStrip");
+      const bowl = document.getElementById("ceramicBowl");
       const scoreCircle = document.getElementById("scoreCircleBadge");
-      const nanHint = document.getElementById("nanHint");
+      const plate = document.getElementById("ceramicPlate");
 
       if (lastRenderedRound !== serverState.roundId) {
         lastRenderedRound = serverState.roundId;
+        bowlManuallyOpened = false;
+        if (resultRevealTimer) {
+          clearTimeout(resultRevealTimer);
+          resultRevealTimer = null;
+        }
+        bowl.classList.remove("opened", "can-peek");
+        bowl.style.transform = "";
         scoreCircle.classList.remove("visible");
-        clearWinningColumnGlow();
+        if (plate) plate.classList.remove("win-glow");
+        document.getElementById("colTAI").classList.remove("winner-flash");
+        document.getElementById("colXIU").classList.remove("winner-flash");
         setToast("");
         if (serverState.phase === "BETTING") {
-          trigger3DBowlShake();
+          triggerSingleBowlShake();
         }
       }
 
       if (serverState.phase === "BETTING") {
+        bowl.classList.remove("opened", "can-peek");
         scoreCircle.classList.remove("visible");
-        clearWinningColumnGlow();
-        if (nanHint) nanHint.classList.remove("visible");
-        if (threeState.ready && threeState.bowlMode !== "SHAKING") {
-          threeState.bowlMode = "CLOSED";
-        }
+        if (plate) plate.classList.remove("win-glow");
+        document.getElementById("colTAI").classList.remove("winner-flash");
+        document.getElementById("colXIU").classList.remove("winner-flash");
 
         if (serverState.elapsedInRound < 6) {
-          statusEl.classList.remove("hidden");
-          statusEl.textContent = "BẮT ĐẦU CƯỢC";
+          statusEl.classList.remove("hidden", "urgent");
+          statusEl.textContent = "🎲 BẮT ĐẦU CƯỢC";
         } else if (!serverState.canBet) {
           statusEl.classList.remove("hidden");
-          statusEl.textContent = "NGỪNG NHẬN CƯỢC";
+          statusEl.classList.add("urgent");
+          statusEl.textContent = "⛔ NGỪNG NHẬN CƯỢC";
         } else {
           statusEl.classList.add("hidden");
+          statusEl.classList.remove("urgent");
         }
 
         badge.textContent = \`\${serverState.timeLeft}s\`;
-        badge.classList.toggle("urgent", serverState.timeLeft <= 5);
+        badge.classList.toggle("danger", serverState.timeLeft <= 5);
       } else {
         statusEl.classList.add("hidden");
-        badge.classList.remove("urgent");
-        badge.textContent = \`\${serverState.timeLeft}s\`;
+        statusEl.classList.remove("urgent");
+        badge.classList.remove("danger");
 
         if (serverState.dice) {
-          set3DDiceTargets(serverState.dice);
           const [a, b, c] = serverState.dice;
-          const sum = a + b + c;
+          setCubeValue("cube1", a, 0);
+          setCubeValue("cube2", b, 1);
+          setCubeValue("cube3", c, 2);
 
-          if (serverState.elapsedInRound <= 32 && !threeState.userPeekRevealed && threeState.bowlMode !== "OPENED") {
-            if (threeState.ready) threeState.bowlMode = "PEEKING";
-            if (nanHint) nanHint.classList.add("visible");
+          // Cho phép người chơi kéo nặn bát trong 2.4 giây đầu của pha kết quả, sau đó tự động mở tung bát
+          if (!bowlManuallyOpened) {
+            bowl.classList.add("can-peek");
+            if (!resultRevealTimer) {
+              resultRevealTimer = setTimeout(() => {
+                revealBowlNow(false);
+              }, 2400);
+            }
           } else {
-            if (threeState.ready && threeState.bowlMode !== "OPENED") {
-              threeState.bowlMode = "OPENED";
-            }
-            if (nanHint) nanHint.classList.remove("visible");
-            scoreCircle.textContent = String(sum);
-            scoreCircle.classList.add("visible");
-            highlightWinningColumn(sum >= 11 ? "TAI" : "XIU");
-            if (lastOpenedBowlRound !== serverState.roundId) {
-              lastOpenedBowlRound = serverState.roundId;
-              playOpenBowlSound();
-            }
+            revealBowlNow(false);
           }
         }
+
+        badge.textContent = \`\${serverState.timeLeft}s\`;
 
         if (serverState.settlement && lastSettledRound !== serverState.roundId) {
           lastSettledRound = serverState.roundId;
           const st = serverState.settlement;
           if (st.payout > 0) {
+            revealBowlNow(false);
             setToast(\`🎉 CHÚC MỪNG BẠN THẮNG +\${fmtMoney(st.payout)}!\`, "win");
-            playWinFanfare();
-            spawnWinCelebration();
-            const balBox = document.getElementById("balanceChipBox");
-            if (balBox) {
-              balBox.classList.remove("pulse-win");
-              void balBox.offsetWidth;
-              balBox.classList.add("pulse-win");
-            }
+            playWinFanfareSound();
+            spawnBurstParticles(0.5, 0.42, 46, ["#fde047", "#f59e0b", "#34d399", "#38bdf8", "#ffffff"]);
             if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
           }
         }
@@ -2017,6 +2059,9 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       }
     }
 
+    // =====================================================================
+    // CHAT LIVE & BẢNG XẾP HẠNG TOP THẮNG
+    // =====================================================================
     const BOT_USERNAMES = [
       "Tay666668", "tayphu500k", "lungmat5885", "hoai0171286", "haixin2chuc",
       "Anhminhbao1", "traihn1991", "baolamMamam", "choxincaitetton", "the-ky",
@@ -2120,7 +2165,7 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
           () => \`ra \${combo} \${winS}\${sum} r\`,
           () => \`gãy \${loseS} \${amt} cay vl\`,
           () => \`vừa bẻ sang \${winS} kịp lúc\`,
-          () => \`nặn bát 3D hồi hộp vl may ra \${d3}\`,
+          () => \`nặn \${d1}\${d2} tưởng toang may ra \${d3}\`,
           () => \`thông \${winS} r ae ơi\`,
           () => \`gỡ dc tay \${winS}\${sum} mừng rớt nc mắt\`,
           () => \`đúng nhịp cầu \${winS}\${sum} luôn\`
@@ -2134,7 +2179,7 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
         () => \`đang \${pat.desc} cứ \${s} mà đi\`,
         () => \`cầu 123 rõ thế này \${verbBet} \${s}\`,
         () => \`gãy tay trước r tay này gỡ \${s} \${amt}\`,
-        () => \`\${s} \${amt} r chờ nặn bát thôi\`,
+        () => \`\${s} \${amt} r chờ mở bát thôi\`,
         () => \`ae thấy cầu này \${sWord} ổn ko\`,
         () => \`bẻ \${opp} sang \${s} phát xem sao\`,
         () => \`xin vía húp tay \${s} này\`,
@@ -2217,7 +2262,9 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       const vipHtml = vip ? \`<span class="chat-vip">\${escapeHtml(vip)}</span>\` : "";
       item.innerHTML = \`\${vipHtml}<span class="chat-user">\${escapeHtml(user)}:</span><span class="chat-text">\${escapeHtml(text)}</span>\`;
       feed.appendChild(item);
-      while (feed.children.length > 35) feed.removeChild(feed.firstChild);
+      while (feed.children.length > 35) {
+        feed.removeChild(feed.firstChild);
+      }
       feed.scrollTop = feed.scrollHeight;
     }
 
@@ -2226,7 +2273,7 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       if (input) {
         input.blur();
         input.setAttribute("readonly", "readonly");
-        setTimeout(() => { input.removeAttribute("readonly"); }, 60);
+        setTimeout(() => input.removeAttribute("readonly"), 60);
       }
       if (document.activeElement && typeof document.activeElement.blur === "function") {
         document.activeElement.blur();
@@ -2253,7 +2300,7 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       if (lower.includes("tài") || lower.includes("xỉu") || lower.startsWith("t") || lower.startsWith("x") || lower.includes("cầu")) {
         setTimeout(() => {
           const responder = pickRandomUser(myName);
-          const isMentionTai = lower.includes("tài") || /^t(\s|\d|$)/.test(lower);
+          const isMentionTai = lower.includes("tài") || /^t(\\s|\\d|$)/.test(lower);
           const replyText = isMentionTai
             ? \`@\${myName} chuẩn luôn, t cũng đang kết tài tay này\`
             : \`@\${myName} ngược máu r, t đang vã ngược lại xem ai húp\`;
@@ -2283,7 +2330,12 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
 
     function fmtCompactWin(n) {
       const num = Number(n || 0);
-      if (num >= 1000000) return (num / 1000000).toFixed(1).replace(".0", "") + "M";
+      if (num >= 1000000) {
+        return (num / 1000000).toFixed(1).replace(".0", "") + "M";
+      }
+      if (num >= 1000) {
+        return Math.round(num / 1000) + "K";
+      }
       return fmtNum(num);
     }
 
@@ -2319,8 +2371,11 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
         myTotalWonAmount += serverState.settlement.payout;
         const myName = getMyDisplayName();
         const existing = topWinners.find(w => w.name === myName);
-        if (existing) existing.amount += serverState.settlement.payout;
-        else topWinners.push({ name: myName, amount: serverState.settlement.payout });
+        if (existing) {
+          existing.amount += serverState.settlement.payout;
+        } else {
+          topWinners.push({ name: myName, amount: serverState.settlement.payout });
+        }
       }
       renderTopWinners();
       spawnVirtualChat();
@@ -2331,16 +2386,20 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
         tg.ready();
         tg.expand();
       }
-      initThreeStage();
-      animate3DLoop();
+      resizeFxCanvas();
+      window.addEventListener("resize", resizeFxCanvas);
 
+      init3DCubes();
+      initBowlDragInteraction();
       renderChips();
       renderBeads();
       renderTopWinners();
+
       for (let i = 0; i < 5; i++) {
         const initMsg = generateContextualChat();
         appendChatMessage(initMsg.user, initMsg.text, "", false);
       }
+
       const chatInputEl = document.getElementById("chatInput");
       if (chatInputEl) {
         chatInputEl.addEventListener("keydown", (ev) => {
