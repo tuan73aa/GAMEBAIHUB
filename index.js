@@ -212,7 +212,7 @@ async function notifyAdminWithdrawRequest(withdrawId, userId, username, amount, 
 
 function buildInlineKeyboard(config, origin, userId) {
   const uidParam = encodeURIComponent(String(userId));
-  const taixiuUrl = `${origin}/webapp?uid=${uidParam}`;
+  const taixiuUrl = `${origin}/webapp?uid=${uidParam}&v=${Date.now()}`;
   const xocdiaUrl = `${origin}/xocdia?uid=${uidParam}`;
   const longhoUrl = `${origin}/longho?uid=${uidParam}`;
   const baseRows = (config.inline_keyboard || DEFAULT_CONFIG.inline_keyboard).map((row) => [...row]);
@@ -738,7 +738,7 @@ async function handleAdminApi(request, env) {
 // GIAO DIỆN KHI NGƯỜI CHƠI NHẤN /START
 // =========================================================================
 async function handleStartCommand(chatId, userId, username, origin, config, env, botToken) {
-  const taixiuUrl = `${origin}/webapp?uid=${encodeURIComponent(String(userId))}`;
+  const taixiuUrl = `${origin}/webapp?uid=${encodeURIComponent(String(userId))}&v=${Date.now()}`;
   const replyKb = buildReplyKeyboard(config, origin, userId);
 
   // Kiểm tra nếu người chơi mới khởi tạo tài khoản lần đầu -> gửi thông báo về nhóm riêng tư
@@ -2858,15 +2858,30 @@ function sleep(ms) {
 // =========================================================================
 // HÀM LẤY & XÁC THỰC USER ID TỪ TELEGRAM WEBAPP REQUEST
 // =========================================================================
-async function extractVerifiedTelegramUserId(request, body, botToken) {
-  if (body && body.uid) return String(body.uid);
-  if (body && body.userId) return String(body.userId);
-  try {
-    const url = new URL(request.url);
-    const uidParam = url.searchParams.get("uid");
-    if (uidParam) return String(uidParam);
-  } catch (e) {}
-  return null;
+function extractVerifiedTelegramUserId(arg1, arg2) {
+  const body = (arg1 && typeof arg1.json === "function") ? (arg2 || {}) : (arg1 || {});
+  if (body && typeof body.initData === "string" && body.initData.length > 0) {
+    try {
+      const params = new URLSearchParams(body.initData);
+      const userJson = params.get("user");
+      if (userJson) {
+        const userObj = JSON.parse(userJson);
+        if (userObj && userObj.id) return String(userObj.id);
+      }
+    } catch (e) {}
+  }
+  const rawId = body && (body.uid || body.userId) ? String(body.uid || body.userId).trim() : "";
+  if (rawId && rawId !== "undefined" && rawId !== "null") {
+    return rawId;
+  }
+  if (arg1 && typeof arg1.url === "string") {
+    try {
+      const url = new URL(arg1.url);
+      const uidParam = url.searchParams.get("uid");
+      if (uidParam && uidParam !== "undefined" && uidParam !== "null") return String(uidParam);
+    } catch (e) {}
+  }
+  return "guest_demo";
 }
 
 // =========================================================================
