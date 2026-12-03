@@ -145,55 +145,59 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       font-weight: 800;
     }
 
-    /* BẢNG SOI CẦU TÀI XỈU */
+    /* BẢNG SOI CẦU TÀI XỈU (HIỂN THỊ ĐẦY ĐỦ TẤT CẢ CÁC Ô VUÔNG ĐEN RÕ NÉT) */
     .tx-cau-panel {
       margin: 0 auto 7px;
-      background: rgba(8, 9, 13, 0.94);
-      border: 1px solid rgba(246, 196, 83, 0.5);
+      background: #080a0f;
+      border: 1.5px solid rgba(246, 196, 83, 0.65);
       border-radius: 11px;
-      padding: 4px 5px 5px;
-      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.65);
-      width: 82%;
-      max-width: 310px;
+      padding: 5px 6px 6px;
+      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.75);
+      width: 92%;
+      max-width: 340px;
     }
     .tx-cau-grid-wrap {
       position: relative;
       width: 100%;
       overflow-x: auto;
-      background: #06070a;
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #1f2634;
+      border: 1px solid rgba(246, 196, 83, 0.35);
       border-radius: 6px;
-      padding: 1.5px;
+      padding: 2px;
     }
     .tx-cau-grid {
       display: grid;
-      grid-template-rows: repeat(6, 9.5px);
+      grid-template-rows: repeat(6, 11px);
       grid-auto-flow: column;
-      grid-auto-columns: 9.5px;
-      gap: 1px;
-      background: rgba(255, 255, 255, 0.08);
+      grid-auto-columns: 11px;
+      gap: 1.5px;
+      background: #273042;
       width: max-content;
       min-width: 100%;
     }
     .tx-cau-cell {
-      background: #0a0c10;
+      width: 11px;
+      height: 11px;
+      background: #030406;
+      border: 0.5px solid rgba(255, 255, 255, 0.14);
+      border-radius: 1.5px;
       display: flex;
       align-items: center;
       justify-content: center;
       position: relative;
     }
     .tx-cau-bead {
-      width: 8.2px;
-      height: 8.2px;
+      width: 8.8px;
+      height: 8.8px;
       border-radius: 50%;
-      font-size: 6.2px;
+      font-size: 6.4px;
       font-weight: 950;
       line-height: 1;
       display: flex;
       align-items: center;
       justify-content: center;
       border: 1px solid #facc15;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
       z-index: 2;
     }
     .tx-cau-bead.tai {
@@ -210,7 +214,7 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       box-shadow: 0 0 0 1.4px #38bdf8, 0 0 6px rgba(56, 189, 248, 0.95);
     }
     .tx-cau-stats {
-      margin-top: 3px;
+      margin-top: 4px;
     }
     .tx-cau-labels {
       display: flex;
@@ -270,21 +274,20 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
     }
 
     /* =====================================================================
-       KHUNG BÀN CƯỢC 3D PHONG CÁCH LONG HỔ (KHÔNG DÙNG ẢNH NỀN)
+       KHUNG BÀN CƯỢC 3D PHONG CÁCH CASINO HOÀNG KIM
        ===================================================================== */
     .table-board {
       position: relative;
       overflow: hidden;
       background:
-        radial-gradient(circle at 50% 45%, rgba(251, 191, 36, 0.34) 0%, rgba(146, 64, 14, 0.72) 56%, rgba(45, 22, 6, 0.96) 100%);
+        radial-gradient(circle at 50% 45%, rgba(251, 191, 36, 0.28) 0%, rgba(120, 53, 15, 0.72) 56%, rgba(30, 16, 6, 0.97) 100%);
       border: 2.5px solid #fde047;
       border-radius: 34px;
       padding: 12px 8px 14px;
       box-shadow:
         0 16px 36px rgba(0, 0, 0, 0.85),
-        inset 0 0 28px rgba(253, 224, 71, 0.32),
+        inset 0 0 28px rgba(253, 224, 71, 0.28),
         0 0 22px rgba(245, 158, 11, 0.25);
-      transform-style: preserve-3d;
     }
     .table-board::before {
       content: "";
@@ -418,77 +421,80 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       overflow: hidden;
       transition: opacity 0.18s ease;
     }
-    /* Ẩn xúc xắc hoàn toàn bên trong khi bát đang úp hoặc đang xóc -> tuyệt đối không bao giờ lồi ra ngoài bát */
+    /* Ẩn xúc xắc hoàn toàn bên trong khi bát đang úp hoặc đang xóc */
     .plate-arena.bowl-covered .ceramic-plate-inner {
       opacity: 0;
       visibility: hidden;
     }
 
     /* =====================================================================
-       XÚC XẮC NGÀ VOI 3D SẮC NÉT (BO GÓC MỊN, CHẤM BÓNG SÂU, ĐỔ BÓNG THẬT)
+       XÚC XẮC NGÀ VOI 3D LIỀN KHỐI (KHÔNG RÁCH CẠNH, ĐỔ BÓNG CHUẨN)
        ===================================================================== */
     .dice-slot {
       position: absolute;
-      width: 27px;
-      height: 27px;
-      perspective: 360px;
-      transform-style: preserve-3d;
+      width: 28px;
+      height: 28px;
+      perspective: 440px;
       z-index: 6;
     }
-    .dice-slot-1 { top: 10px; left: 32px; }
-    .dice-slot-2 { bottom: 13px; left: 12px; }
-    .dice-slot-3 { bottom: 13px; right: 12px; }
+    .dice-slot-1 { top: 9px; left: 32px; }
+    .dice-slot-2 { bottom: 11px; left: 11px; }
+    .dice-slot-3 { bottom: 11px; right: 11px; }
 
     .die-shadow {
       position: absolute;
-      inset: 1px;
-      border-radius: 8px;
-      background: radial-gradient(circle, rgba(15, 23, 42, 0.55) 20%, rgba(15, 23, 42, 0) 75%);
+      inset: 2px;
+      border-radius: 7px;
+      background: radial-gradient(circle, rgba(15, 23, 42, 0.65) 25%, rgba(15, 23, 42, 0) 78%);
       filter: blur(2.5px);
-      transform: translate(2.5px, 4px);
+      transform: translate(2.5px, 4.5px);
+      pointer-events: none;
     }
 
     .cube-3d {
-      width: 100%;
-      height: 100%;
+      width: 28px;
+      height: 28px;
       position: relative;
       transform-style: preserve-3d;
-      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
-      transform: translateZ(13.5px) rotateX(-14deg) rotateY(16deg) rotateZ(0deg);
+      -webkit-transform-style: preserve-3d;
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+      transform: rotateX(-16deg) rotateY(18deg) rotateZ(0deg);
     }
     .cube-3d.rolling {
-      animation: diceTumble3D 0.6s cubic-bezier(0.36, 0.07, 0.19, 0.97) infinite;
+      animation: diceTumble3D 0.55s linear infinite;
     }
     @keyframes diceTumble3D {
-      0%   { transform: translateZ(13.5px) rotateX(0deg) rotateY(0deg) rotateZ(0deg); }
-      50%  { transform: translateZ(16px) rotateX(360deg) rotateY(240deg) rotateZ(120deg); }
-      100% { transform: translateZ(13.5px) rotateX(720deg) rotateY(540deg) rotateZ(360deg); }
+      0%   { transform: rotateX(0deg) rotateY(0deg) rotateZ(0deg); }
+      50%  { transform: rotateX(360deg) rotateY(240deg) rotateZ(180deg); }
+      100% { transform: rotateX(720deg) rotateY(480deg) rotateZ(360deg); }
     }
 
     .cube-face {
       position: absolute;
-      width: 27px;
-      height: 27px;
-      border-radius: 7px;
-      background: linear-gradient(145deg, #ffffff 0%, #fffbeb 48%, #e2e8f0 100%);
-      border: 1px solid rgba(148, 163, 184, 0.72);
+      top: 0;
+      left: 0;
+      width: 28px;
+      height: 28px;
+      border-radius: 5.5px;
+      background: linear-gradient(145deg, #ffffff 0%, #f8fafc 55%, #cbd5e1 100%);
+      border: 1px solid #94a3b8;
       box-shadow:
-        inset 0 2px 2.5px #ffffff,
-        inset 0 -2.5px 3.5px rgba(71, 85, 105, 0.42),
-        0 1px 2px rgba(15, 23, 42, 0.25);
+        inset 0 1.5px 2px #ffffff,
+        inset 0 -2px 3px rgba(51, 65, 85, 0.38);
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       grid-template-rows: repeat(3, 1fr);
-      padding: 3.6px;
-      gap: 1.4px;
+      padding: 4px;
+      gap: 1.5px;
       backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
     }
-    .cube-face.f1 { transform: rotateY(0deg) translateZ(13.5px); }
-    .cube-face.f6 { transform: rotateY(180deg) translateZ(13.5px); }
-    .cube-face.f2 { transform: rotateY(90deg) translateZ(13.5px); }
-    .cube-face.f5 { transform: rotateY(-90deg) translateZ(13.5px); }
-    .cube-face.f3 { transform: rotateX(90deg) translateZ(13.5px); }
-    .cube-face.f4 { transform: rotateX(-90deg) translateZ(13.5px); }
+    .cube-face.f1 { transform: rotateY(0deg) translateZ(14px); }
+    .cube-face.f6 { transform: rotateY(180deg) translateZ(14px); }
+    .cube-face.f2 { transform: rotateY(90deg) translateZ(14px); }
+    .cube-face.f5 { transform: rotateY(-90deg) translateZ(14px); }
+    .cube-face.f3 { transform: rotateX(90deg) translateZ(14px); }
+    .cube-face.f4 { transform: rotateX(-90deg) translateZ(14px); }
 
     .pip {
       width: 100%;
@@ -531,20 +537,19 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
         0 6px 14px rgba(0, 0, 0, 0.82),
         inset 0 2px 3px rgba(255, 255, 255, 0.55);
       font-variant-numeric: tabular-nums;
-      transform: translateZ(68px);
     }
     .score-badge-circle.visible {
       display: flex;
       animation: popScore3D 0.35s cubic-bezier(0.22, 1, 0.36, 1);
     }
     @keyframes popScore3D {
-      0%   { transform: translateZ(68px) scale(0.2) rotate(-25deg); opacity: 0; }
-      70%  { transform: translateZ(68px) scale(1.16) rotate(5deg); opacity: 1; }
-      100% { transform: translateZ(68px) scale(1) rotate(0deg); opacity: 1; }
+      0%   { transform: scale(0.2) rotate(-25deg); opacity: 0; }
+      70%  { transform: scale(1.16) rotate(5deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
     }
 
     /* =====================================================================
-       BÁT SỨ VÒM 3D TRẮNG TINH KHÔI (ĐÃ XOÁ VIỀN VÀNG) + KÉO NẶN BÁT
+       BÁT SỨ VÒM 3D TRẮNG TINH KHÔI + KÉO NẶN BÁT
        ===================================================================== */
     .ceramic-bowl {
       position: absolute;
@@ -658,16 +663,18 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
 
     /* ĐỒNG HỒ ĐẾM NGƯỢC 3D NỔI DƯỚI ĐĨA */
     .hub-timer-pill {
-      font-size: 12px;
+      font-size: 12.5px;
       font-weight: 950;
       color: #fde68a;
       background: linear-gradient(180deg, #27272a 0%, #09090b 100%);
-      border: 1.5px solid rgba(246, 196, 83, 0.75);
-      padding: 2.5px 13px;
+      border: 1.5px solid rgba(246, 196, 83, 0.78);
+      padding: 3px 14px;
       border-radius: 999px;
       box-shadow: 0 4px 10px rgba(0, 0, 0, 0.75);
       font-variant-numeric: tabular-nums;
-      transition: all 0.2s ease;
+      min-width: 56px;
+      text-align: center;
+      transition: background 0.2s ease, border-color 0.2s ease;
     }
     .hub-timer-pill.danger {
       color: #ffffff;
@@ -677,71 +684,90 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
     }
     @keyframes timerBeat {
       from { transform: scale(1); }
-      to { transform: scale(1.1); }
+      to { transform: scale(1.08); }
     }
 
     /* =====================================================================
-       2 CỬA CƯỢC TÀI / XỈU CÂN ĐỐI ĐỒNG BỘ BÀN LONG HỔ
+       2 CỬA CƯỢC TÀI / XỈU 3D CAO CẤP (ĐỎ RUBY ÁNH KIM & XANH NGỌC BÍCH)
        ===================================================================== */
     .side-col {
       position: relative;
       min-width: 0;
       width: 100%;
-      min-height: 146px;
+      min-height: 152px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 5px;
-      padding: 12px 4px;
-      border-radius: 20px;
-      background: rgba(15, 10, 4, 0.52);
-      border: 1.5px solid rgba(253, 224, 71, 0.32);
-      box-shadow:
-        0 8px 18px rgba(0, 0, 0, 0.55),
-        inset 0 1px 1px rgba(254, 240, 138, 0.16);
+      gap: 6px;
+      padding: 12px 5px;
+      border-radius: 22px;
       cursor: pointer;
-      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease;
       overflow: hidden;
+    }
+    .side-col::before {
+      content: "";
+      position: absolute;
+      inset: 3px;
+      border-radius: 18px;
+      border: 1px solid rgba(254, 240, 138, 0.28);
+      pointer-events: none;
+    }
+    .side-col.tai {
+      background:
+        radial-gradient(circle at 50% 20%, rgba(239, 68, 68, 0.48) 0%, rgba(127, 29, 29, 0.84) 64%, rgba(38, 8, 8, 0.96) 100%);
+      border: 1.8px solid rgba(251, 191, 36, 0.72);
+      box-shadow:
+        0 10px 22px rgba(0, 0, 0, 0.68),
+        inset 0 2px 7px rgba(254, 202, 202, 0.32),
+        inset 0 -4px 10px rgba(0, 0, 0, 0.62);
+    }
+    .side-col.xiu {
+      background:
+        radial-gradient(circle at 50% 20%, rgba(56, 189, 248, 0.38) 0%, rgba(15, 23, 42, 0.88) 66%, rgba(6, 10, 20, 0.97) 100%);
+      border: 1.8px solid rgba(251, 191, 36, 0.72);
+      box-shadow:
+        0 10px 22px rgba(0, 0, 0, 0.68),
+        inset 0 2px 7px rgba(224, 242, 254, 0.32),
+        inset 0 -4px 10px rgba(0, 0, 0, 0.62);
     }
     .side-col:active {
       transform: scale(0.95);
     }
     .side-col.selected {
-      background: rgba(250, 204, 21, 0.24);
-      border-color: #fde047;
-      box-shadow: 0 0 18px rgba(250, 204, 21, 0.45);
+      border-color: #fef08a;
+      box-shadow:
+        0 0 22px rgba(250, 204, 21, 0.68),
+        inset 0 0 14px rgba(253, 224, 71, 0.35);
     }
     .side-col.winner-flash {
       border-color: #fef08a !important;
-      background: rgba(250, 204, 21, 0.36) !important;
       animation: winnerPulse3D 0.75s ease-in-out infinite alternate;
     }
     @keyframes winnerPulse3D {
-      0%   { transform: scale(1); box-shadow: 0 0 12px rgba(253, 224, 71, 0.5); }
-      100% { transform: scale(1.03); box-shadow: 0 0 26px rgba(253, 224, 71, 0.95); }
+      0%   { transform: scale(1); box-shadow: 0 0 14px rgba(253, 224, 71, 0.6); }
+      100% { transform: scale(1.035); box-shadow: 0 0 28px rgba(253, 224, 71, 1); }
     }
 
     .side-name {
-      font-size: 22px;
+      font-size: 25px;
       font-weight: 950;
-      letter-spacing: 0.8px;
+      letter-spacing: 1.2px;
       line-height: 1.05;
+      padding: 2px 10px;
     }
     .side-col.tai .side-name {
-      color: #18181b;
-      text-shadow:
-        0 1px 0 #fde047,
-        0 -1px 0 #fde047,
-        1px 0 0 #fde047,
-        -1px 0 0 #fde047,
-        0 3px 8px rgba(0, 0, 0, 0.75);
+      background: linear-gradient(180deg, #fffbeb 0%, #fde047 45%, #f59e0b 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.92)) drop-shadow(0 0 10px rgba(239, 68, 68, 0.65));
     }
     .side-col.xiu .side-name {
-      color: #ffffff;
-      text-shadow:
-        0 2px 10px rgba(253, 224, 71, 0.85),
-        0 2px 6px rgba(0, 0, 0, 0.85);
+      background: linear-gradient(180deg, #ffffff 0%, #e0f2fe 52%, #7dd3fc 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.92)) drop-shadow(0 0 10px rgba(56, 189, 248, 0.65));
     }
     .side-pool {
       font-size: 12px;
@@ -1435,7 +1461,7 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       requestAnimationFrame(() => {
         const dx = endX - startX;
         const dy = endY - startY;
-        chip.style.transform = \`translate(calc(-50% + \${dx}px), calc(-50% + \${dy}px)) scale(1.08) rotate(18deg)\`;
+        chip.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1.08) rotate(18deg)`;
         chip.style.opacity = "0.15";
       });
 
@@ -1470,9 +1496,9 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
         const pat = PIP_PATTERNS[faceVal];
         const isRed = faceVal === 1 || faceVal === 4;
         const pipsHtml = pat.map(p =>
-          p ? \`<span class="pip \${isRed ? "red" : ""}"></span>\` : \`<span class="pip empty"></span>\`
+          p ? `<span class="pip ${isRed ? "red" : ""}"></span>` : `<span class="pip empty"></span>`
         ).join("");
-        return \`<div class="cube-face f\${faceVal}">\${pipsHtml}</div>\`;
+        return `<div class="cube-face f${faceVal}">${pipsHtml}</div>`;
       }).join("");
     }
 
@@ -1491,12 +1517,11 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       if (!el) return;
       el.classList.remove("rolling");
       const rot = FACE_ROTATIONS[val] || FACE_ROTATIONS[1];
-      const zAngles = [-14, 18, -22];
+      const zAngles = [-10, 12, -14];
       const rz = zAngles[indexOffset % zAngles.length];
-      // Nghiêng nhẹ góc nhìn 3D tự nhiên để lộ cả cạnh bên của viên xúc xắc
-      const tiltX = rot.rx - 10;
-      const tiltY = rot.ry + (indexOffset === 1 ? 12 : -10);
-      el.style.transform = \`translateZ(14px) rotateZ(\${rz}deg) rotateX(\${tiltX}deg) rotateY(\${tiltY}deg)\`;
+      const tiltX = rot.rx - 14;
+      const tiltY = rot.ry + (indexOffset === 1 ? 16 : -14);
+      el.style.transform = `rotateZ(${rz}deg) rotateX(${tiltX}deg) rotateY(${tiltY}deg)`;
     }
 
     function setAllCubesRolling(isRolling) {
@@ -1540,9 +1565,8 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
         const rot = Math.max(-28, Math.min(28, dx * 0.25));
         const arenaEl = document.getElementById("plateArena");
         if (arenaEl && Math.hypot(dx, dy) > 12) arenaEl.classList.remove("bowl-covered");
-        bowl.style.transform = \`translate3d(\${dx}px, \${dy}px, 0) rotateZ(\${rot}deg) scale(1.03)\`;
+        bowl.style.transform = `translate3d(${dx}px, ${dy}px, 0) rotateZ(${rot}deg) scale(1.03)`;
 
-        // Kéo lệch quá 46px sẽ bung mở bát tự động
         if (dist > 46) {
           isDraggingBowl = false;
           bowl.classList.remove("dragging");
@@ -1555,7 +1579,6 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
         isDraggingBowl = false;
         bowl.classList.remove("dragging");
         const dist = Math.hypot(clientX - dragStartX, clientY - dragStartY);
-        // Nhấp nhẹ vào bát ở pha kết quả cũng mở bát ngay
         if (dist < 10) {
           revealBowlNow(true);
         } else {
@@ -1754,7 +1777,7 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
         lastSide = info.isTai;
       });
 
-      const minCols = 18;
+      const minCols = 26;
       while (grid.length < minCols) {
         grid.push(new Array(ROWS).fill(null));
       }
@@ -1766,9 +1789,9 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
           if (cell) {
             const cls = cell.isTai ? "tai" : "xiu";
             const lastCls = cell.isLast ? " latest" : "";
-            html += \`<div class="tx-cau-cell"><span class="tx-cau-bead \${cls}\${lastCls}">\${cell.label}</span></div>\`;
+            html += `<div class="tx-cau-cell"><span class="tx-cau-bead ${cls}${lastCls}">${cell.label}</span></div>`;
           } else {
-            html += \`<div class="tx-cau-cell"></div>\`;
+            html += `<div class="tx-cau-cell"></div>`;
           }
         }
       }
@@ -1783,13 +1806,13 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       const row = document.getElementById("chipRow");
       if (!row) return;
       const disabledAttr = (serverState && !serverState.canBet) ? "disabled" : "";
-      row.innerHTML = CHIPS.map(c => \`
-        <button type="button" class="chip-btn \${c.allin ? "allin" : ""} \${selectedChip === c.value ? "active" : ""}"
-          \${disabledAttr}
-          onclick="selectChipAmount(\${typeof c.value === "string" ? \`'\${c.value}'\` : c.value})">
-          \${c.label}
+      row.innerHTML = CHIPS.map(c => `
+        <button type="button" class="chip-btn ${c.allin ? "allin" : ""} ${selectedChip === c.value ? "active" : ""}"
+          ${disabledAttr}
+          onclick="selectChipAmount(${typeof c.value === "string" ? `'${c.value}'` : c.value})">
+          ${c.label}
         </button>
-      \`).join("");
+      `).join("");
     }
 
     function selectChipAmount(chipVal) {
@@ -1813,11 +1836,10 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       const curBal = Number(serverState.balance || 0);
       const estAmount = chosenChip === "ALL" ? curBal : Number(chosenChip || 0);
       if (estAmount <= 0 || curBal < estAmount) {
-        setToast(\`Số dư không đủ (\${fmtMoney(curBal)})!\`, "lose");
+        setToast(`Số dư không đủ (${fmtMoney(curBal)})!`, "lose");
         return;
       }
 
-      // Hiệu ứng âm thanh + chip bay 3D tức thì
       playChipSound();
       animateFlyingChip(side, getChipShortLabel(chosenChip), clickEvent);
 
@@ -1843,7 +1865,7 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       }
 
       if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred("light");
-      setToast(\`✅ Cược \${side === "TAI" ? "TÀI" : "XỈU"} -\${fmtMoney(estAmount)} thành công!\`, "win");
+      setToast(`✅ Cược ${side === "TAI" ? "TÀI" : "XỈU"} -${fmtMoney(estAmount)} thành công!`, "win");
       updateUI();
 
       pendingBetsCount += 1;
@@ -1863,10 +1885,13 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
         if (!data.ok) {
           Object.assign(serverState, prevSnapshot);
           setToast(data.error || "Không thể đặt cược!", "lose");
-        } else if (pendingBetsCount <= 1) {
-          if (data.state && typeof data.state.serverNow === "number") {
-            serverTimeOffsetMs = data.state.serverNow - Date.now();
-          }
+        } else if (pendingBetsCount <= 1 && data.state) {
+          const clk = computeMonotonicClock();
+          data.state.roundId = clk.roundId;
+          data.state.elapsedInRound = clk.elapsed;
+          data.state.phase = clk.phase;
+          data.state.timeLeft = clk.timeLeft;
+          data.state.canBet = clk.canBet;
           serverState = data.state;
           if (typeof data.newBalance === "number") {
             serverState.balance = data.newBalance;
@@ -1903,7 +1928,7 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
     function updateUI() {
       if (!serverState) return;
 
-      document.getElementById("roundCode").textContent = \`#\${serverState.roundId}\`;
+      document.getElementById("roundCode").textContent = `#${serverState.roundId}`;
       document.getElementById("poolTAI").textContent = fmtNum(serverState.poolTAI);
       document.getElementById("poolXIU").textContent = fmtNum(serverState.poolXIU);
       document.getElementById("cntTAI").textContent = serverState.cntTAI;
@@ -1911,18 +1936,18 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
 
       const myTAI = serverState.myBetTAI || 0;
       const myXIU = serverState.myBetXIU || 0;
-      document.getElementById("myBetTAI").textContent = myTAI > 0 ? \`Cược: \${fmtCompactWin(myTAI)}\` : "";
-      document.getElementById("myBetXIU").textContent = myXIU > 0 ? \`Cược: \${fmtCompactWin(myXIU)}\` : "";
+      document.getElementById("myBetTAI").textContent = myTAI > 0 ? `Cược: ${fmtCompactWin(myTAI)}` : "";
+      document.getElementById("myBetXIU").textContent = myXIU > 0 ? `Cược: ${fmtCompactWin(myXIU)}` : "";
 
       const stackTAI = document.getElementById("stackBadgeTAI");
       const stackXIU = document.getElementById("stackBadgeXIU");
       if (stackTAI) {
         stackTAI.classList.toggle("show", myTAI > 0);
-        if (myTAI > 0) stackTAI.textContent = \`🪙 \${fmtCompactWin(myTAI)}\`;
+        if (myTAI > 0) stackTAI.textContent = `🪙 ${fmtCompactWin(myTAI)}`;
       }
       if (stackXIU) {
         stackXIU.classList.toggle("show", myXIU > 0);
-        if (myXIU > 0) stackXIU.textContent = \`🪙 \${fmtCompactWin(myXIU)}\`;
+        if (myXIU > 0) stackXIU.textContent = `🪙 ${fmtCompactWin(myXIU)}`;
       }
 
       document.getElementById("colTAI").classList.toggle("selected", myTAI > 0);
@@ -1976,7 +2001,7 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
           statusEl.classList.remove("urgent");
         }
 
-        badge.textContent = \`\${serverState.timeLeft}s\`;
+        badge.textContent = `${serverState.timeLeft}s`;
         badge.classList.toggle("danger", serverState.timeLeft <= 5);
       } else {
         statusEl.classList.add("hidden");
@@ -1989,7 +2014,6 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
           setCubeValue("cube2", b, 1);
           setCubeValue("cube3", c, 2);
 
-          // Cho phép người chơi kéo nặn bát trong 2.4 giây đầu của pha kết quả, sau đó tự động mở tung bát
           if (!bowlManuallyOpened) {
             bowl.classList.add("can-peek");
             if (!resultRevealTimer) {
@@ -2002,14 +2026,14 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
           }
         }
 
-        badge.textContent = \`\${serverState.timeLeft}s\`;
+        badge.textContent = `${serverState.timeLeft}s`;
 
         if (serverState.settlement && lastSettledRound !== serverState.roundId) {
           lastSettledRound = serverState.roundId;
           const st = serverState.settlement;
           if (st.payout > 0) {
             revealBowlNow(false);
-            setToast(\`🎉 CHÚC MỪNG BẠN THẮNG +\${fmtMoney(st.payout)}!\`, "win");
+            setToast(`🎉 CHÚC MỪNG BẠN THẮNG +${fmtMoney(st.payout)}!`, "win");
             playWinFanfareSound();
             spawnBurstParticles(0.5, 0.42, 46, ["#fde047", "#f59e0b", "#34d399", "#38bdf8", "#ffffff"]);
             if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
@@ -2027,9 +2051,41 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       }
     }
 
+    // =====================================================================
+    // ĐỒNG HỒ ĐƠN ĐIỆU CHỐNG NHẢY LUNG TUNG (MONOTONIC SYNCED CLOCK)
+    // =====================================================================
     let syncSeq = 0;
     let serverTimeOffsetMs = 0;
+    let hasCalibratedClock = false;
     let isSyncingNow = false;
+    let lastMonotonicRound = -1;
+    let lastMonotonicPhase = "";
+    let lastMonotonicTimeLeft = 999;
+
+    function computeMonotonicClock() {
+      const estServerMs = Date.now() + serverTimeOffsetMs;
+      const estServerSec = Math.floor(estServerMs / 1000);
+      const roundId = 7000000 + Math.floor(estServerSec / 40);
+      const elapsed = estServerSec % 40;
+      const isBetting = elapsed < 30;
+      const phase = isBetting ? "BETTING" : "RESULT";
+      let timeLeft = isBetting ? (30 - elapsed) : (40 - elapsed);
+
+      // Chống nhảy ngược số giây trong cùng 1 phiên & 1 pha
+      if (roundId === lastMonotonicRound && phase === lastMonotonicPhase) {
+        if (timeLeft > lastMonotonicTimeLeft) {
+          timeLeft = lastMonotonicTimeLeft;
+        }
+      } else {
+        lastMonotonicRound = roundId;
+        lastMonotonicPhase = phase;
+      }
+      lastMonotonicTimeLeft = timeLeft;
+
+      const canBet = isBetting && timeLeft > 5;
+      return { roundId, elapsed, phase, timeLeft, canBet };
+    }
+
     async function syncServerState(force = false) {
       if (isSubmitting && !force) return;
       if (isSyncingNow && !force) return;
@@ -2045,11 +2101,29 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
         const data = await res.json();
         if (mySeq !== syncSeq || (isSubmitting && !force)) return;
         if (data.ok && data.state) {
-          if (typeof data.state.serverNow === "number") {
-            const rttHalf = Math.floor((Date.now() - reqStart) / 2);
-            serverTimeOffsetMs = (data.state.serverNow + rttHalf) - Date.now();
+          const reqEnd = Date.now();
+          const rtt = reqEnd - reqStart;
+          if (typeof data.state.serverNow === "number" && rtt < 2500) {
+            const measuredOffset = (data.state.serverNow + Math.floor(rtt / 2)) - reqEnd;
+            if (!hasCalibratedClock) {
+              serverTimeOffsetMs = measuredOffset;
+              hasCalibratedClock = true;
+            } else {
+              const drift = measuredOffset - serverTimeOffsetMs;
+              // Chỉ hiệu chỉnh nhẹ nếu lệch lớn hơn 900ms để số giây đếm đều 1s/nhịp, không nhảy giật
+              if (Math.abs(drift) > 900) {
+                serverTimeOffsetMs += Math.round(drift * 0.35);
+              }
+            }
           }
-          serverState = data.state;
+          const incoming = data.state;
+          const clk = computeMonotonicClock();
+          incoming.roundId = clk.roundId;
+          incoming.elapsedInRound = clk.elapsed;
+          incoming.phase = clk.phase;
+          incoming.timeLeft = clk.timeLeft;
+          incoming.canBet = clk.canBet;
+          serverState = incoming;
           updateUI();
         }
       } catch (e) {} finally {
@@ -2059,24 +2133,19 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
 
     function tickLocalClockFast() {
       if (!serverState) return;
-      const estServerSec = Math.floor((Date.now() + serverTimeOffsetMs) / 1000);
-      const roundId = 7000000 + Math.floor(estServerSec / 40);
-      const elapsed = estServerSec % 40;
-      const isBetting = elapsed < 30;
-      const timeLeft = isBetting ? (30 - elapsed) : (40 - elapsed);
-      const canBet = isBetting && timeLeft > 5;
+      const clk = computeMonotonicClock();
 
       if (
-        serverState.roundId !== roundId ||
-        serverState.phase !== (isBetting ? "BETTING" : "RESULT") ||
-        serverState.timeLeft !== timeLeft ||
-        serverState.canBet !== canBet
+        serverState.roundId !== clk.roundId ||
+        serverState.phase !== clk.phase ||
+        serverState.timeLeft !== clk.timeLeft ||
+        serverState.canBet !== clk.canBet
       ) {
-        serverState.roundId = roundId;
-        serverState.elapsedInRound = elapsed;
-        serverState.phase = isBetting ? "BETTING" : "RESULT";
-        serverState.timeLeft = timeLeft;
-        serverState.canBet = canBet;
+        serverState.roundId = clk.roundId;
+        serverState.elapsedInRound = clk.elapsed;
+        serverState.phase = clk.phase;
+        serverState.timeLeft = clk.timeLeft;
+        serverState.canBet = clk.canBet;
         updateUI();
       }
     }
@@ -2117,7 +2186,7 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
           type: "BET",
           side: last === 1 ? "T" : "X",
           streak,
-          desc: \`bệt \${last === 1 ? "tài" : "xỉu"} \${streak} tay\`
+          desc: `bệt ${last === 1 ? "tài" : "xỉu"} ${streak} tay`
         };
       }
       if (tail4 === "1010" || tail4 === "0101") {
@@ -2167,53 +2236,53 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       if (isResultPhase) {
         const [d1, d2, d3] = serverState.dice;
         const sum = d1 + d2 + d3;
-        const combo = \`\${d1}\${d2}\${d3}\`;
+        const combo = `${d1}${d2}${d3}`;
         const winS = sum >= 11 ? "t" : "x";
         const loseS = sum >= 11 ? "x" : "t";
         const winWord = sum >= 11 ? pickOne(["t", "tài"]) : pickOne(["x", "xỉu"]);
 
         if ((d1 === 1 && d2 === 1 && d3 === 1) || (d1 === 6 && d2 === 6 && d3 === 6)) {
           return pickOne([
-            \`nổ bão \${combo} \${winWord} x3 \${emotion}\`,
-            \`húp bão \${winS}\${combo} ấm \${amt}\`,
-            \`ra \${combo} thật kìa x3 tiền\`
+            `nổ bão ${combo} ${winWord} x3 ${emotion}`,
+            `húp bão ${winS}${combo} ấm ${amt}`,
+            `ra ${combo} thật kìa x3 tiền`
           ]);
         }
 
         const resultMakers = [
-          () => \`húp \${winS}\${sum} \${emotion}\`,
-          () => \`ăn \${winS} \${amt} ngọt nước\`,
-          () => \`\${combo} \${winWord} \${sum} nét\`,
-          () => \`ra \${combo} \${winS}\${sum} r\`,
-          () => \`gãy \${loseS} \${amt} cay vl\`,
-          () => \`vừa bẻ sang \${winS} kịp lúc\`,
-          () => \`nặn \${d1}\${d2} tưởng toang may ra \${d3}\`,
-          () => \`thông \${winS} r ae ơi\`,
-          () => \`gỡ dc tay \${winS}\${sum} mừng rớt nc mắt\`,
-          () => \`đúng nhịp cầu \${winS}\${sum} luôn\`
+          () => `húp ${winS}${sum} ${emotion}`,
+          () => `ăn ${winS} ${amt} ngọt nước`,
+          () => `${combo} ${winWord} ${sum} nét`,
+          () => `ra ${combo} ${winS}${sum} r`,
+          () => `gãy ${loseS} ${amt} cay vl`,
+          () => `vừa bẻ sang ${winS} kịp lúc`,
+          () => `nặn ${d1}${d2} tưởng toang may ra ${d3}`,
+          () => `thông ${winS} r ae ơi`,
+          () => `gỡ dc tay ${winS}${sum} mừng rớt nc mắt`,
+          () => `đúng nhịp cầu ${winS}${sum} luôn`
         ];
         return pickOne(resultMakers)();
       }
 
       const bettingMakers = [
-        () => \`\${verbBet} \${s} \${amt}\${tailTag}\`,
-        () => \`tay này \${sWord} sáng cửa\${tailTag}\`,
-        () => \`đang \${pat.desc} cứ \${s} mà đi\`,
-        () => \`cầu 123 rõ thế này \${verbBet} \${s}\`,
-        () => \`gãy tay trước r tay này gỡ \${s} \${amt}\`,
-        () => \`\${s} \${amt} r chờ mở bát thôi\`,
-        () => \`ae thấy cầu này \${sWord} ổn ko\`,
-        () => \`bẻ \${opp} sang \${s} phát xem sao\`,
-        () => \`xin vía húp tay \${s} này\`,
-        () => \`nay ăn non dc \${pickOne(["500k", "1m", "2m"])} r đánh nhỏ thôi\`,
-        () => \`cầu đang đẹp ae đừng bẻ vội\`,
-        () => \`vừa vào bàn thấy \${pat.desc} luôn\`,
-        () => \`tay này đánh thăm dò \${s} \${pickOne(["10k", "20k", "50k"])}\`,
-        () => \`chốt \${sWord} r run tay quá ae\`,
-        () => \`nãy h toàn về \${sWord} luôn ấy\`,
-        () => \`ai đang dây đỏ cho xin 1 cửa chuẩn\`,
-        () => \`nhịp \${pat.type} chạy mượt phết\`,
-        () => \`thôi tay này ngồi soi cầu đã\`
+        () => `${verbBet} ${s} ${amt}${tailTag}`,
+        () => `tay này ${sWord} sáng cửa${tailTag}`,
+        () => `đang ${pat.desc} cứ ${s} mà đi`,
+        () => `cầu 123 rõ thế này ${verbBet} ${s}`,
+        () => `gãy tay trước r tay này gỡ ${s} ${amt}`,
+        () => `${s} ${amt} r chờ mở bát thôi`,
+        () => `ae thấy cầu này ${sWord} ổn ko`,
+        () => `bẻ ${opp} sang ${s} phát xem sao`,
+        () => `xin vía húp tay ${s} này`,
+        () => `nay ăn non dc ${pickOne(["500k", "1m", "2m"])} r đánh nhỏ thôi`,
+        () => `cầu đang đẹp ae đừng bẻ vội`,
+        () => `vừa vào bàn thấy ${pat.desc} luôn`,
+        () => `tay này đánh thăm dò ${s} ${pickOne(["10k", "20k", "50k"])}`,
+        () => `chốt ${sWord} r run tay quá ae`,
+        () => `nãy h toàn về ${sWord} luôn ấy`,
+        () => `ai đang dây đỏ cho xin 1 cửa chuẩn`,
+        () => `nhịp ${pat.type} chạy mượt phết`,
+        () => `thôi tay này ngồi soi cầu đã`
       ];
       return pickOne(bettingMakers)();
     }
@@ -2227,9 +2296,9 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
         const userB = pickRandomUser(prevUser);
         const oppS = sideA === "T" ? "x" : "t";
         const reply = pickOne([
-          \`@\${prevUser} t lại nghiêng về \${oppS} hơn\`,
-          \`thử theo \${prevUser} tay này xem\`,
-          \`@\${prevUser} cầu này \${oppS} cũng đẹp mà\`
+          `@${prevUser} t lại nghiêng về ${oppS} hơn`,
+          `thử theo ${prevUser} tay này xem`,
+          `@${prevUser} cầu này ${oppS} cũng đẹp mà`
         ]);
         recordChatHistory(reply);
         return { user: userB, text: reply };
@@ -2281,8 +2350,8 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       if (!feed) return;
       const item = document.createElement("div");
       item.className = "chat-msg" + (isMe ? " me" : "");
-      const vipHtml = vip ? \`<span class="chat-vip">\${escapeHtml(vip)}</span>\` : "";
-      item.innerHTML = \`\${vipHtml}<span class="chat-user">\${escapeHtml(user)}:</span><span class="chat-text">\${escapeHtml(text)}</span>\`;
+      const vipHtml = vip ? `<span class="chat-vip">${escapeHtml(vip)}</span>` : "";
+      item.innerHTML = `${vipHtml}<span class="chat-user">${escapeHtml(user)}:</span><span class="chat-text">${escapeHtml(text)}</span>`;
       feed.appendChild(item);
       while (feed.children.length > 35) {
         feed.removeChild(feed.firstChild);
@@ -2322,10 +2391,10 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       if (lower.includes("tài") || lower.includes("xỉu") || lower.startsWith("t") || lower.startsWith("x") || lower.includes("cầu")) {
         setTimeout(() => {
           const responder = pickRandomUser(myName);
-          const isMentionTai = lower.includes("tài") || /^t(\\s|\\d|$)/.test(lower);
+          const isMentionTai = lower.includes("tài") || /^t(\s|\d|$)/.test(lower);
           const replyText = isMentionTai
-            ? \`@\${myName} chuẩn luôn, t cũng đang kết tài tay này\`
-            : \`@\${myName} ngược máu r, t đang vã ngược lại xem ai húp\`;
+            ? `@${myName} chuẩn luôn, t cũng đang kết tài tay này`
+            : `@${myName} ngược máu r, t đang vã ngược lại xem ai húp`;
           appendChatMessage(responder, replyText, "", false);
         }, 1200);
       }
@@ -2338,7 +2407,7 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       const onlineEl = document.getElementById("onlineChatCount");
       if (onlineEl) {
         const cnt = 115 + Math.floor(Math.random() * 48);
-        onlineEl.textContent = \`🟢 \${cnt}\`;
+        onlineEl.textContent = `🟢 ${cnt}`;
       }
     }
 
@@ -2368,15 +2437,15 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       listEl.innerHTML = sorted.map((item, idx) => {
         const rank = idx + 1;
         const medal = rank === 1 ? "👑" : rank;
-        return \`
-          <div class="top-win-item rank-\${rank}">
+        return `
+          <div class="top-win-item rank-${rank}">
             <div class="top-win-top">
-              <span class="rank-badge">\${medal}</span>
-              <span class="top-win-name">\${escapeHtml(item.name)}</span>
+              <span class="rank-badge">${medal}</span>
+              <span class="top-win-name">${escapeHtml(item.name)}</span>
             </div>
-            <div class="top-win-amount">+\${fmtCompactWin(item.amount)}</div>
+            <div class="top-win-amount">+${fmtCompactWin(item.amount)}</div>
           </div>
-        \`;
+        `;
       }).join("");
     }
 
@@ -2453,14 +2522,14 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
           syncServerState(true).then(() => {
             bumpLeaderboardOnRoundResult();
             if (mod === 30 && serverState && !serverState.settlement) {
-              setTimeout(() => syncServerState(true).then(() => bumpLeaderboardOnRoundResult()), 300);
+              setTimeout(() => syncServerState(true).then(() => bumpLeaderboardOnRoundResult()), 350);
             }
           });
         }
-      }, 100);
+      }, 150);
       setInterval(() => {
         syncServerState().then(() => bumpLeaderboardOnRoundResult());
-      }, 500);
+      }, 1500);
       setInterval(spawnVirtualChat, 3600);
     }
 
@@ -2506,7 +2575,7 @@ async function getDeterministicRoundDice(roundId, env) {
   return [d1, d2, d3];
 }
 
-// Sinh lịch sử 16 phiên gần nhất nhất quán cho mọi người chơi
+// Sinh lịch sử 44 phiên gần nhất nhất quán cho mọi người chơi
 async function getSharedRecentHistory(currentRoundId, includeCurrent, env) {
   const endRound = includeCurrent ? currentRoundId : currentRoundId - 1;
   const list = [];
@@ -2606,7 +2675,6 @@ async function settleUserForRoundIfNeeded(roundId, userId, ledger, config, env, 
     userEntry.payout = payout;
     userEntry.net = net;
     await saveSharedRoundLedger(roundId, ledger, env);
-    // Chỉ cộng tiền thắng vào tài khoản Telegram liên kết
     if (payout > 0) {
       const curBal = await getUserBalance(userId, config, env);
       await setUserBalance(userId, curBal + payout, env);
@@ -2759,8 +2827,6 @@ export async function handleSharedTaiXiuBet(request, env, deps) {
   );
 }
 
-
-
 // =========================================================================
 // API MINI APP DÀNH RIÊNG CHO TÀI XỈU
 // =========================================================================
@@ -2871,8 +2937,6 @@ export async function handleMiniAppTaiXiu(request, env, deps) {
   );
 }
 
-
-
 export async function handleTaiXiuCallback(data, chatId, messageId, userId, config, env, botToken, deps) {
   const { getUserBalance, setUserBalance, resolveBetAmount, buildBetAmountKeyboard, callTelegram, sleep } = deps;
   // =========================================================================
@@ -2953,8 +3017,6 @@ export async function handleTaiXiuCallback(data, chatId, messageId, userId, conf
     await playTaiXiuRound(chatId, messageId, userId, side, amount, parts[3] === "ALL", config, env, botToken, deps);
     return;
   }
-
-
 }
 
 // =========================================================================
@@ -3057,5 +3119,3 @@ async function playTaiXiuRound(chatId, messageId, userId, side, amount, isAllIn,
     botToken
   );
 }
-
-
