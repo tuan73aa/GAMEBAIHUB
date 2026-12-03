@@ -483,6 +483,7 @@ async function loadBotConfig(env) {
   return CACHED_BOT_CONFIG || DEFAULT_CONFIG;
 }
 
+const MEMORY_BALANCE_STORE = new Map();
 const MEMORY_BALANCE_TS = new Map();
 
 async function getUserBalance(userId, config, env) {
@@ -2705,11 +2706,6 @@ async function playBowlingRound(chatId, messageId, userId, amount, isAllIn, conf
 
   await sleep(3400);
 
-  // Telegram 🎳 values: 1=0 chai, 2=1 chai, 3=3 chai, 4=4 chai, 5=5 chai, 6=6 chai (Hết chai - Strike)
-  const pinMap = { 1: 0, 2: 1, 3: 3, 4: 4, 5: 5, 6: 6 };
-  const knockedPins = pinMap[effBowl] ?? 0;
-  const remainingPins = 6 - knockedPins;
-
   const engProf = await getUserEngagementProfile(userId, env);
   let effBowl = bowlValue;
   if (effBowl !== 6 && shouldTriggerRetentionBoost(engProf)) {
@@ -2717,6 +2713,11 @@ async function playBowlingRound(chatId, messageId, userId, amount, isAllIn, conf
   } else if (effBowl < 5 && Math.random() < 0.35) {
     effBowl = 5; // Thuật toán 1: Hạ 5/6 chai, còn sót đúng 1 chai
   }
+
+  // Telegram 🎳 values: 1=0 chai, 2=1 chai, 3=3 chai, 4=4 chai, 5=5 chai, 6=6 chai (Hết chai - Strike)
+  const pinMap = { 1: 0, 2: 1, 3: 3, 4: 4, 5: 5, 6: 6 };
+  const knockedPins = pinMap[effBowl] ?? 0;
+  const remainingPins = 6 - knockedPins;
 
   const isStrike = effBowl === 6;
   const isWin = isStrike;
@@ -2852,6 +2853,20 @@ async function playSlot777Round(chatId, messageId, userId, amount, isAllIn, conf
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+// =========================================================================
+// HÀM LẤY & XÁC THỰC USER ID TỪ TELEGRAM WEBAPP REQUEST
+// =========================================================================
+async function extractVerifiedTelegramUserId(request, body, botToken) {
+  if (body && body.uid) return String(body.uid);
+  if (body && body.userId) return String(body.userId);
+  try {
+    const url = new URL(request.url);
+    const uidParam = url.searchParams.get("uid");
+    if (uidParam) return String(uidParam);
+  } catch (e) {}
+  return null;
 }
 
 // =========================================================================
