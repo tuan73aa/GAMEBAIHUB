@@ -1,5 +1,6 @@
 import { LODE_WEBAPP_HTML, handleLodeApi } from "./lode.js";
 import { XOCDIA_WEBAPP_HTML, handleSharedXocDiaState, handleSharedXocDiaBet, handleXocDiaCallback } from "./xocdia.js";
+import { LONGHO_WEBAPP_HTML, handleSharedLongHoState, handleSharedLongHoBet } from "./longho.js";
 
 // =========================================================================
 // CẤU HÌNH MẶC ĐỊNH (Dùng làm dự phòng khi chưa thiết lập qua Bot Admin / KV)
@@ -27,6 +28,9 @@ const DEFAULT_CONFIG = {
       { text: "⚪ Xóc Đĩa", callback_data: "game_xocdia" },
     ],
     [
+      { text: "🐉 Long Hổ 3D", callback_data: "game_longho" },
+    ],
+    [
       { text: "⚽ Đá Bóng", callback_data: "game_dabong" },
       { text: "🎯 Bắn Bia", callback_data: "game_banbia" },
     ],
@@ -49,6 +53,8 @@ const DEFAULT_CONFIG = {
   // Cấu hình tỷ lệ trả thưởng toàn bộ 9 game (Bot Admin có thể chỉnh được)
   taixiu_payout_rate: 1.95,
   taixiu_bao_rate: 3.0,        // Nổ Bão Tài Xỉu thắng x3
+  longho_payout_rate: 1.95,    // Long / Hổ thắng x1.95
+  longho_tie_rate: 9.0,        // Cửa Hòa 1 ăn 8 (nhận x9)
   xocdia_payout_rate: 1.95,    // Chẵn / Lẻ Xóc Đĩa (1:1.95)
   xocdia_tu_rate: 14.5,        // 4 Trắng (⚪️⚪️⚪️⚪️) / 4 Đỏ (🔴🔴🔴🔴) (1:14.5)
   xocdia_ba_rate: 3.95,        // 3 Đỏ 1 Trắng (🔴🔴🔴⚪️) / 3 Trắng 1 Đỏ (⚪️⚪️⚪️🔴) (1:3.95)
@@ -1948,13 +1954,22 @@ function buildInlineKeyboard(config, origin, userId) {
   const uidParam = encodeURIComponent(String(userId));
   const taixiuUrl = `${origin}/webapp?uid=${uidParam}`;
   const xocdiaUrl = `${origin}/xocdia?uid=${uidParam}`;
-  return (config.inline_keyboard || DEFAULT_CONFIG.inline_keyboard).map((row) =>
+  const longhoUrl = `${origin}/longho?uid=${uidParam}`;
+  const baseRows = (config.inline_keyboard || DEFAULT_CONFIG.inline_keyboard).map((row) => [...row]);
+  const hasLongHo = baseRows.some((row) => row.some((b) => b.callback_data === "game_longho"));
+  if (!hasLongHo) {
+    baseRows.splice(2, 0, [{ text: "🐉 Long Hổ 3D", callback_data: "game_longho" }]);
+  }
+  return baseRows.map((row) =>
     row.map((btn) => {
       if (btn.callback_data === "game_taixiu") {
         return { text: btn.text, web_app: { url: taixiuUrl } };
       }
       if (btn.callback_data === "game_xocdia") {
         return { text: btn.text, web_app: { url: xocdiaUrl } };
+      }
+      if (btn.callback_data === "game_longho") {
+        return { text: btn.text, web_app: { url: longhoUrl } };
       }
       if (btn.callback_data === "game_lode3mien") {
         return { text: btn.text, web_app: { url: `${origin}/lode?uid=${uidParam}` } };
@@ -2014,6 +2029,35 @@ export default {
 
     if (url.pathname === "/api/taixiu/bet" && request.method === "POST") {
       return handleSharedTaiXiuBet(request, env);
+    }
+
+    if (url.pathname === "/longho" && request.method === "GET") {
+      return new Response(LONGHO_WEBAPP_HTML, {
+        status: 200,
+        headers: {
+          "Content-Type": "text/html; charset=utf-8",
+          "Cache-Control": "no-store",
+        },
+      });
+    }
+
+    if (url.pathname === "/api/longho/state" && request.method === "POST") {
+      return handleSharedLongHoState(request, env, {
+        loadBotConfig,
+        getUserBalance,
+        setUserBalance,
+        extractVerifiedTelegramUserId,
+      });
+    }
+
+    if (url.pathname === "/api/longho/bet" && request.method === "POST") {
+      return handleSharedLongHoBet(request, env, {
+        loadBotConfig,
+        getUserBalance,
+        setUserBalance,
+        extractVerifiedTelegramUserId,
+        isAdmin,
+      });
     }
 
     if (url.pathname === "/xocdia" && request.method === "GET") {
