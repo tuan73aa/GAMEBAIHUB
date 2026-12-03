@@ -1093,6 +1093,41 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       overflow: hidden;
       text-overflow: ellipsis;
     }
+
+    /* HIỆU ỨNG SỐ TIỀN THẮNG BAY NỔI 3D */
+    .floating-win-pop {
+      position: fixed;
+      z-index: 1000;
+      font-size: 15px;
+      font-weight: 950;
+      color: #6ee7b7;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95), 0 0 12px rgba(16, 185, 129, 0.85);
+      pointer-events: none;
+      animation: floatWinUp 1.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes floatWinUp {
+      0%   { opacity: 0; transform: translate(-50%, 8px) scale(0.7); }
+      20%  { opacity: 1; transform: translate(-50%, -6px) scale(1.15); }
+      100% { opacity: 0; transform: translate(-50%, -44px) scale(1); }
+    }
+    /* ĐỔ BÓNG ĐỘNG DƯỚI BÁT KHI NẶN BÁT 3D */
+    .bowl-lift-shadow {
+      position: absolute;
+      inset: 6px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(0,0,0,0.68) 25%, rgba(0,0,0,0) 75%);
+      filter: blur(6px);
+      z-index: 14;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .ceramic-bowl.dragging ~ .bowl-lift-shadow,
+    .ceramic-bowl.can-peek ~ .bowl-lift-shadow {
+      opacity: 0.72;
+      transform: translate(6px, 10px) scale(0.95);
+    }
+
   </style>
 </head>
 <body>
@@ -1180,6 +1215,7 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
               <div class="bowl-base-ring">GAME BÀI<br>HUB</div>
               <div class="bowl-peek-hint" id="bowlPeekHint">KÉO NẶN BÁT</div>
             </div>
+            <div class="bowl-lift-shadow" id="bowlLiftShadow"></div>
           </div>
           <div class="hub-timer-pill" id="hubTimerBadge">30s</div>
         </div>
@@ -1492,16 +1528,19 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       });
     }
 
-    function setCoinValue(id, val, indexOffset = 0) {
+    function setCoinValue(id, val, indexOffset = 0, roundSeed = 0) {
       const el = document.getElementById(id);
       if (!el) return;
       el.classList.remove("flipping");
       // val === 1 => mặt đỏ (rotateY = 0deg), val === 0 => mặt trắng (rotateY = 180deg)
       const baseRy = val === 1 ? 0 : 180;
-      const zAngles = [-14, 16, 12, -18];
+      const hash = ((roundSeed * 31 + indexOffset * 17) % 29) - 14;
+      const zAngles = [-14 + hash, 16 - hash, 12 + hash, -18 - hash];
       const rz = zAngles[indexOffset % zAngles.length];
-      const tiltX = indexOffset % 2 === 0 ? 16 : -14;
-      el.style.transform = \`rotateZ(\${rz}deg) rotateX(\${tiltX}deg) rotateY(\${baseRy}deg)\`;
+      const tiltX = indexOffset % 2 === 0 ? 18 : -16;
+      const jitterX = ((roundSeed + indexOffset * 7) % 5) - 2;
+      const jitterY = ((roundSeed * 3 + indexOffset * 5) % 5) - 2;
+      el.style.transform = \`translate3d(\${jitterX}px, \${jitterY}px, 2px) rotateZ(\${rz}deg) rotateX(\${tiltX}deg) rotateY(\${baseRy}deg)\`;
     }
 
     function setAllCoinsFlipping(isFlipping) {
@@ -1622,6 +1661,19 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       if (subEl) subEl.classList.add("winner-flash");
     }
 
+    function spawnFloatingWinPop(text) {
+      const arena = document.getElementById("plateArena");
+      if (!arena) return;
+      const rect = arena.getBoundingClientRect();
+      const el = document.createElement("div");
+      el.className = "floating-win-pop";
+      el.textContent = text;
+      el.style.left = (rect.left + rect.width / 2) + "px";
+      el.style.top = (rect.top + rect.height / 2) + "px";
+      document.body.appendChild(el);
+      setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 1400);
+    }
+
     function revealBowlNow(fromUserAction = false) {
       const bowl = document.getElementById("ceramicBowl");
       const arena = document.getElementById("plateArena");
@@ -1658,6 +1710,7 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
         const st = serverState.settlement;
         if (st.payout > 0) {
           setToast(\`🎉 CHÚC MỪNG BẠN THẮNG +\${fmtMoney(st.payout)}!\`, "win");
+          spawnFloatingWinPop("+" + fmtMoney(st.payout));
           playWinFanfareSound();
           spawnBurstParticles(0.5, 0.42, 46, ["#34d399", "#fde047", "#f59e0b", "#ffffff"]);
           if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
@@ -2004,7 +2057,7 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
     function applyLockedCoinsToPlate(coins) {
       if (!Array.isArray(coins) || coins.length !== 4) return;
       coins.forEach((v, i) => {
-        setCoinValue("coin" + (i + 1), v, i);
+        setCoinValue("coin" + (i + 1), v, i, serverState ? serverState.roundId : i);
       });
       const redCnt = coins.reduce((s, x) => s + x, 0);
       const scoreCircle = document.getElementById("scoreCircleBadge");
