@@ -2272,28 +2272,109 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
     // =====================================================================
     // CHAT LIVE & BẢNG XẾP HẠNG TOP THẮNG
     // =====================================================================
-    const BOT_USERNAMES = [
-      "Tay666668", "tayphu500k", "lungmat5885", "hoai0171286", "haixin2chuc",
-      "Anhminhbao1", "traihn1991", "baolamMamam", "choxincaitetton", "the-ky",
-      "linhgl021", "vtdaivip", "Bomalkam", "KhongMinh369", "ggggghhvgvvv",
-      "Bulonnghena", "chinecon1234999", "thichconcugicu", "gamelol2024", "cmbohup",
-      "6368locss", "minhquan88", "datvip99", "tuanae123", "hungpro79",
-      "namtayto", "kietsoicau", "longbep68", "phongallin", "duy9x_hn",
-      "hoangtucaukeo", "thangbacty", "thanhvinh88", "quocbao79", "trungkiencau",
-      "hieudepzai99", "cuongvip68", "phucan86", "sonlam92", "tuananh_sg",
-      "minhduc_hn", "haiyen95", "ngocanh_vip", "khangpro88", "datpham79",
-      "vuonggia68", "binhgold99", "tinhtam86", "locphat6868", "thanhtung90",
-      "hoangnam_dn", "quanghuy89", "minhtri_vip", "ducthanh77", "baolong999",
-      "anhkhoa88", "tuanminh68", "huyhoang79", "namkhanh95", "giahan_xinh",
-      "linhchi98", "thuyduong96", "phuongthao_vip", "minhngoc88", "trucquynh94",
-      "hoanganh_pro", "kiencang99", "dungbui86", "lamtruong79", "vietanh91",
-      "thienan68", "phatloc888", "daigiabaclieu", "thantai7979", "onghoangcau",
-      "sieuquay99", "bacthaysoicau", "vuaallin88", "chienthan68", "caothu9x",
-      "sattrung88", "hoangkim99", "kimcuong68", "bachkim79", "ngocrong88",
-      "rongvang999", "hoduong68", "macao_vip", "lasvegas88", "hongkong79",
-      "saigon_night", "hanoi_pho", "danang_boy", "haiphong_vip", "cantho68",
-      "binhduong99", "dongnai79", "vungtau88", "nhatrang68", "dalat_chill"
+    const BOT_PROFILES = [
+      { name: "Tay666668", bank: 48500000, style: "high" },
+      { name: "tayphu500k", bank: 45600000, style: "high" },
+      { name: "lungmat5885", bank: 42700000, style: "mid" },
+      { name: "hoai0171286", bank: 39800000, style: "high" },
+      { name: "haixin2chuc", bank: 36900000, style: "mid" },
+      { name: "Anhminhbao1", bank: 34000000, style: "high" },
+      { name: "traihn1991", bank: 31100000, style: "mid" },
+      { name: "baolamMamam", bank: 28200000, style: "low" },
+      { name: "choxincaitetton", bank: 25300000, style: "mid" },
+      { name: "the-ky", bank: 22400000, style: "high" },
+      { name: "linhgl021", bank: 19500000, style: "mid" },
+      { name: "vtdaivip", bank: 18200000, style: "high" },
+      { name: "Bomalkam", bank: 16800000, style: "mid" },
+      { name: "KhongMinh369", bank: 15400000, style: "high" },
+      { name: "ggggghhvgvvv", bank: 14100000, style: "low" },
+      { name: "Bulonnghena", bank: 13200000, style: "mid" },
+      { name: "chinecon1234999", bank: 12500000, style: "mid" },
+      { name: "thichconcugicu", bank: 11800000, style: "low" },
+      { name: "gamelol2024", bank: 11100000, style: "mid" },
+      { name: "cmbohup", bank: 10500000, style: "high" },
+      { name: "6368locss", bank: 9900000, style: "mid" },
+      { name: "minhquan88", bank: 9400000, style: "mid" },
+      { name: "datvip99", bank: 8900000, style: "high" },
+      { name: "tuanae123", bank: 8400000, style: "low" },
+      { name: "hungpro79", bank: 8000000, style: "mid" },
+      { name: "namtayto", bank: 7600000, style: "high" },
+      { name: "kietsoicau", bank: 7200000, style: "mid" },
+      { name: "longbep68", bank: 6850000, style: "mid" },
+      { name: "phongallin", bank: 6500000, style: "high" },
+      { name: "duy9x_hn", bank: 6200000, style: "low" },
+      { name: "hoangtucaukeo", bank: 5900000, style: "mid" },
+      { name: "thangbacty", bank: 5600000, style: "high" },
+      { name: "thanhvinh88", bank: 5350000, style: "mid" },
+      { name: "quocbao79", bank: 5100000, style: "mid" },
+      { name: "trungkiencau", bank: 4850000, style: "low" },
+      { name: "hieudepzai99", bank: 4600000, style: "mid" },
+      { name: "cuongvip68", bank: 4400000, style: "high" },
+      { name: "phucan86", bank: 4200000, style: "mid" },
+      { name: "sonlam92", bank: 4000000, style: "low" },
+      { name: "tuananh_sg", bank: 3850000, style: "mid" },
+      { name: "minhduc_hn", bank: 3700000, style: "mid" },
+      { name: "haiyen95", bank: 3550000, style: "low" },
+      { name: "ngocanh_vip", bank: 3400000, style: "high" },
+      { name: "khangpro88", bank: 3250000, style: "mid" },
+      { name: "datpham79", bank: 3100000, style: "mid" },
+      { name: "vuonggia68", bank: 2980000, style: "high" },
+      { name: "binhgold99", bank: 2850000, style: "mid" },
+      { name: "tinhtam86", bank: 2720000, style: "low" },
+      { name: "locphat6868", bank: 2600000, style: "mid" },
+      { name: "thanhtung90", bank: 2480000, style: "mid" },
+      { name: "hoangnam_dn", bank: 2360000, style: "low" },
+      { name: "quanghuy89", bank: 2250000, style: "mid" },
+      { name: "minhtri_vip", bank: 2150000, style: "high" },
+      { name: "ducthanh77", bank: 2050000, style: "mid" },
+      { name: "baolong999", bank: 1960000, style: "high" },
+      { name: "anhkhoa88", bank: 1870000, style: "mid" },
+      { name: "tuanminh68", bank: 1780000, style: "low" },
+      { name: "huyhoang79", bank: 1700000, style: "mid" },
+      { name: "namkhanh95", bank: 1620000, style: "low" },
+      { name: "giahan_xinh", bank: 1550000, style: "low" },
+      { name: "linhchi98", bank: 1480000, style: "mid" },
+      { name: "thuyduong96", bank: 1410000, style: "low" },
+      { name: "phuongthao_vip", bank: 1350000, style: "mid" },
+      { name: "minhngoc88", bank: 1290000, style: "mid" },
+      { name: "trucquynh94", bank: 1230000, style: "low" },
+      { name: "hoanganh_pro", bank: 1180000, style: "high" },
+      { name: "kiencang99", bank: 1130000, style: "mid" },
+      { name: "dungbui86", bank: 1080000, style: "low" },
+      { name: "lamtruong79", bank: 1030000, style: "mid" },
+      { name: "vietanh91", bank: 980000, style: "mid" },
+      { name: "thienan68", bank: 940000, style: "low" },
+      { name: "phatloc888", bank: 900000, style: "high" },
+      { name: "daigiabaclieu", bank: 860000, style: "high" },
+      { name: "thantai7979", bank: 820000, style: "high" },
+      { name: "onghoangcau", bank: 780000, style: "mid" },
+      { name: "sieuquay99", bank: 750000, style: "mid" },
+      { name: "bacthaysoicau", bank: 720000, style: "mid" },
+      { name: "vuaallin88", bank: 690000, style: "high" },
+      { name: "chienthan68", bank: 660000, style: "mid" },
+      { name: "caothu9x", bank: 630000, style: "low" },
+      { name: "sattrung88", bank: 600000, style: "mid" },
+      { name: "hoangkim99", bank: 575000, style: "high" },
+      { name: "kimcuong68", bank: 550000, style: "mid" },
+      { name: "bachkim79", bank: 525000, style: "mid" },
+      { name: "ngocrong88", bank: 500000, style: "low" },
+      { name: "rongvang999", bank: 480000, style: "high" },
+      { name: "hoduong68", bank: 460000, style: "mid" },
+      { name: "macao_vip", bank: 440000, style: "high" },
+      { name: "lasvegas88", bank: 420000, style: "high" },
+      { name: "hongkong79", bank: 400000, style: "mid" },
+      { name: "saigon_night", bank: 380000, style: "low" },
+      { name: "hanoi_pho", bank: 365000, style: "low" },
+      { name: "danang_boy", bank: 350000, style: "mid" },
+      { name: "haiphong_vip", bank: 335000, style: "high" },
+      { name: "cantho68", bank: 320000, style: "low" },
+      { name: "binhduong99", bank: 305000, style: "mid" },
+      { name: "dongnai79", bank: 290000, style: "low" },
+      { name: "vungtau88", bank: 275000, style: "mid" },
+      { name: "nhatrang68", bank: 260000, style: "low" },
+      { name: "dalat_chill", bank: 250000, style: "low" }
     ];
+    const BOT_USERNAMES = BOT_PROFILES.map(b => b.name);
 
     let lastChatRoundAnnounced = -1;
     let myTotalWonAmount = 0;
@@ -2568,31 +2649,38 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       }
     }
 
-    // Khởi tạo bảng xếp hạng từ danh sách 100 con bot ảo
-    let topWinners = BOT_USERNAMES.slice(0, 15).map((name, idx) => ({
-      name,
-      amount: Math.max(4500000, 48650000 - idx * 2900000)
+    // Khởi tạo bảng xếp hạng đầy đủ 100 con bot ảo (để bot bất kỳ thắng lớn đều có thể leo Top Thắng)
+    let topWinners = BOT_PROFILES.map((b) => ({
+      name: b.name,
+      amount: b.bank
     }));
 
     // Bot tự động đặt cược mỗi phiên (từ 100 bot ảo) và leo Top Thắng khi trúng cửa
     let activeRoundBotBets = {
       roundId: -1,
+      bettedBots: new Set(),
       bets: [] // { name, side, amount }
     };
 
     function simulateBotPlayTick() {
       if (!serverState || serverState.phase !== "BETTING" || !serverState.canBet) return;
       if (activeRoundBotBets.roundId !== serverState.roundId) {
-        activeRoundBotBets = { roundId: serverState.roundId, bets: [] };
+        activeRoundBotBets = { roundId: serverState.roundId, bettedBots: new Set(), bets: [] };
       }
-      // Mỗi nhịp có 3-6 bot trong 100 con bot ảo vào tiền ngẫu nhiên
-      const count = 3 + Math.floor(Math.random() * 4);
-      const chipChoices = [50000, 100000, 200000, 300000, 500000, 1000000, 1500000, 2000000, 3000000];
+      // Mỗi nhịp có 4-8 bot trong 100 con bot ảo vào tiền theo từng phân khúc
+      const count = 5 + Math.floor(Math.random() * 5);
       for (let i = 0; i < count; i++) {
-        const botName = BOT_USERNAMES[Math.floor(Math.random() * BOT_USERNAMES.length)];
+        const bot = BOT_PROFILES[Math.floor(Math.random() * BOT_PROFILES.length)];
+        if (activeRoundBotBets.bettedBots.has(bot.name) && Math.random() < 0.7) continue;
+        activeRoundBotBets.bettedBots.add(bot.name);
+
         const side = Math.random() < 0.5 ? "TAI" : "XIU";
-        const betAmt = chipChoices[Math.floor(Math.random() * chipChoices.length)];
-        activeRoundBotBets.bets.push({ name: botName, side, amount: betAmt });
+        let chipPool = [50000, 100000, 200000, 300000];
+        if (bot.style === "high") chipPool = [1000000, 2000000, 3000000, 5000000, 8000000];
+        else if (bot.style === "mid") chipPool = [200000, 500000, 1000000, 1500000];
+
+        const betAmt = pickOne(chipPool);
+        activeRoundBotBets.bets.push({ name: bot.name, side, amount: betAmt });
 
         if (side === "TAI") {
           serverState.poolTAI = Number(serverState.poolTAI || 0) + betAmt;
@@ -2630,15 +2718,15 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       listEl.innerHTML = sorted.map((item, idx) => {
         const rank = idx + 1;
         const medal = rank === 1 ? "👑" : rank;
-        return \`
-          <div class="top-win-item rank-\${rank}">
+        return `
+          <div class="top-win-item rank-${rank}">
             <div class="top-win-top">
-              <span class="rank-badge">\${medal}</span>
-              <span class="top-win-name">\${escapeHtml(item.name)}</span>
+              <span class="rank-badge">${medal}</span>
+              <span class="top-win-name">${escapeHtml(item.name)}</span>
             </div>
-            <div class="top-win-amount">+\${fmtCompactWin(item.amount)}</div>
+            <div class="top-win-amount">+${fmtCompactWin(item.amount)}</div>
           </div>
-        \`;
+        `;
       }).join("");
     }
 
@@ -2654,38 +2742,50 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       const isBao = (d1 === 1 && d2 === 1 && d3 === 1) || (d1 === 6 && d2 === 6 && d3 === 6);
       const mult = isBao ? 3.0 : 1.95;
 
-      if (activeRoundBotBets.roundId !== serverState.roundId || activeRoundBotBets.bets.length === 0) {
-        const fallbackBets = [];
-        for (let k = 0; k < 12; k++) {
-          const bName = BOT_USERNAMES[Math.floor(Math.random() * BOT_USERNAMES.length)];
+      // Đảm bảo mỗi phiên luôn có đủ lượt đặt của các bot ảo
+      if (activeRoundBotBets.roundId !== serverState.roundId || activeRoundBotBets.bets.length < 15) {
+        const existingBets = activeRoundBotBets.roundId === serverState.roundId ? [...activeRoundBotBets.bets] : [];
+        const usedSet = new Set(existingBets.map(b => b.name));
+        while (existingBets.length < 26) {
+          const bot = BOT_PROFILES[Math.floor(Math.random() * BOT_PROFILES.length)];
+          if (usedSet.has(bot.name)) continue;
+          usedSet.add(bot.name);
           const bSide = Math.random() < 0.5 ? "TAI" : "XIU";
-          const bAmt = pickOne([200000, 500000, 1000000, 1500000, 2000000]);
-          fallbackBets.push({ name: bName, side: bSide, amount: bAmt });
+          const bAmt = bot.style === "high"
+            ? pickOne([1500000, 2500000, 4000000, 6000000])
+            : pickOne([200000, 500000, 1000000, 1500000]);
+          existingBets.push({ name: bot.name, side: bSide, amount: bAmt });
         }
-        activeRoundBotBets = { roundId: serverState.roundId, bets: fallbackBets };
+        activeRoundBotBets = { roundId: serverState.roundId, bettedBots: usedSet, bets: existingBets };
       }
 
-      const botProfitMap = new Map();
+      const botNetMap = new Map();
+      const botGrossWinMap = new Map();
       activeRoundBotBets.bets.forEach((b) => {
-        if (b.side === winSide) {
-          const won = Math.floor(b.amount * mult);
-          botProfitMap.set(b.name, (botProfitMap.get(b.name) || 0) + won);
+        const won = b.side === winSide ? Math.floor(b.amount * mult) : 0;
+        const netDelta = won > 0 ? (won - b.amount) : -b.amount;
+        botNetMap.set(b.name, (botNetMap.get(b.name) || 0) + netDelta);
+        if (won > 0) {
+          botGrossWinMap.set(b.name, (botGrossWinMap.get(b.name) || 0) + won);
         }
       });
 
       let maxWinnerName = "";
       let maxWinnerAmount = 0;
 
-      botProfitMap.forEach((wonVal, botName) => {
+      botGrossWinMap.forEach((wonVal, botName) => {
         if (wonVal > maxWinnerAmount) {
           maxWinnerAmount = wonVal;
           maxWinnerName = botName;
         }
+      });
+
+      botNetMap.forEach((delta, botName) => {
         const existingBot = topWinners.find(w => w.name === botName);
         if (existingBot) {
-          existingBot.amount += wonVal;
-        } else {
-          topWinners.push({ name: botName, amount: wonVal });
+          existingBot.amount = Math.max(250000, existingBot.amount + delta);
+        } else if (delta > 0) {
+          topWinners.push({ name: botName, amount: delta });
         }
       });
 
@@ -2774,7 +2874,7 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       setInterval(() => {
         syncServerState().then(() => bumpLeaderboardOnRoundResult());
       }, 1500);
-      setInterval(simulateBotPlayTick, 1800);
+      setInterval(simulateBotPlayTick, 1500);
       setInterval(spawnVirtualChat, 3600);
     }
 
