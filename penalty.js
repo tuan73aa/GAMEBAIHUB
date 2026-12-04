@@ -125,11 +125,11 @@ export const PENALTY_WEBAPP_HTML = `<!DOCTYPE html>
     .stadium-stage {
       position: relative;
       width: 100%;
-      height: 295px;
+      height: 305px;
       border-radius: 20px;
       border: 2.5px solid #fde047;
       overflow: hidden;
-      background: #064e3b;
+      background: #0b132b;
       box-shadow: 0 12px 26px rgba(0, 0, 0, 0.6), inset 0 0 24px rgba(0, 0, 0, 0.45);
       touch-action: none;
     }
@@ -144,10 +144,10 @@ export const PENALTY_WEBAPP_HTML = `<!DOCTYPE html>
       position: absolute;
       transform: translate(-50%, -50%);
       width: 58px;
-      height: 44px;
+      height: 42px;
       border-radius: 12px;
-      background: rgba(15, 23, 42, 0.58);
-      border: 2px solid rgba(255, 255, 255, 0.72);
+      background: rgba(15, 23, 42, 0.56);
+      border: 2px solid rgba(255, 255, 255, 0.78);
       backdrop-filter: blur(2px);
       display: flex;
       flex-direction: column;
@@ -159,7 +159,7 @@ export const PENALTY_WEBAPP_HTML = `<!DOCTYPE html>
     }
     .target-spot:active { transform: translate(-50%, -50%) scale(0.92); }
     .target-spot.selected {
-      background: linear-gradient(180deg, rgba(250, 204, 21, 0.92), rgba(217, 119, 6, 0.95));
+      background: linear-gradient(180deg, rgba(250, 204, 21, 0.94), rgba(217, 119, 6, 0.96));
       border-color: #ffffff;
       box-shadow: 0 0 18px rgba(253, 224, 71, 0.95);
       transform: translate(-50%, -50%) scale(1.08);
@@ -184,19 +184,19 @@ export const PENALTY_WEBAPP_HTML = `<!DOCTYPE html>
       line-height: 1.15;
     }
 
-    /* Tọa độ 5 góc trong khung thành (tính theo % kích thước stadium-stage) */
-    .spot-TL { left: 22%; top: 34%; }
-    .spot-TR { left: 78%; top: 34%; }
-    .spot-C  { left: 50%; top: 43%; }
-    .spot-BL { left: 23%; top: 55%; }
-    .spot-BR { left: 77%; top: 55%; }
+    /* Tọa độ 5 góc trong khung thành khớp chính xác với khung thành trên Canvas */
+    .spot-TL { left: 19%; top: 32%; }
+    .spot-TR { left: 81%; top: 32%; }
+    .spot-C  { left: 50%; top: 41%; }
+    .spot-BL { left: 20%; top: 50%; }
+    .spot-BR { left: 80%; top: 50%; }
 
     .swipe-hint-pill {
       position: absolute;
       bottom: 8px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(0, 0, 0, 0.58);
+      background: rgba(0, 0, 0, 0.62);
       border: 1px solid rgba(255, 255, 255, 0.35);
       color: #fef08a;
       font-size: 10.5px;
@@ -524,7 +524,7 @@ export const PENALTY_WEBAPP_HTML = `<!DOCTYPE html>
     }
 
     // =====================================================================
-    // ÂM THANH 3D WEB AUDIO (TIẾNG CÒI, TIẾNG SÚT BÓNG, TIẾNG HÒ REO VÀO LƯỚI)
+    // ÂM THANH 3D WEB AUDIO
     // =====================================================================
     let soundOn = true;
     let audioCtx = null;
@@ -685,14 +685,14 @@ export const PENALTY_WEBAPP_HTML = `<!DOCTYPE html>
     }
 
     // =====================================================================
-    // ĐỒ HỌA SÂN VẬN ĐỘNG 3D, KHUNG THÀNH, THỦ MÔN & QUỸ ĐẠO BÓNG XOÁY
+    // ĐỒ HỌA SÂN VẬN ĐỘNG PENALTY SERIES (LƯỚI LỤC GIÁC + BẢNG LED + CỎ SỌC DỌC + THỦ MÔN ÁO VÀNG)
     // =====================================================================
     const ZONE_META = {
-      TL: { name: "TRÁI TRÊN", mult: 2.2, nx: 0.22, ny: 0.34 },
-      TR: { name: "PHẢI TRÊN", mult: 2.2, nx: 0.78, ny: 0.34 },
-      C:  { name: "CHÍNH GIỮA", mult: 1.8, nx: 0.50, ny: 0.43 },
-      BL: { name: "TRÁI DƯỚI", mult: 1.95, nx: 0.23, ny: 0.55 },
-      BR: { name: "PHẢI DƯỚI", mult: 1.95, nx: 0.77, ny: 0.55 }
+      TL: { name: "TRÁI TRÊN", mult: 2.2, nx: 0.19, ny: 0.32 },
+      TR: { name: "PHẢI TRÊN", mult: 2.2, nx: 0.81, ny: 0.32 },
+      C:  { name: "CHÍNH GIỮA", mult: 1.8, nx: 0.50, ny: 0.41 },
+      BL: { name: "TRÁI DƯỚI", mult: 1.95, nx: 0.20, ny: 0.50 },
+      BR: { name: "PHẢI DƯỚI", mult: 1.95, nx: 0.80, ny: 0.50 }
     };
 
     let currentBalance = 0;
@@ -701,23 +701,20 @@ export const PENALTY_WEBAPP_HTML = `<!DOCTYPE html>
     let isShooting = false;
     const sessionHistory = [];
 
-    // Trạng thái hoạt ảnh 3D trên sân
     const animState = {
-      ballX: 0.50,
-      ballY: 0.86,
-      ballZ: 0,
+      ballX: 0.42,
+      ballY: 0.76,
       ballScale: 1.0,
       ballSpin: 0,
       trail: [],
       keeperX: 0.50,
-      keeperY: 0.50,
+      keeperY: 0.455,
       keeperTilt: 0,
-      keeperDiveProgress: 0, // 0: đứng nhún chuẩn bị -> 1: duỗi ngang người bay hết cỡ
-      keeperDir: 0,          // -1: bay trái, 0: đứng giữa bắt, 1: bay phải
-      keeperPose: "idle",    // "idle" | "dive" | "catch" | "parry" | "land"
+      keeperDiveProgress: 0,
+      keeperDir: 0,
       ballAttachedToGloves: false,
       gloveWorldX: 0.50,
-      gloveWorldY: 0.45,
+      gloveWorldY: 0.44,
       netShake: 0,
       impactFlash: 0,
       impactX: 0.50,
@@ -777,122 +774,221 @@ export const PENALTY_WEBAPP_HTML = `<!DOCTYPE html>
       const H = canvas.height;
       ctx.clearRect(0, 0, W, H);
 
-      // 1. Bầu trời đêm sân vận động & ánh đèn pha
-      const skyGrad = ctx.createLinearGradient(0, 0, 0, H * 0.62);
-      skyGrad.addColorStop(0, "#020617");
-      skyGrad.addColorStop(0.55, "#0f172a");
-      skyGrad.addColorStop(1, "#064e3b");
+      // 1. Mái vòm sân vận động đêm & khán đài xanh tím đậm
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, H * 0.56);
+      skyGrad.addColorStop(0, "#0b132b");
+      skyGrad.addColorStop(0.45, "#1c2541");
+      skyGrad.addColorStop(1, "#0f172a");
       ctx.fillStyle = skyGrad;
-      ctx.fillRect(0, 0, W, H * 0.62);
+      ctx.fillRect(0, 0, W, H * 0.58);
 
-      // Khán đài & biển quảng cáo LED
-      ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
-      ctx.fillRect(0, H * 0.24, W, H * 0.34);
+      // Vòm mái sân vận động cong phía trên
+      ctx.save();
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.30)";
+      ctx.lineWidth = H * 0.045;
+      ctx.beginPath();
+      ctx.ellipse(W * 0.50, H * 0.24, W * 0.68, H * 0.22, 0, Math.PI, Math.PI * 2);
+      ctx.stroke();
 
-      const ledGrad = ctx.createLinearGradient(0, H * 0.54, W, H * 0.54);
-      ledGrad.addColorStop(0, "#059669");
-      ledGrad.addColorStop(0.5, "#10b981");
-      ledGrad.addColorStop(1, "#059669");
-      ctx.fillStyle = ledGrad;
-      ctx.fillRect(0, H * 0.555, W, H * 0.025);
+      // Dải đèn mái vòm sáng rực
+      ctx.strokeStyle = "rgba(224, 242, 254, 0.70)";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(W * 0.50, H * 0.255, W * 0.64, H * 0.195, 0, Math.PI, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
 
-      // 2 đèn pha sân vận động 2 góc trên
-      [0.14, 0.86].forEach((lx) => {
-        const beam = ctx.createRadialGradient(W * lx, H * 0.14, 4, W * lx, H * 0.14, W * 0.44);
-        beam.addColorStop(0, "rgba(255, 255, 255, 0.58)");
-        beam.addColorStop(0.35, "rgba(186, 230, 253, 0.16)");
+      // Khán đài cổ động viên
+      ctx.fillStyle = "rgba(30, 41, 59, 0.85)";
+      ctx.fillRect(0, H * 0.15, W, H * 0.34);
+      for (let i = 0; i < 95; i++) {
+        const cx = ((i * 73) % 100) / 100 * W;
+        const cy = H * (0.16 + ((i * 37) % 24) / 100);
+        ctx.fillStyle = i % 3 === 0 ? "rgba(255,255,255,0.24)" : "rgba(56,189,248,0.18)";
+        ctx.fillRect(cx, cy, 2.5, 2.5);
+      }
+
+      // 6 cụm đèn pha sân vận động rọi thẳng xuống khung thành
+      [0.14, 0.28, 0.42, 0.58, 0.72, 0.86].forEach((lx) => {
+        const beam = ctx.createRadialGradient(W * lx, H * 0.20, 2, W * lx, H * 0.22, W * 0.22);
+        beam.addColorStop(0, "rgba(255, 255, 255, 0.75)");
+        beam.addColorStop(0.35, "rgba(186, 230, 253, 0.18)");
         beam.addColorStop(1, "rgba(255, 255, 255, 0)");
         ctx.fillStyle = beam;
         ctx.beginPath();
-        ctx.arc(W * lx, H * 0.14, W * 0.44, 0, Math.PI * 2);
+        ctx.arc(W * lx, H * 0.22, W * 0.22, 0, Math.PI * 2);
         ctx.fill();
       });
 
-      // 2. Mặt cỏ sân vận động phối cảnh 3D
-      const grassTop = H * 0.58;
+      // 2. Bảng quảng cáo LED điện tử ma trận chấm sáng phía sau khung thành
+      const ledTop = H * 0.415;
+      const ledH = H * 0.14;
+      const ledGrad = ctx.createLinearGradient(0, ledTop, W, ledTop);
+      ledGrad.addColorStop(0, "#0f2942");
+      ledGrad.addColorStop(0.5, "#1e3a5f");
+      ledGrad.addColorStop(1, "#0f2942");
+      ctx.fillStyle = ledGrad;
+      ctx.fillRect(0, ledTop, W, ledH);
+
+      // Chữ LED ma trận phát sáng chạy ngang phía sau lưới
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, ledTop, W, ledH);
+      ctx.clip();
+      const scrollOffset = (animState.idlePhase * 18) % (W * 0.95);
+      ctx.font = \`900 \${Math.floor(ledH * 0.68)}px "Arial Black", sans-serif\`;
+      ctx.fillStyle = "rgba(224, 242, 254, 0.36)";
+      ctx.textBaseline = "middle";
+      const bannerText = "PENALTY HUB  •  EVO ARENA  •  ";
+      ctx.fillText(bannerText + bannerText, W * 0.05 - scrollOffset, ledTop + ledH * 0.52);
+
+      // Hiệu ứng chấm đèn LED ma trận phủ lên bảng quảng cáo
+      ctx.fillStyle = "rgba(2, 6, 23, 0.36)";
+      const dotStep = Math.max(3, Math.floor(W * 0.009));
+      for (let y = ledTop; y < ledTop + ledH; y += dotStep) {
+        ctx.fillRect(0, y, W, 1);
+      }
+      ctx.restore();
+
+      // 3. Mặt cỏ sân vận động xanh tươi với các sọc cỏ dọc phối cảnh 3D
+      const grassTop = H * 0.555;
       const grassGrad = ctx.createLinearGradient(0, grassTop, 0, H);
-      grassGrad.addColorStop(0, "#059669");
-      grassGrad.addColorStop(0.45, "#10b981");
-      grassGrad.addColorStop(1, "#047857");
+      grassGrad.addColorStop(0, "#3f8f29");
+      grassGrad.addColorStop(0.35, "#4ca62b");
+      grassGrad.addColorStop(0.85, "#2d6a1e");
+      grassGrad.addColorStop(1, "#14360d");
       ctx.fillStyle = grassGrad;
       ctx.fillRect(0, grassTop, W, H - grassTop);
 
-      // Sọc cỏ ngang 3D
-      ctx.fillStyle = "rgba(255, 255, 255, 0.06)";
-      const stripeCount = 5;
-      const stripeH = (H - grassTop) / stripeCount;
-      for (let i = 0; i < stripeCount; i += 2) {
-        ctx.fillRect(0, grassTop + i * stripeH, W, stripeH);
+      // Các dải cỏ dọc sáng/tối đan xen hội tụ về phía khung thành (phối cảnh 3D)
+      const numStripes = 10;
+      for (let i = 0; i < numStripes; i++) {
+        if (i % 2 === 0) {
+          const t1 = i / numStripes;
+          const t2 = (i + 1) / numStripes;
+          const topX1 = W * (0.04 + t1 * 0.92);
+          const topX2 = W * (0.04 + t2 * 0.92);
+          const botX1 = W * (-0.18 + t1 * 1.36);
+          const botX2 = W * (-0.18 + t2 * 1.36);
+
+          ctx.fillStyle = "rgba(190, 242, 100, 0.14)";
+          ctx.beginPath();
+          ctx.moveTo(topX1, grassTop);
+          ctx.lineTo(topX2, grassTop);
+          ctx.lineTo(botX2, H);
+          ctx.lineTo(botX1, H);
+          ctx.closePath();
+          ctx.fill();
+        }
       }
 
-      // Vạch vôi vòng cấm địa & chấm phạt đền 11m
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.78)";
-      ctx.lineWidth = Math.max(2, W * 0.006);
+      // Vạch vôi trắng sắc nét (vạch biên ngang khung thành + vòng cấm địa)
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+      ctx.lineWidth = Math.max(2, W * 0.0055);
       ctx.beginPath();
-      ctx.moveTo(W * 0.05, H * 0.77);
-      ctx.lineTo(W * 0.14, grassTop + 2);
-      ctx.lineTo(W * 0.86, grassTop + 2);
-      ctx.lineTo(W * 0.95, H * 0.77);
+      ctx.moveTo(0, grassTop + 2);
+      ctx.lineTo(W, grassTop + 2);
       ctx.stroke();
 
-      // Chấm phạt đền trắng
-      ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
+      // Vạch vôi khu vực 5m50 & 16m50 phối cảnh
       ctx.beginPath();
-      ctx.ellipse(W * 0.50, H * 0.88, W * 0.024, H * 0.011, 0, 0, Math.PI * 2);
+      ctx.moveTo(W * 0.02, H * 0.65);
+      ctx.lineTo(W * 0.12, grassTop + 2);
+      ctx.moveTo(W * 0.98, H * 0.65);
+      ctx.lineTo(W * 0.88, grassTop + 2);
+      ctx.stroke();
+
+      // Chấm phạt đền 11m màu trắng
+      ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+      ctx.beginPath();
+      ctx.ellipse(W * 0.42, H * 0.77, W * 0.022, H * 0.009, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // 3. Khung thành 3D & Lưới rung thực tế
-      const shakeX = Math.sin(animState.netShake * 32) * animState.netShake * W * 0.014;
-      const gLeft = W * 0.14 + shakeX;
-      const gRight = W * 0.86 + shakeX;
-      const gTop = H * 0.24;
-      const gBottom = H * 0.61;
+      // Viền ngọn cỏ rậm ở mép dưới sân (tạo chiều sâu góc quay sát mặt cỏ)
+      ctx.fillStyle = "#0a1f07";
+      const bladeCount = 65;
+      for (let b = 0; b <= bladeCount; b++) {
+        const bx = (W * b) / bladeCount;
+        const bh = H * (0.028 + ((b * 19) % 10) * 0.0022);
+        ctx.beginPath();
+        ctx.moveTo(bx - 4, H);
+        ctx.lineTo(bx, H - bh);
+        ctx.lineTo(bx + 4, H);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // 4. Khung thành 3D & Lưới tổ ong lục giác (Hexagonal Net) giống hệt ảnh mẫu
+      const shakeX = Math.sin(animState.netShake * 32) * animState.netShake * W * 0.015;
+      const gLeft = W * 0.095 + shakeX;
+      const gRight = W * 0.905 + shakeX;
+      const gTop = H * 0.225;
+      const gBottom = grassTop + 2;
       const gW = gRight - gLeft;
       const gH = gBottom - gTop;
 
-      // Khung phụ chiều sâu bên trong lưới (3D depth)
-      const innerInsetX = gW * 0.06;
-      const innerInsetY = gH * 0.08;
-      ctx.fillStyle = "rgba(2, 6, 23, 0.45)";
+      // Khung phụ chiều sâu bên trong khung thành
+      const depthX = gW * 0.042;
+      const depthY = gH * 0.075;
+      ctx.fillStyle = "rgba(15, 23, 42, 0.24)";
       ctx.fillRect(gLeft, gTop, gW, gH);
 
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
-      ctx.lineWidth = 1.2;
-      ctx.strokeRect(gLeft + innerInsetX, gTop + innerInsetY, gW - innerInsetX * 2, gH - innerInsetY);
-
-      // Mắt lưới khung thành
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.28)";
-      ctx.lineWidth = 1;
-      const cols = 16;
-      const rows = 8;
-      for (let c = 1; c < cols; c++) {
-        const x = gLeft + (gW * c) / cols;
-        ctx.beginPath();
-        ctx.moveTo(x, gTop);
-        ctx.lineTo(x, gBottom);
-        ctx.stroke();
-      }
-      for (let r = 1; r < rows; r++) {
-        const y = gTop + (gH * r) / rows;
-        ctx.beginPath();
-        ctx.moveTo(gLeft, y);
-        ctx.lineTo(gRight, y);
-        ctx.stroke();
-      }
-
-      // Cột dọc & Xà ngang 3D trắng bóng có đổ bóng
-      ctx.strokeStyle = "rgba(0, 0, 0, 0.35)";
-      ctx.lineWidth = Math.max(7, W * 0.02);
+      // Thanh chống căng lưới phía sau 2 góc
+      ctx.strokeStyle = "rgba(203, 213, 225, 0.55)";
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(gLeft + depthX, gTop + depthY, gW - depthX * 2, gH - depthY);
       ctx.beginPath();
-      ctx.moveTo(gLeft + 2, gBottom);
-      ctx.lineTo(gLeft + 2, gTop + 2);
-      ctx.lineTo(gRight + 2, gTop + 2);
-      ctx.lineTo(gRight + 2, gBottom);
+      ctx.moveTo(gLeft, gTop);
+      ctx.lineTo(gLeft + depthX, gTop + depthY);
+      ctx.moveTo(gRight, gTop);
+      ctx.lineTo(gRight - depthX, gTop + depthY);
       ctx.stroke();
 
-      ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = Math.max(5.5, W * 0.017);
-      ctx.lineJoin = "round";
+      // Vẽ mắt lưới lục giác tổ ong (Hexagonal Mesh) đều tăm tắp
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(gLeft, gTop, gW, gH);
+      ctx.clip();
+      ctx.strokeStyle = "rgba(241, 245, 249, 0.44)";
+      ctx.lineWidth = 1.05;
+      const hexR = Math.max(5.5, W * 0.0145);
+      const dx = hexR * 1.732;
+      const dy = hexR * 1.5;
+      for (let row = 0; row * dy <= gH + dy; row++) {
+        for (let col = 0; col * dx <= gW + dx; col++) {
+          const cx = gLeft + col * dx + (row % 2 === 1 ? dx * 0.5 : 0);
+          const cy = gTop + row * dy;
+          ctx.beginPath();
+          for (let k = 0; k < 6; k++) {
+            const ang = (Math.PI / 3) * k + Math.PI / 6;
+            const px = cx + hexR * Math.cos(ang);
+            const py = cy + hexR * Math.sin(ang);
+            if (k === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+
+      // Cột dọc & Xà ngang 3D trắng bóng có độ dày và bóng đổ
+      ctx.strokeStyle = "rgba(0, 0, 0, 0.42)";
+      ctx.lineWidth = Math.max(7.5, W * 0.022);
+      ctx.lineJoin = "miter";
+      ctx.beginPath();
+      ctx.moveTo(gLeft + 2.5, gBottom);
+      ctx.lineTo(gLeft + 2.5, gTop + 2.5);
+      ctx.lineTo(gRight + 2.5, gTop + 2.5);
+      ctx.lineTo(gRight + 2.5, gBottom);
+      ctx.stroke();
+
+      const postGrad = ctx.createLinearGradient(gLeft, gTop, gRight, gTop);
+      postGrad.addColorStop(0, "#e2e8f0");
+      postGrad.addColorStop(0.5, "#ffffff");
+      postGrad.addColorStop(1, "#cbd5e1");
+      ctx.strokeStyle = postGrad;
+      ctx.lineWidth = Math.max(6, W * 0.0185);
       ctx.beginPath();
       ctx.moveTo(gLeft, gBottom);
       ctx.lineTo(gLeft, gTop);
@@ -900,10 +996,10 @@ export const PENALTY_WEBAPP_HTML = `<!DOCTYPE html>
       ctx.lineTo(gRight, gBottom);
       ctx.stroke();
 
-      // 4. Thủ môn 3D khớp nối chuyển động tự nhiên
+      // 5. Thủ môn 3D áo vàng quần đen găng trắng đứng tấn rộng như thật
       drawRealisticGoalkeeper(ctx, W, H);
 
-      // 5. Hiệu ứng sóng xung kích khi găng tay thủ môn chạm bóng
+      // 6. Hiệu ứng sóng xung kích khi găng tay thủ môn chạm bóng
       if (animState.impactFlash > 0) {
         const ix = animState.impactX * W;
         const iy = animState.impactY * H;
@@ -917,14 +1013,14 @@ export const PENALTY_WEBAPP_HTML = `<!DOCTYPE html>
         ctx.restore();
       }
 
-      // 6. Vệt sáng quỹ đạo bóng & Quả bóng 3D
+      // 7. Vệt sáng quỹ đạo bóng & Quả bóng 3D
       if (animState.trail.length > 1) {
         for (let i = 0; i < animState.trail.length; i++) {
           const pt = animState.trail[i];
-          const alpha = ((i + 1) / animState.trail.length) * 0.45;
-          ctx.fillStyle = \`rgba(253, 224, 71, \${alpha})\`;
+          const alpha = ((i + 1) / animState.trail.length) * 0.42;
+          ctx.fillStyle = \`rgba(255, 255, 255, \${alpha})\`;
           ctx.beginPath();
-          ctx.arc(pt.x * W, pt.y * H, pt.r * W * 0.04, 0, Math.PI * 2);
+          ctx.arc(pt.x * W, pt.y * H, pt.r * W * 0.045, 0, Math.PI * 2);
           ctx.fill();
         }
       }
@@ -932,7 +1028,7 @@ export const PENALTY_WEBAPP_HTML = `<!DOCTYPE html>
     }
 
     // =====================================================================
-    // VẼ THỦ MÔN 3D KHỚP NỐI CHUYỂN ĐỘNG THẬT (NHÚN CHÂN, BAY NGANG, ÔM/ĐẨY BÓNG)
+    // VẼ THỦ MÔN 3D ÁO VÀNG - QUẦN ĐEN - GĂNG TRẮNG ĐỨNG TẤN RỘNG & BAY NGƯỜI
     // =====================================================================
     function drawRealisticGoalkeeper(ctx, W, H) {
       const kx = animState.keeperX * W;
@@ -941,16 +1037,16 @@ export const PENALTY_WEBAPP_HTML = `<!DOCTYPE html>
       const dir = animState.keeperDir;        // -1 trái, 0 giữa, 1 phải
 
       // Nhún chân & lắc lư người khi chờ sút
-      const idleBounceY = isShooting ? 0 : Math.abs(Math.sin(animState.idlePhase * 1.4)) * 4.5;
-      const idleSwayX = isShooting ? 0 : Math.sin(animState.idlePhase * 0.9) * 5;
+      const idleBounceY = isShooting ? 0 : Math.abs(Math.sin(animState.idlePhase * 1.45)) * 4.2;
+      const idleSwayX = isShooting ? 0 : Math.sin(animState.idlePhase * 0.9) * 4.5;
 
-      // Bóng đổ thủ môn dưới mặt cỏ (dài ra khi bay ngang người)
+      // Bóng đổ thủ môn dưới mặt cỏ
       ctx.save();
-      ctx.fillStyle = "rgba(0, 0, 0, 0.36)";
-      const shadowW = W * (0.068 + p * 0.085);
-      const shadowY = H * 0.605;
+      ctx.fillStyle = "rgba(0, 0, 0, 0.42)";
+      const shadowW = W * (0.085 + p * 0.085);
+      const shadowY = H * 0.562;
       ctx.beginPath();
-      ctx.ellipse(kx + idleSwayX, shadowY, shadowW, H * 0.017, 0, 0, Math.PI * 2);
+      ctx.ellipse(kx + idleSwayX, shadowY, shadowW, H * 0.016, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
@@ -958,98 +1054,101 @@ export const PENALTY_WEBAPP_HTML = `<!DOCTYPE html>
       ctx.translate(kx + idleSwayX, ky + idleBounceY);
       ctx.rotate(animState.keeperTilt);
 
-      const u = W * 0.01; // đơn vị tỉ lệ cơ thể thủ môn
+      const u = W * 0.0102;
 
-      // 1. HAI CHÂN (Đùi + Đầu gối + Tất + Giày đinh)
-      const legSpread = isShooting ? (0.8 + p * 1.1) : (1.5 + Math.sin(animState.idlePhase * 1.4) * 0.25);
-      const kneeBend = isShooting ? (1.0 - p * 0.7) : 1.2;
+      // 1. HAI CHÂN ĐỨNG TẤN RỘNG (Quần đùi đen + Tất đen + Giày trắng)
+      const legSpread = isShooting ? (1.1 + p * 1.0) : (2.35 + Math.sin(animState.idlePhase * 1.45) * 0.25);
+      const kneeBend = isShooting ? (1.0 - p * 0.7) : 1.35;
 
       [-1, 1].forEach((side) => {
-        const hipX = side * 1.7 * u;
-        const hipY = 2.6 * u;
-        const kneeX = side * (1.7 + legSpread) * u;
-        const kneeY = (6.4 - kneeBend * 0.6) * u;
-        const footX = side * (1.9 + legSpread * 0.85) * u;
-        const footY = (10.4 - kneeBend * 0.8) * u;
+        const hipX = side * 1.8 * u;
+        const hipY = 2.4 * u;
+        const kneeX = side * (2.2 + legSpread) * u;
+        const kneeY = (6.1 - kneeBend * 0.55) * u;
+        const footX = side * (2.6 + legSpread * 1.05) * u;
+        const footY = (10.1 - kneeBend * 0.75) * u;
 
         // Đùi (quần đùi đen)
         ctx.strokeStyle = "#0f172a";
-        ctx.lineWidth = 2.1 * u;
+        ctx.lineWidth = 2.35 * u;
         ctx.lineCap = "round";
         ctx.beginPath();
         ctx.moveTo(hipX, hipY);
         ctx.lineTo(kneeX, kneeY);
         ctx.stroke();
 
-        // Ống đồng (tất neon cam-đen)
-        ctx.strokeStyle = "#f97316";
-        ctx.lineWidth = 1.65 * u;
+        // Ống đồng (tất đen thể thao)
+        ctx.strokeStyle = "#1e293b";
+        ctx.lineWidth = 1.75 * u;
         ctx.beginPath();
         ctx.moveTo(kneeX, kneeY);
         ctx.lineTo(footX, footY);
         ctx.stroke();
 
-        // Giày đinh trắng-vàng
+        // Giày đinh trắng-đen
         ctx.fillStyle = "#f8fafc";
         ctx.beginPath();
-        ctx.ellipse(footX + side * 0.4 * u, footY + 0.4 * u, 1.3 * u, 0.75 * u, 0, 0, Math.PI * 2);
+        ctx.ellipse(footX + side * 0.45 * u, footY + 0.35 * u, 1.45 * u, 0.78 * u, 0, 0, Math.PI * 2);
         ctx.fill();
       });
 
-      // 2. THÂN TRÊN (Áo thủ môn dài tay có đổ bóng & cổ áo thể thao)
-      const torsoGrad = ctx.createLinearGradient(-3.5 * u, -4.5 * u, 3.5 * u, 3.5 * u);
-      torsoGrad.addColorStop(0, "#fb923c");
-      torsoGrad.addColorStop(0.55, "#ea580c");
-      torsoGrad.addColorStop(1, "#9a3412");
+      // 2. THÂN TRÊN VẠM VỠ (Áo thủ môn vàng tươi dài tay giống ảnh mẫu)
+      const torsoGrad = ctx.createLinearGradient(-3.8 * u, -4.6 * u, 3.8 * u, 3.4 * u);
+      torsoGrad.addColorStop(0, "#fef08a");
+      torsoGrad.addColorStop(0.45, "#facc15");
+      torsoGrad.addColorStop(1, "#ca8a04");
       ctx.fillStyle = torsoGrad;
       ctx.beginPath();
-      ctx.roundRect(-3.3 * u, -4.6 * u, 6.6 * u, 7.6 * u, 1.4 * u);
+      ctx.roundRect(-3.6 * u, -4.7 * u, 7.2 * u, 7.5 * u, 1.5 * u);
       ctx.fill();
 
-      // Viền cổ áo
-      ctx.strokeStyle = "#fde047";
-      ctx.lineWidth = 0.45 * u;
+      // Sọc vai đen thể thao
+      ctx.strokeStyle = "#1e293b";
+      ctx.lineWidth = 0.55 * u;
       ctx.beginPath();
-      ctx.moveTo(-1.5 * u, -4.5 * u);
-      ctx.lineTo(0, -3.2 * u);
-      ctx.lineTo(1.5 * u, -4.5 * u);
+      ctx.moveTo(-3.4 * u, -4.3 * u);
+      ctx.lineTo(-1.4 * u, -4.7 * u);
+      ctx.moveTo(3.4 * u, -4.3 * u);
+      ctx.lineTo(1.4 * u, -4.7 * u);
       ctx.stroke();
 
-      // 3. ĐẦU & TÓC THỦ MÔN
-      ctx.fillStyle = "#fdba74";
-      ctx.fillRect(-0.9 * u, -5.6 * u, 1.8 * u, 1.3 * u);
+      // 3. ĐẦU & KHUÔN MẶT THỦ MÔN
+      ctx.fillStyle = "#b45309";
+      ctx.fillRect(-0.95 * u, -5.6 * u, 1.9 * u, 1.2 * u);
 
-      ctx.fillStyle = "#fed7aa";
+      ctx.fillStyle = "#d49a6a";
       ctx.beginPath();
-      ctx.arc(0, -7.2 * u, 2.25 * u, 0, Math.PI * 2);
+      ctx.arc(0, -7.1 * u, 2.2 * u, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = "#1e293b";
-      ctx.beginPath();
-      ctx.arc(0, -7.6 * u, 2.3 * u, Math.PI * 0.92, Math.PI * 2.08);
-      ctx.fill();
-
+      // Tóc cắt ngắn
       ctx.fillStyle = "#0f172a";
       ctx.beginPath();
-      ctx.arc(-0.75 * u, -7.0 * u, 0.28 * u, 0, Math.PI * 2);
-      ctx.arc(0.75 * u, -7.0 * u, 0.28 * u, 0, Math.PI * 2);
+      ctx.arc(0, -7.55 * u, 2.25 * u, Math.PI * 0.92, Math.PI * 2.08);
       ctx.fill();
 
-      // 4. HAI CÁNH TAY & ĐÔI GĂNG TAY BẮT BÓNG CHUYÊN NGHIỆP
-      let leftArmEnd = { x: -5.4 * u, y: -1.2 * u };
-      let rightArmEnd = { x: 5.4 * u, y: -1.2 * u };
-      let leftElbow = { x: -4.6 * u, y: -2.8 * u };
-      let rightElbow = { x: 4.6 * u, y: -2.8 * u };
+      // Ánh mắt tập trung nhìn thẳng bóng
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.arc(-0.72 * u, -6.9 * u, 0.28 * u, 0, Math.PI * 2);
+      ctx.arc(0.72 * u, -6.9 * u, 0.28 * u, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 4. HAI CÁNH TAY GIANG RỘNG SẴN SÀNG BẮT BÓNG & ĐÔI GĂNG TRẮNG BẢN LỚN
+      let leftArmEnd = { x: -7.2 * u, y: -0.2 * u };
+      let rightArmEnd = { x: 7.2 * u, y: -0.2 * u };
+      let leftElbow = { x: -5.5 * u, y: -2.2 * u };
+      let rightElbow = { x: 5.5 * u, y: -2.2 * u };
 
       if (!isShooting) {
-        // Tư thế thủ môn nhún người, 2 tay giơ trước ngực sẵn sàng bắt bóng
-        const handWave = Math.sin(animState.idlePhase * 1.4) * 0.4 * u;
-        leftElbow = { x: -4.4 * u, y: -2.2 * u };
-        rightElbow = { x: 4.4 * u, y: -2.2 * u };
-        leftArmEnd = { x: -4.8 * u, y: -3.6 * u + handWave };
-        rightArmEnd = { x: 4.8 * u, y: -3.6 * u - handWave };
+        // Tư thế đứng tấn giang 2 tay sang ngang sẵn sàng đổ người như trong ảnh
+        const handWave = Math.sin(animState.idlePhase * 1.45) * 0.45 * u;
+        leftElbow = { x: -5.4 * u, y: -2.0 * u };
+        rightElbow = { x: 5.4 * u, y: -2.0 * u };
+        leftArmEnd = { x: -7.4 * u, y: -0.1 * u + handWave };
+        rightArmEnd = { x: 7.4 * u, y: -0.1 * u - handWave };
       } else if (dir !== 0) {
-        // Bay người sang trái hoặc phải: 2 tay duỗi thẳng về hướng đỉnh đầu để với/ôm bóng
+        // Bay người sang trái hoặc phải: 2 tay duỗi thẳng về hướng đỉnh đầu ôm/đẩy bóng
         const reachBoost = p * 4.8 * u;
         leftElbow = { x: -2.4 * u, y: -6.8 * u - reachBoost * 0.45 };
         rightElbow = { x: 2.4 * u, y: -6.8 * u - reachBoost * 0.45 };
@@ -1065,8 +1164,8 @@ export const PENALTY_WEBAPP_HTML = `<!DOCTYPE html>
       }
 
       const drawArm = (shoulderX, shoulderY, elbow, hand) => {
-        ctx.strokeStyle = "#fb923c";
-        ctx.lineWidth = 1.65 * u;
+        ctx.strokeStyle = "#facc15";
+        ctx.lineWidth = 1.8 * u;
         ctx.lineCap = "round";
         ctx.lineJoin = "round";
         ctx.beginPath();
@@ -1075,28 +1174,28 @@ export const PENALTY_WEBAPP_HTML = `<!DOCTYPE html>
         ctx.lineTo(hand.x, hand.y);
         ctx.stroke();
 
-        // Cổ tay băng cuốn trắng
-        ctx.fillStyle = "#ffffff";
+        // Đai cổ tay đen
+        ctx.fillStyle = "#0f172a";
         ctx.beginPath();
         ctx.arc(hand.x, hand.y, 0.95 * u, 0, Math.PI * 2);
         ctx.fill();
 
-        // Găng tay thủ môn bản lớn (vàng neon viền đen)
-        ctx.fillStyle = "#fde047";
-        ctx.strokeStyle = "#0f172a";
+        // Găng tay thủ môn trắng bản lớn xòe ngón
+        ctx.fillStyle = "#ffffff";
+        ctx.strokeStyle = "#334155";
         ctx.lineWidth = 0.35 * u;
         ctx.beginPath();
-        ctx.ellipse(hand.x, hand.y - 0.5 * u, 1.45 * u, 1.85 * u, 0, 0, Math.PI * 2);
+        ctx.ellipse(hand.x, hand.y - 0.35 * u, 1.6 * u, 1.95 * u, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
       };
 
-      drawArm(-3.1 * u, -3.8 * u, leftElbow, leftArmEnd);
-      drawArm(3.1 * u, -3.8 * u, rightElbow, rightArmEnd);
+      drawArm(-3.4 * u, -3.7 * u, leftElbow, leftArmEnd);
+      drawArm(3.4 * u, -3.7 * u, rightElbow, rightArmEnd);
 
-      // Tính tọa độ trung điểm 2 găng tay trên màn hình để gắn chặt bóng khi bắt dính!
+      // Tính tọa độ trung điểm 2 găng tay để gắn chặt bóng khi bắt dính
       const midHandX = (leftArmEnd.x + rightArmEnd.x) * 0.5;
-      const midHandY = (leftArmEnd.y + rightArmEnd.y) * 0.5 - 0.5 * u;
+      const midHandY = (leftArmEnd.y + rightArmEnd.y) * 0.5 - 0.35 * u;
       const cosT = Math.cos(animState.keeperTilt);
       const sinT = Math.sin(animState.keeperTilt);
       const worldHandX = kx + idleSwayX + (midHandX * cosT - midHandY * sinT);
@@ -1110,12 +1209,12 @@ export const PENALTY_WEBAPP_HTML = `<!DOCTYPE html>
     function drawSoccerBall3D(ctx, W, H) {
       const bx = (animState.ballAttachedToGloves ? animState.gloveWorldX : animState.ballX) * W;
       const by = (animState.ballAttachedToGloves ? animState.gloveWorldY : animState.ballY) * H;
-      const r = W * 0.052 * animState.ballScale;
+      const r = W * 0.068 * animState.ballScale;
 
       if (!animState.ballAttachedToGloves) {
-        ctx.fillStyle = "rgba(0, 0, 0, 0.38)";
+        ctx.fillStyle = "rgba(0, 0, 0, 0.42)";
         ctx.beginPath();
-        ctx.ellipse(bx, by + r * 0.95, r * 0.92, r * 0.32, 0, 0, Math.PI * 2);
+        ctx.ellipse(bx, by + r * 0.95, r * 0.95, r * 0.34, 0, 0, Math.PI * 2);
         ctx.fill();
       }
 
@@ -1132,7 +1231,7 @@ export const PENALTY_WEBAPP_HTML = `<!DOCTYPE html>
       ctx.arc(0, 0, r, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = "#0f172a";
+      ctx.fillStyle = "#1e293b";
       const drawPentagon = (px, py, pr) => {
         ctx.beginPath();
         for (let i = 0; i < 5; i++) {
@@ -1170,18 +1269,17 @@ export const PENALTY_WEBAPP_HTML = `<!DOCTYPE html>
     }
 
     function resetBallAndKeeper() {
-      animState.ballX = 0.50;
-      animState.ballY = 0.86;
+      animState.ballX = 0.42;
+      animState.ballY = 0.76;
       animState.ballScale = 1.0;
       animState.ballSpin = 0;
       animState.trail = [];
       animState.ballAttachedToGloves = false;
       animState.keeperX = 0.50;
-      animState.keeperY = 0.50;
+      animState.keeperY = 0.455;
       animState.keeperTilt = 0;
       animState.keeperDiveProgress = 0;
       animState.keeperDir = 0;
-      animState.keeperPose = "idle";
       animState.impactFlash = 0;
     }
 
@@ -1195,35 +1293,33 @@ export const PENALTY_WEBAPP_HTML = `<!DOCTYPE html>
       return new Promise((resolve) => {
         const target = ZONE_META[targetZone] || ZONE_META.TR;
         const keeper = ZONE_META[keeperZone] || ZONE_META.C;
-        const flightDuration = 540; // ms giai đoạn bay trên không
-        const landDuration = 420;   // ms giai đoạn tiếp đất / bóng nảy
+        const flightDuration = 540;
+        const landDuration = 420;
         const start = performance.now();
 
         const curveSign = target.nx < 0.5 ? -1 : target.nx > 0.5 ? 1 : 0;
         const dir = keeper.nx < 0.45 ? -1 : keeper.nx > 0.55 ? 1 : 0;
         const isHighShot = keeperZone === "TL" || keeperZone === "TR";
-        // Nếu sút sệt hoặc chính giữa -> thủ môn bắt dính ôm gọn bóng; nếu sút góc cao chữ A -> đấm bóng văng ra!
         const isCleanCatch = !isGoal && !isHighShot;
 
         animState.keeperDir = dir;
-        animState.keeperPose = "dive";
 
         const stepFlight = (now) => {
           const t = Math.min(1, (now - start) / flightDuration);
           const ease = 1 - Math.pow(1 - t, 2.1);
 
-          // 1. Quỹ đạo bóng bay xoáy từ chấm 11m tới điểm đích
+          // Quỹ đạo bóng bay xoáy từ chấm 11m tới điểm đích
           const arcX = Math.sin(t * Math.PI) * 0.055 * curveSign;
           const arcY = -Math.sin(t * Math.PI) * 0.075;
-          animState.ballX = 0.50 + (target.nx - 0.50) * ease + arcX;
-          animState.ballY = 0.86 + (target.ny - 0.86) * ease + arcY;
-          animState.ballScale = 1.0 - 0.46 * ease;
+          animState.ballX = 0.42 + (target.nx - 0.42) * ease + arcX;
+          animState.ballY = 0.76 + (target.ny - 0.76) * ease + arcY;
+          animState.ballScale = 1.0 - 0.54 * ease;
           animState.ballSpin += 0.38;
 
           animState.trail.push({ x: animState.ballX, y: animState.ballY, r: animState.ballScale });
           if (animState.trail.length > 10) animState.trail.shift();
 
-          // 2. Thủ môn dậm nhảy & bay ngang người sao cho đôi găng tay chạm đúng điểm cản phá
+          // Thủ môn dậm nhảy & bay ngang người sao cho đôi găng tay chạm đúng điểm cản phá
           const diveEase = 1 - Math.pow(1 - t, 2.4);
           animState.keeperDiveProgress = diveEase;
 
@@ -1233,11 +1329,11 @@ export const PENALTY_WEBAPP_HTML = `<!DOCTYPE html>
             const bodyCenterTargetX = keeper.nx - dir * 0.115;
             const bodyCenterTargetY = isHighShot ? keeper.ny + 0.06 : keeper.ny + 0.02;
             animState.keeperX = 0.50 + (bodyCenterTargetX - 0.50) * diveEase;
-            animState.keeperY = 0.50 + (bodyCenterTargetY - 0.50) * diveEase;
+            animState.keeperY = 0.455 + (bodyCenterTargetY - 0.455) * diveEase;
           } else {
             animState.keeperTilt = 0;
             animState.keeperX = 0.50;
-            animState.keeperY = 0.50 - Math.sin(t * Math.PI) * 0.04;
+            animState.keeperY = 0.455 - Math.sin(t * Math.PI) * 0.04;
           }
 
           if (t < 1) {
@@ -1246,7 +1342,7 @@ export const PENALTY_WEBAPP_HTML = `<!DOCTYPE html>
             animState.trail = [];
             if (isGoal) {
               animState.netShake = 1.0;
-              animState.ballY = Math.min(0.58, target.ny + 0.06);
+              animState.ballY = Math.min(0.54, target.ny + 0.06);
               runLandingPhase(now, isGoal, isCleanCatch, dir, resolve);
             } else {
               animState.impactFlash = 1.0;
@@ -1254,7 +1350,7 @@ export const PENALTY_WEBAPP_HTML = `<!DOCTYPE html>
               animState.impactY = target.ny;
               if (isCleanCatch) {
                 animState.ballAttachedToGloves = true;
-                animState.ballScale = 0.54;
+                animState.ballScale = 0.46;
               }
               runLandingPhase(now, isGoal, isCleanCatch, dir, resolve);
             }
@@ -1263,7 +1359,7 @@ export const PENALTY_WEBAPP_HTML = `<!DOCTYPE html>
 
         const runLandingPhase = (phaseStart, isGoalFlag, cleanCatchFlag, diveDir, done) => {
           const startBodyY = animState.keeperY;
-          const groundY = 0.555;
+          const groundY = 0.515;
           const startBallX = animState.ballX;
           const startBallY = animState.ballY;
           const bounceDirX = diveDir !== 0 ? diveDir : (Math.random() < 0.5 ? -1 : 1);
@@ -1276,13 +1372,13 @@ export const PENALTY_WEBAPP_HTML = `<!DOCTYPE html>
               animState.keeperY = startBodyY + (groundY - startBodyY) * fallEase;
               animState.keeperTilt = diveDir * (1.35 + 0.16 * fallEase);
             } else {
-              animState.keeperY = 0.50;
+              animState.keeperY = 0.455;
             }
 
             if (!isGoalFlag && !cleanCatchFlag) {
               animState.ballX = startBallX + bounceDirX * 0.22 * lt;
               animState.ballY = startBallY + 0.18 * lt - Math.sin(lt * Math.PI) * 0.09;
-              animState.ballScale = 0.54 + 0.14 * lt;
+              animState.ballScale = 0.46 + 0.14 * lt;
               animState.ballSpin += bounceDirX * 0.28;
             }
 
@@ -1325,7 +1421,6 @@ export const PENALTY_WEBAPP_HTML = `<!DOCTYPE html>
         const dy = startPt.y - endY;
         startPt = null;
 
-        // Vuốt hướng lên khung thành đủ khoảng cách -> tự động chọn góc gần điểm vuốt và sút!
         if (dy > 0.14) {
           let bestZone = "C";
           let bestDist = 999;
@@ -1374,7 +1469,6 @@ export const PENALTY_WEBAPP_HTML = `<!DOCTYPE html>
           return;
         }
 
-        // Chạy hoạt ảnh 3D bóng bay + thủ môn đổ người
         await animateShotTrajectory(data.shotZone, data.keeperZone, data.isGoal);
 
         updateBalanceUI(data.newBalance);
@@ -1562,11 +1656,9 @@ export async function handlePenaltyShoot(request, env, deps) {
   let keeperZone = zone;
 
   if (isGoal) {
-    // Nếu vào lưới -> thủ môn bay sang 1 trong 4 góc còn lại
     const otherZones = allZoneKeys.filter((z) => z !== zone);
     keeperZone = otherZones[Math.floor(Math.random() * otherZones.length)];
   } else {
-    // Nếu bị cản phá -> thủ môn bay đúng góc người chơi sút
     keeperZone = zone;
   }
 
