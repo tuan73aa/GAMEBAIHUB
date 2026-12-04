@@ -782,8 +782,8 @@ export const LONGHO_WEBAPP_HTML = `<!DOCTYPE html>
 
   <div class="app-wrap">
     <div class="fomo-ticker-bar">
-      <span class="fomo-badge">🔥 HOT</span>
-      <span class="fomo-text" id="fomoTickerText">tayphu500k vừa húp LONG +2.925.000đ (Chuỗi thắng 4)</span>
+      <span class="fomo-badge">🏆 TOP PHIÊN</span>
+      <span class="fomo-text" id="fomoTickerText">Chờ kết quả phiên để vinh danh người thắng lớn nhất...</span>
     </div>
 
     <div class="banner-header">
@@ -1337,22 +1337,35 @@ export const LONGHO_WEBAPP_HTML = `<!DOCTYPE html>
     }
 
     const BOT_USERS = [
-      "tayphu500k", "KhongMinh369", "Anhminhbao1", "Tay666668",
-      "chinecon123", "longho_vip", "kietsoicau", "namtayto", "phongallin", "minhquan88",
-      "lungmat5885", "hoai0171286", "traihn1991", "baolamMamam", "linhgl021", "vtdaivip"
+      "Tay666668", "tayphu500k", "lungmat5885", "hoai0171286", "haixin2chuc",
+      "Anhminhbao1", "traihn1991", "baolamMamam", "choxincaitetton", "the-ky",
+      "linhgl021", "vtdaivip", "Bomalkam", "KhongMinh369", "ggggghhvgvvv",
+      "Bulonnghena", "chinecon1234999", "thichconcugicu", "gamelol2024", "cmbohup",
+      "6368locss", "minhquan88", "datvip99", "tuanae123", "hungpro79",
+      "namtayto", "kietsoicau", "longbep68", "phongallin", "duy9x_hn",
+      "hoangtucaukeo", "thangbacty", "thanhvinh88", "quocbao79", "trungkiencau",
+      "hieudepzai99", "cuongvip68", "phucan86", "sonlam92", "tuananh_sg",
+      "minhduc_hn", "haiyen95", "ngocanh_vip", "khangpro88", "datpham79",
+      "vuonggia68", "binhgold99", "tinhtam86", "locphat6868", "thanhtung90",
+      "hoangnam_dn", "quanghuy89", "minhtri_vip", "ducthanh77", "baolong999",
+      "anhkhoa88", "tuanminh68", "huyhoang79", "namkhanh95", "giahan_xinh",
+      "linhchi98", "thuyduong96", "phuongthao_vip", "minhngoc88", "trucquynh94",
+      "hoanganh_pro", "kiencang99", "dungbui86", "lamtruong79", "vietanh91",
+      "thienan68", "phatloc888", "daigiabaclieu", "thantai7979", "onghoangcau",
+      "sieuquay99", "bacthaysoicau", "vuaallin88", "chienthan68", "caothu9x",
+      "sattrung88", "hoangkim99", "kimcuong68", "bachkim79", "ngocrong88",
+      "rongvang999", "hoduong68", "macao_vip", "lasvegas88", "hongkong79",
+      "saigon_night", "hanoi_pho", "danang_boy", "haiphong_vip", "cantho68",
+      "binhduong99", "dongnai79", "vungtau88", "nhatrang68", "dalat_chill"
     ];
-    let topWinners = [
-      { name: "tayphu500k", amount: 52400000 },
-      { name: "KhongMinh369", amount: 38900000 },
-      { name: "Anhminhbao1", amount: 29100000 },
-      { name: "longho_vip", amount: 21500000 },
-      { name: "namtayto", amount: 16800000 },
-      { name: "phongallin", amount: 12400000 },
-      { name: "minhquan88", amount: 9600000 }
-    ];
+    // Khởi tạo bảng xếp hạng từ danh sách 100 con bot ảo
+    let topWinners = BOT_USERS.slice(0, 15).map((name, idx) => ({
+      name,
+      amount: Math.max(4500000, 52400000 - idx * 3100000)
+    }));
     let lastChatRoundAnnounced = -1;
+    let lastAnnouncedTopSessionRound = -1;
     let activeRoundBotBets = { roundId: -1, bets: [] };
-    const FOMO_QUEUE = [];
 
     function getTopWinnerNamesSet() {
       const sorted = [...topWinners].sort((a, b) => b.amount - a.amount).slice(0, 5);
@@ -1366,12 +1379,12 @@ export const LONGHO_WEBAPP_HTML = `<!DOCTYPE html>
       return finalPool[Math.floor(Math.random() * finalPool.length)];
     }
 
-    function pushBigWinTicker(name, sideText, amountVal, extraTag = "") {
+    function announceSessionTopWinner(roundId, name, sideText, amountVal, extraTag = "") {
+      if (lastAnnouncedTopSessionRound === roundId) return;
+      lastAnnouncedTopSessionRound = roundId;
       const amtStr = Number(amountVal || 0).toLocaleString("vi-VN") + "đ";
-      const suffix = extraTag ? \` (\${extraTag})\` : "";
-      const line = \`\${name} vừa húp \${sideText} +\${amtStr}\${suffix}\`;
-      FOMO_QUEUE.push(line);
-      if (FOMO_QUEUE.length > 15) FOMO_QUEUE.shift();
+      const suffix = extraTag ? ` (${extraTag})` : "";
+      const line = `🏆 Phiên #${roundId}: ${name} thắng lớn nhất +${amtStr} (${sideText})${suffix}`;
       const el = document.getElementById("fomoTickerText");
       if (el) {
         el.style.opacity = "0.35";
@@ -1382,40 +1395,20 @@ export const LONGHO_WEBAPP_HTML = `<!DOCTYPE html>
       }
     }
 
-    function rotateFomoTicker() {
-      const el = document.getElementById("fomoTickerText");
-      if (!el) return;
-      if (FOMO_QUEUE.length > 0 && Math.random() < 0.7) {
-        const line = FOMO_QUEUE[Math.floor(Math.random() * FOMO_QUEUE.length)];
-        el.style.opacity = "0.35";
-        setTimeout(() => {
-          el.textContent = line;
-          el.style.opacity = "1";
-        }, 160);
-        return;
-      }
-      const u = BOT_USERS[Math.floor(Math.random() * BOT_USERS.length)];
-      const side = ["LONG", "HỔ", "HÒA"][Math.floor(Math.random() * 3)];
-      const mult = side === "HÒA" ? 9 : 1.95;
-      const winAmt = Math.floor(((Math.floor(Math.random() * 20) + 5) * 100000) * mult);
-      pushBigWinTicker(u, side, winAmt);
-    }
-
     function simulateBotPlayTick() {
       if (!serverState || serverState.phase !== "BETTING" || !serverState.canBet) return;
       if (activeRoundBotBets.roundId !== serverState.roundId) {
         activeRoundBotBets = { roundId: serverState.roundId, bets: [] };
       }
-      const count = Math.random() < 0.45 ? 2 : 1;
-      const chipChoices = [50000, 100000, 200000, 300000, 500000, 1000000, 1500000, 2000000];
-      const sideChoices = ["DRAGON", "TIGER", "DRAGON", "TIGER", "TIE"];
+      // Mỗi nhịp có 3-6 bot trong 100 con bot ảo vào tiền ngẫu nhiên
+      const count = 3 + Math.floor(Math.random() * 4);
+      const chipChoices = [50000, 100000, 200000, 300000, 500000, 1000000, 1500000, 2000000, 3000000];
+      const sideChoices = ["DRAGON", "TIGER", "DRAGON", "TIGER", "DRAGON", "TIGER", "TIE"];
       for (let i = 0; i < count; i++) {
-        const botName = Math.random() < 0.65
-          ? topWinners[Math.floor(Math.random() * topWinners.length)].name
-          : pickRandomChatBot();
+        const botName = BOT_USERS[Math.floor(Math.random() * BOT_USERS.length)];
         const side = sideChoices[Math.floor(Math.random() * sideChoices.length)];
         const betAmt = side === "TIE"
-          ? [50000, 100000, 200000][Math.floor(Math.random() * 3)]
+          ? [50000, 100000, 200000, 300000][Math.floor(Math.random() * 4)]
           : chipChoices[Math.floor(Math.random() * chipChoices.length)];
         activeRoundBotBets.bets.push({ name: botName, side, amount: betAmt });
 
@@ -1449,7 +1442,7 @@ export const LONGHO_WEBAPP_HTML = `<!DOCTYPE html>
       if (!feed) return;
       const div = document.createElement("div");
       div.className = "chat-msg" + (isMe ? " me" : "");
-      div.innerHTML = \`<span class="chat-user">\${escapeHtml(user)}:</span><span class="chat-text">\${escapeHtml(text)}</span>\`;
+      div.innerHTML = `<span class="chat-user">${escapeHtml(user)}:</span><span class="chat-text">${escapeHtml(text)}</span>`;
       feed.appendChild(div);
       while (feed.children.length > 30) feed.removeChild(feed.firstChild);
       feed.scrollTop = feed.scrollHeight;
@@ -1468,15 +1461,15 @@ export const LONGHO_WEBAPP_HTML = `<!DOCTYPE html>
       const el = document.getElementById("topWinList");
       if (!el) return;
       const sorted = [...topWinners].sort((a, b) => b.amount - a.amount).slice(0, 5);
-      el.innerHTML = sorted.map((w, i) => \`
-        <div class="top-win-item rank-\${i + 1}">
+      el.innerHTML = sorted.map((w, i) => `
+        <div class="top-win-item rank-${i + 1}">
           <div class="top-win-top">
-            <span class="rank-badge">\${i === 0 ? "👑" : i + 1}</span>
-            <span class="top-win-name">\${escapeHtml(w.name)}</span>
+            <span class="rank-badge">${i === 0 ? "👑" : i + 1}</span>
+            <span class="top-win-name">${escapeHtml(w.name)}</span>
           </div>
-          <div class="top-win-amount">+\${(w.amount / 1000000).toFixed(1).replace(".0", "")}M</div>
+          <div class="top-win-amount">+${(w.amount / 1000000).toFixed(1).replace(".0", "")}M</div>
         </div>
-      \`).join("");
+      `).join("");
     }
     function bumpLeaderboardOnRoundResult() {
       if (!serverState || serverState.phase !== "RESULT") return;
@@ -1490,13 +1483,15 @@ export const LONGHO_WEBAPP_HTML = `<!DOCTYPE html>
       const winLabel = winSide === "DRAGON" ? "LONG" : (winSide === "TIGER" ? "HỔ" : "HÒA");
 
       if (activeRoundBotBets.roundId !== serverState.roundId || activeRoundBotBets.bets.length === 0) {
-        activeRoundBotBets = {
-          roundId: serverState.roundId,
-          bets: [
-            { name: topWinners[Math.floor(Math.random() * topWinners.length)].name, side: winSide, amount: 500000 },
-            { name: pickRandomChatBot(), side: winSide, amount: 300000 }
-          ]
-        };
+        const fallbackBets = [];
+        const amtChoices = [200000, 500000, 1000000, 1500000, 2000000];
+        for (let k = 0; k < 12; k++) {
+          const bName = BOT_USERS[Math.floor(Math.random() * BOT_USERS.length)];
+          const bSide = Math.random() < 0.5 ? "DRAGON" : "TIGER";
+          const bAmt = amtChoices[Math.floor(Math.random() * amtChoices.length)];
+          fallbackBets.push({ name: bName, side: bSide, amount: bAmt });
+        }
+        activeRoundBotBets = { roundId: serverState.roundId, bets: fallbackBets };
       }
 
       const botProfitMap = new Map();
@@ -1513,13 +1508,13 @@ export const LONGHO_WEBAPP_HTML = `<!DOCTYPE html>
         }
       });
 
-      let topBotWinner = null;
-      let topBotWonVal = 0;
+      let maxWinnerName = "";
+      let maxWinnerAmount = 0;
 
       botProfitMap.forEach((wonVal, botName) => {
-        if (wonVal > topBotWonVal) {
-          topBotWonVal = wonVal;
-          topBotWinner = botName;
+        if (wonVal > maxWinnerAmount) {
+          maxWinnerAmount = wonVal;
+          maxWinnerName = botName;
         }
         const existingBot = topWinners.find(w => w.name === botName);
         if (existingBot) {
@@ -1537,15 +1532,17 @@ export const LONGHO_WEBAPP_HTML = `<!DOCTYPE html>
         } else {
           topWinners.push({ name: myName, amount: serverState.settlement.payout });
         }
-        if (serverState.settlement.payout >= 500000) {
-          pushBigWinTicker(myName, winLabel, serverState.settlement.payout);
+        if (serverState.settlement.payout > maxWinnerAmount) {
+          maxWinnerAmount = serverState.settlement.payout;
+          maxWinnerName = myName;
         }
       }
 
       renderTopWinners();
 
-      if (topBotWinner && topBotWonVal >= 500000) {
-        pushBigWinTicker(topBotWinner, winLabel, topBotWonVal);
+      // Chỉ thông báo DUY NHẤT người thắng tiền lớn nhất phiên này
+      if (maxWinnerName && maxWinnerAmount > 0) {
+        announceSessionTopWinner(serverState.roundId, maxWinnerName, winLabel, maxWinnerAmount);
       }
       spawnVirtualChat();
     }
@@ -1586,7 +1583,6 @@ export const LONGHO_WEBAPP_HTML = `<!DOCTYPE html>
       setInterval(() => syncServerState().then(() => bumpLeaderboardOnRoundResult()), 650);
       setInterval(simulateBotPlayTick, 1700);
       setInterval(spawnVirtualChat, 3800);
-      setInterval(rotateFomoTicker, 4200);
     }
 
     initGame();
