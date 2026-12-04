@@ -782,8 +782,8 @@ export const LONGHO_WEBAPP_HTML = `<!DOCTYPE html>
 
   <div class="app-wrap">
     <div class="fomo-ticker-bar">
-      <span class="fomo-badge">🏆 TOP PHIÊN</span>
-      <span class="fomo-text" id="fomoTickerText">Chờ kết quả phiên để vinh danh người thắng lớn nhất...</span>
+      <span class="fomo-badge">🔥 HOT</span>
+      <span class="fomo-text" id="fomoTickerText">Đang chờ kết quả phiên...</span>
     </div>
 
     <div class="banner-header">
@@ -1469,7 +1469,7 @@ export const LONGHO_WEBAPP_HTML = `<!DOCTYPE html>
       lastAnnouncedTopSessionRound = roundId;
       const amtStr = Number(amountVal || 0).toLocaleString("vi-VN") + "đ";
       const suffix = extraTag ? \` (\${extraTag})\` : "";
-      const line = \`🏆 Phiên #\${roundId}: \${name} thắng lớn nhất +\${amtStr} (\${sideText})\${suffix}\`;
+      const line = \`\${name} thắng +\${amtStr}\`;
       const el = document.getElementById("fomoTickerText");
       if (el) {
         el.style.opacity = "0.35";
