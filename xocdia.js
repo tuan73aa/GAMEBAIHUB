@@ -2331,7 +2331,7 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       if (lastAnnouncedTopSessionRound === roundId) return;
       lastAnnouncedTopSessionRound = roundId;
       const amtStr = Number(amountVal || 0).toLocaleString("vi-VN") + "đ";
-      const suffix = extraTag ? \` (\${extraTag})\` : "";
+      const suffix = extraTag ? ` (${extraTag})` : "";
       const line = \`🏆 Phiên #\${roundId}: \${name} thắng lớn nhất +\${amtStr} (\${sideText})\${suffix}\`;
       const el = document.getElementById("fomoTickerText");
       if (el) {
