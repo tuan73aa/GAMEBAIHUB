@@ -3,6 +3,7 @@ import { LODE_WEBAPP_HTML, handleLodeApi } from "./lode.js";
 import { XOCDIA_WEBAPP_HTML, handleSharedXocDiaState, handleSharedXocDiaBet, handleXocDiaCallback } from "./xocdia.js";
 import { LONGHO_WEBAPP_HTML, handleSharedLongHoState, handleSharedLongHoBet } from "./longho.js";
 import { VESOCAO_WEBAPP_HTML, handleVeSoCaoBuy } from "./vesocao.js";
+import { PENALTY_WEBAPP_HTML, handlePenaltyShoot } from "./penalty.js";
 
 // =========================================================================
 // CẤU HÌNH MẶC ĐỊNH (Dùng làm dự phòng khi chưa thiết lập qua Bot Admin / KV)
@@ -246,6 +247,9 @@ function buildInlineKeyboard(config, origin, userId) {
       if (btn.callback_data === "game_vesocao") {
         return { text: btn.text, web_app: { url: vesocaoUrl } };
       }
+      if (btn.callback_data === "game_dabong") {
+        return { text: "⚽ Đá Penalty 3D", web_app: { url: `${origin}/penalty?uid=${uidParam}&v=${Date.now()}` } };
+      }
       if (btn.callback_data === "game_lode3mien") {
         return { text: btn.text, web_app: { url: `${origin}/lode?uid=${uidParam}` } };
       }
@@ -368,6 +372,26 @@ export default {
 
     if (url.pathname === "/api/vesocao/buy" && request.method === "POST") {
       return handleVeSoCaoBuy(request, env, {
+        loadBotConfig,
+        getUserBalance,
+        setUserBalance,
+        extractVerifiedTelegramUserId,
+        isAdmin,
+      });
+    }
+
+    if (url.pathname === "/penalty" && request.method === "GET") {
+      return new Response(PENALTY_WEBAPP_HTML, {
+        status: 200,
+        headers: {
+          "Content-Type": "text/html; charset=utf-8",
+          "Cache-Control": "no-store",
+        },
+      });
+    }
+
+    if (url.pathname === "/api/penalty/shoot" && request.method === "POST") {
+      return handlePenaltyShoot(request, env, {
         loadBotConfig,
         getUserBalance,
         setUserBalance,
