@@ -1157,7 +1157,7 @@ export const VESOCAO_WEBAPP_HTML = `<!DOCTYPE html>
           }
           if (canvas.id === "mainScratchCanvas" && status.overallRatio > 0.42) {
             document.getElementById("resultToast").textContent =
-              `🖐️ Cào lộ hết số tiền & hình ở ${status.unrevealedCells} ô còn lại để chốt kết quả!`;
+              \`🖐️ Cào lộ hết số tiền & hình ở \${status.unrevealedCells} ô còn lại để chốt kết quả!\`;
           }
         }
       };
@@ -1270,7 +1270,7 @@ export const VESOCAO_WEBAPP_HTML = `<!DOCTYPE html>
         onProgressDone();
       } else if (canvas.id === "mainScratchCanvas" && status.overallRatio > 0.35) {
         document.getElementById("resultToast").textContent =
-          `🖐️ Cào lộ hết số tiền & hình ở ${status.unrevealedCells} ô còn lại để chốt kết quả!`;
+          \`🖐️ Cào lộ hết số tiền & hình ở \${status.unrevealedCells} ô còn lại để chốt kết quả!\`;
       }
     }
 
@@ -1387,7 +1387,10 @@ export const VESOCAO_WEBAPP_HTML = `<!DOCTYPE html>
 
       const totalWon = Number(activeTicket.totalWin || 0);
       const toast = document.getElementById("resultToast");
-      if (totalWon > 0) {
+      if (totalWon > 0 && totalWon < activeTicket.price) {
+        toast.className = "result-toast";
+        toast.textContent = \`😅 Hoàn lại nửa tiền +\${fmtNum(totalWon)}đ (lỗ \${fmtNum(activeTicket.price - totalWon)}đ)!\`;
+      } else if (totalWon > 0) {
         toast.className = "result-toast win";
         toast.textContent = \`🎉 CHÚC MỪNG! BẠN TRÚNG THƯỞNG +\${fmtNum(totalWon)}Đ!\`;
         playWinFanfare();
@@ -1535,34 +1538,36 @@ export async function handleVeSoCaoBuy(request, env, deps) {
 
   const balanceAfterPurchase = currentBalance - price;
 
-  // Chu kỳ 10 vé (lưu KV theo userId): chỉ đúng 2 vé đầu/giữa thắng x3 giá vé, sau đó là chuỗi vé thua liên tiếp
-  let isCycleWinX3 = false;
+  // Chu kỳ 8 vé (lưu KV theo userId):
+  // - 4 vé thua (0đ)
+  // - 3 vé thua nửa tiền (hoàn lại 50% giá vé => mất nửa tiền vé)
+  // - 1 vé thắng (trúng x3 giá vé)
+  // Mã loại vé trong bộ 8 vé: "LOSE" (4 vé), "HALF" (3 vé), "WIN" (1 vé)
+  let ticketOutcome = "LOSE";
   const kvStore = env && (env.BOT_KV || env.GAME_KV || env.KV || env.NINJA_KV);
-  const cycleKey = `vsc_cycle_${userId}`;
+  const cycleKey = `vsc_cycle8_${userId}`;
 
   if (kvStore && typeof kvStore.get === "function" && typeof kvStore.put === "function") {
     try {
       let state = await kvStore.get(cycleKey, { type: "json" });
       if (!state || !Array.isArray(state.deck) || state.idx >= state.deck.length) {
-        // Bộ 10 vé: 2 vé x3 nằm trong 5 vé đầu (để ăn 2 vé x3 trước rồi các vé sau đó thua liên tục)
-        const deck = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
-        const earlySlots = [0, 1, 2, 3, 4];
-        for (let i = earlySlots.length - 1; i > 0; i--) {
+        const deck = ["LOSE", "LOSE", "LOSE", "LOSE", "HALF", "HALF", "HALF", "WIN"];
+        for (let i = deck.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1));
-          [earlySlots[i], earlySlots[j]] = [earlySlots[j], earlySlots[i]];
+          [deck[i], deck[j]] = [deck[j], deck[i]];
         }
-        deck[earlySlots[0]] = 1;
-        deck[earlySlots[1]] = 1;
         state = { deck, idx: 0 };
       }
-      isCycleWinX3 = state.deck[state.idx] === 1;
+      ticketOutcome = state.deck[state.idx] || "LOSE";
       state.idx += 1;
       await kvStore.put(cycleKey, JSON.stringify(state));
     } catch (e) {
-      isCycleWinX3 = Math.random() < 0.2;
+      const r = Math.random();
+      ticketOutcome = r < 0.125 ? "WIN" : r < 0.5 ? "HALF" : "LOSE";
     }
   } else {
-    isCycleWinX3 = Math.random() < 0.2;
+    const r = Math.random();
+    ticketOutcome = r < 0.125 ? "WIN" : r < 0.5 ? "HALF" : "LOSE";
   }
 
   const winIcons = ["💵", "👑"];
@@ -1583,11 +1588,12 @@ export async function handleVeSoCaoBuy(request, env, deps) {
     price * 5,
   ];
 
+  const isPaidTicket = ticketOutcome === "WIN" || ticketOutcome === "HALF";
   let winCellCount = 0;
   let winCellValues = [];
 
-  if (isCycleWinX3) {
-    // Vé thắng đúng x3 giá vé (ví dụ vé 20.000đ trúng tổng 60.000đ)
+  if (ticketOutcome === "WIN") {
+    // 1 vé thắng trong 8 vé: trúng x3 giá vé (ví dụ vé 20.000đ trúng 60.000đ)
     if (Math.random() < 0.65) {
       winCellCount = 3;
       winCellValues = [price, price, price];
@@ -1595,8 +1601,16 @@ export async function handleVeSoCaoBuy(request, env, deps) {
       winCellCount = 4;
       winCellValues = [price, price, Math.floor(price * 0.5), Math.floor(price * 0.5)];
     }
+  } else if (ticketOutcome === "HALF") {
+    // 3 vé thua nửa tiền trong 8 vé: cào ra 3 ô trùng nhưng tổng thưởng chỉ bằng 50% giá vé (mất nửa tiền)
+    const halfTotal = Math.floor(price * 0.5);
+    const part1 = Math.floor(halfTotal * 0.4);
+    const part2 = Math.floor(halfTotal * 0.4);
+    const part3 = halfTotal - part1 - part2;
+    winCellCount = 3;
+    winCellValues = [part1, part2, part3];
   } else {
-    // 8 vé thua trong chu kỳ 10 vé: chỉ có 0 đến 2 ô mồi (không đủ 3 ô nên thua 0đ)
+    // 4 vé thua trắng trong 8 vé: chỉ có 0 đến 2 ô mồi (không đủ 3 ô nên trả 0đ)
     winCellCount = Math.floor(Math.random() * 3);
   }
 
@@ -1608,7 +1622,7 @@ export async function handleVeSoCaoBuy(request, env, deps) {
   const winPositions = indices.slice(0, winCellCount);
   const winValueByPos = new Map();
   winPositions.forEach((pos, idx) => {
-    const val = isCycleWinX3
+    const val = isPaidTicket
       ? winCellValues[idx]
       : displayPrizes[Math.floor(Math.random() * displayPrizes.length)];
     winValueByPos.set(pos, val);
@@ -1620,13 +1634,13 @@ export async function handleVeSoCaoBuy(request, env, deps) {
     const isWinCell = winValueByPos.has(i);
     if (isWinCell) {
       const cellPrize = winValueByPos.get(i);
-      if (isCycleWinX3) {
+      if (isPaidTicket) {
         mainWinTotal += cellPrize;
       }
       cells.push({
         icon: winIcons[Math.floor(Math.random() * winIcons.length)],
         prize: cellPrize,
-        isWin: isCycleWinX3,
+        isWin: isPaidTicket,
       });
     } else {
       const pickedLose = loseIcons[Math.floor(Math.random() * loseIcons.length)];
@@ -1638,7 +1652,7 @@ export async function handleVeSoCaoBuy(request, env, deps) {
     }
   }
 
-  // Giữ đúng tổng thưởng chu kỳ 10 vé = 2 vé x3: ô Bonus không cộng vượt mức
+  // Giữ đúng tỷ lệ chu kỳ 8 vé: ô Bonus không cộng vượt mức
   const bonusWin = false;
   const bonusPrize = 0;
   const bonusLosePool = [
