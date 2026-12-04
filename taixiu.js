@@ -108,6 +108,39 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       padding: 8px 10px 0;
     }
 
+    /* DÒNG HOT THÔNG BÁO NGƯỜI CHƠI THẮNG LỚN */
+    .fomo-ticker-bar {
+      margin: 0 0 6px;
+      background: linear-gradient(90deg, rgba(246, 196, 83, 0.12), rgba(239, 68, 68, 0.18), rgba(246, 196, 83, 0.12));
+      border: 1px solid rgba(246, 196, 83, 0.45);
+      border-radius: 999px;
+      padding: 4px 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow: hidden;
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #fef08a;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+    }
+    .fomo-badge {
+      background: linear-gradient(135deg, #ef4444, #b91c1c);
+      color: #ffffff;
+      font-size: 9px;
+      font-weight: 950;
+      padding: 1px 6px;
+      border-radius: 999px;
+      flex-shrink: 0;
+      letter-spacing: 0.3px;
+    }
+    .fomo-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: opacity 0.25s ease;
+    }
+
     /* BANNER TIÊU ĐỀ 3D */
     .banner-header {
       position: relative;
@@ -1148,6 +1181,11 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
   </div>
 
   <div class="app-wrap">
+    <div class="fomo-ticker-bar">
+      <span class="fomo-badge">🔥 HOT</span>
+      <span class="fomo-text" id="fomoTickerText">tayphu500k vừa húp TÀI +3.900.000đ</span>
+    </div>
+
     <div class="banner-header">
       <div class="hero-taixiu">TÀI XỈU</div>
       <div class="session-meta">
@@ -2247,9 +2285,51 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
     let myTotalWonAmount = 0;
     let debateState = null;
 
+    function getTopWinnerNamesSet() {
+      const sorted = [...topWinners].sort((a, b) => b.amount - a.amount).slice(0, 5);
+      return new Set(sorted.map(w => w.name));
+    }
+
     function pickRandomUser(excludeName = "") {
-      const pool = BOT_USERNAMES.filter(u => u !== excludeName);
-      return pool[Math.floor(Math.random() * pool.length)];
+      const topSet = getTopWinnerNamesSet();
+      const pool = BOT_USERNAMES.filter(u => u !== excludeName && !topSet.has(u));
+      const finalPool = pool.length ? pool : BOT_USERNAMES.filter(u => u !== excludeName);
+      return finalPool[Math.floor(Math.random() * finalPool.length)];
+    }
+
+    const FOMO_QUEUE = [];
+    function pushBigWinTicker(name, sideText, amountVal, extraTag = "") {
+      const amtStr = Number(amountVal || 0).toLocaleString("vi-VN") + "đ";
+      const suffix = extraTag ? \` (\${extraTag})\` : "";
+      const line = \`\${name} vừa húp \${sideText} +\${amtStr}\${suffix}\`;
+      FOMO_QUEUE.push(line);
+      if (FOMO_QUEUE.length > 15) FOMO_QUEUE.shift();
+      const el = document.getElementById("fomoTickerText");
+      if (el) {
+        el.style.opacity = "0.35";
+        setTimeout(() => {
+          el.textContent = line;
+          el.style.opacity = "1";
+        }, 160);
+      }
+    }
+
+    function rotateFomoTicker() {
+      const el = document.getElementById("fomoTickerText");
+      if (!el) return;
+      if (FOMO_QUEUE.length > 0 && Math.random() < 0.7) {
+        const line = FOMO_QUEUE[Math.floor(Math.random() * FOMO_QUEUE.length)];
+        el.style.opacity = "0.35";
+        setTimeout(() => {
+          el.textContent = line;
+          el.style.opacity = "1";
+        }, 160);
+        return;
+      }
+      const u = BOT_USERNAMES[Math.floor(Math.random() * BOT_USERNAMES.length)];
+      const side = Math.random() < 0.5 ? "TÀI" : "XỈU";
+      const winAmt = (Math.floor(Math.random() * 28) + 8) * 195000;
+      pushBigWinTicker(u, side, winAmt);
     }
 
     function analyzeBeadPattern(history) {
@@ -2628,16 +2708,18 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
         } else {
           topWinners.push({ name: myName, amount: serverState.settlement.payout });
         }
+        if (serverState.settlement.payout >= 500000) {
+          pushBigWinTicker(myName, winSide === "TAI" ? "TÀI" : "XỈU", serverState.settlement.payout, isBao ? "Nổ Bão x3" : "");
+        }
       }
 
       renderTopWinners();
 
-      if (topBotWinner && topBotWonVal >= 300000) {
-        const sTag = winSide === "TAI" ? "tài" : "xỉu";
-        appendChatMessage(topBotWinner, \`húp \${sTag} +\${fmtCompactWin(topBotWonVal)} lên top nhẹ ae ơi 🔥\`, "VIP", false);
-      } else {
-        spawnVirtualChat();
+      if (topBotWinner && topBotWonVal >= 500000) {
+        const sTag = winSide === "TAI" ? "TÀI" : "XỈU";
+        pushBigWinTicker(topBotWinner, sTag, topBotWonVal, isBao ? "Nổ Bão x3" : "");
       }
+      spawnVirtualChat();
     }
 
     function initGame() {
@@ -2700,6 +2782,7 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       }, 1500);
       setInterval(simulateBotPlayTick, 1800);
       setInterval(spawnVirtualChat, 3600);
+      setInterval(rotateFomoTicker, 4200);
     }
 
     initGame();
