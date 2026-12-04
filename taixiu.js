@@ -1182,7 +1182,7 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
 
   <div class="app-wrap">
     <div class="fomo-ticker-bar">
-      <span class="fomo-badge">🏆 TOP PHIÊN</span>
+      <span class="fomo-badge">🔥 HOT</span>
       <span class="fomo-text" id="fomoTickerText">Chờ kết quả phiên để vinh danh người thắng lớn nhất...</span>
     </div>
 
@@ -2397,8 +2397,7 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       if (lastAnnouncedTopSessionRound === roundId) return;
       lastAnnouncedTopSessionRound = roundId;
       const amtStr = Number(amountVal || 0).toLocaleString("vi-VN") + "đ";
-      const suffix = extraTag ? \` (\${extraTag})\` : "";
-      const line = \`🏆 Phiên #\${roundId}: \${name} thắng lớn nhất +\${amtStr} (\${sideText})\${suffix}\`;
+      const line = \`\${name} thắng +\${amtStr}\`;
       const el = document.getElementById("fomoTickerText");
       if (el) {
         el.style.opacity = "0.35";
@@ -2668,7 +2667,7 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
         activeRoundBotBets = { roundId: serverState.roundId, bettedBots: new Set(), bets: [] };
       }
       // Mỗi nhịp có 4-8 bot trong 100 con bot ảo vào tiền theo từng phân khúc
-      const count = 5 + Math.floor(Math.random() * 5);
+      const count = 4 + Math.floor(Math.random() * 5);
       for (let i = 0; i < count; i++) {
         const bot = BOT_PROFILES[Math.floor(Math.random() * BOT_PROFILES.length)];
         if (activeRoundBotBets.bettedBots.has(bot.name) && Math.random() < 0.7) continue;
@@ -2718,15 +2717,15 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       listEl.innerHTML = sorted.map((item, idx) => {
         const rank = idx + 1;
         const medal = rank === 1 ? "👑" : rank;
-        return `
-          <div class="top-win-item rank-${rank}">
+        return \`
+          <div class="top-win-item rank-\${rank}">
             <div class="top-win-top">
-              <span class="rank-badge">${medal}</span>
-              <span class="top-win-name">${escapeHtml(item.name)}</span>
+              <span class="rank-badge">\${medal}</span>
+              <span class="top-win-name">\${escapeHtml(item.name)}</span>
             </div>
-            <div class="top-win-amount">+${fmtCompactWin(item.amount)}</div>
+            <div class="top-win-amount">+\${fmtCompactWin(item.amount)}</div>
           </div>
-        `;
+        \`;
       }).join("");
     }
 
@@ -2746,7 +2745,7 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       if (activeRoundBotBets.roundId !== serverState.roundId || activeRoundBotBets.bets.length < 15) {
         const existingBets = activeRoundBotBets.roundId === serverState.roundId ? [...activeRoundBotBets.bets] : [];
         const usedSet = new Set(existingBets.map(b => b.name));
-        while (existingBets.length < 26) {
+        while (existingBets.length < 24) {
           const bot = BOT_PROFILES[Math.floor(Math.random() * BOT_PROFILES.length)];
           if (usedSet.has(bot.name)) continue;
           usedSet.add(bot.name);
@@ -2874,7 +2873,7 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       setInterval(() => {
         syncServerState().then(() => bumpLeaderboardOnRoundResult());
       }, 1500);
-      setInterval(simulateBotPlayTick, 1500);
+      setInterval(simulateBotPlayTick, 1800);
       setInterval(spawnVirtualChat, 3600);
     }
 
