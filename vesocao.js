@@ -1231,7 +1231,7 @@ export const VESOCAO_WEBAPP_HTML = `<!DOCTYPE html>
         spawnParticles(clientX, clientY, 4, ["#f8fafc", "#cbd5e1", "#fde047"], false);
 
         strokeCounter++;
-        if (strokeCounter % 8 === 0) {
+        if (strokeCounter % 4 === 0) {
           const status = evaluateScratchCompletion(canvas);
           if (status.done) {
             drawing = false;
@@ -1240,10 +1240,7 @@ export const VESOCAO_WEBAPP_HTML = `<!DOCTYPE html>
             onProgressDone();
             return;
           }
-          if (canvas.id === "mainScratchCanvas" && status.overallRatio > 0.30) {
-            document.getElementById("resultToast").textContent =
-              \`🖐️ Còn \${status.unrevealedCells}/15 ô chưa cào sạch — cào hết toàn bộ mới chốt thưởng!\`;
-          }
+
         }
       };
 
@@ -1276,6 +1273,32 @@ export const VESOCAO_WEBAPP_HTML = `<!DOCTYPE html>
       canvas.addEventListener("pointercancel", endDraw);
     }
 
+    function highlightRevealedMatches(revealedIndices) {
+      if (!activeTicket || !Array.isArray(activeTicket.cells)) return;
+      const cellEls = document.querySelectorAll("#symbolsGrid .sym-cell");
+      const starEls = document.querySelectorAll("#starsBanner .lucky-star-card");
+      const matchedNums = new Set();
+
+      revealedIndices.forEach((idx) => {
+        const cell = activeTicket.cells[idx];
+        if (cell && cell.isWin) {
+          if (cellEls[idx] && !cellEls[idx].classList.contains("win-hit")) {
+            cellEls[idx].classList.add("win-hit");
+            playWinFanfare();
+          }
+          matchedNums.add(cell.num);
+        }
+      });
+
+      if (matchedNums.size > 0 && Array.isArray(activeTicket.luckyStars)) {
+        activeTicket.luckyStars.forEach((st, sIdx) => {
+          if (matchedNums.has(st.num) && starEls[sIdx]) {
+            starEls[sIdx].classList.add("star-matched");
+          }
+        });
+      }
+    }
+
     function evaluateScratchCompletion(canvas) {
       const ctx = canvas.getContext("2d");
       const w = canvas.width;
@@ -1283,65 +1306,78 @@ export const VESOCAO_WEBAPP_HTML = `<!DOCTYPE html>
       const imgData = ctx.getImageData(0, 0, w, h).data;
 
       if (canvas.id === "mainScratchCanvas") {
-        // Yêu cầu từng ô trong cả 15 ô phải lộ rõ cả số (00-99) phía trên lẫn số tiền phía dưới >= 92%
+        // Chỉ cần cào thấy rõ vùng trung tâm (số & tag tiền) ở mỗi ô (~52% lõi ô) là tính đã cào xong ô đó, không cần cào sạch mép!
         const rows = 3;
         const cols = 5;
         let totalTransparent = 0;
         let totalPixels = 0;
         let unrevealedCells = 0;
+        const revealedIndices = [];
 
         for (let r = 0; r < rows; r++) {
           for (let c = 0; c < cols; c++) {
-            const x0 = Math.floor((c * w) / cols) + 2;
-            const x1 = Math.floor(((c + 1) * w) / cols) - 2;
-            const y0 = Math.floor((r * h) / rows) + 2;
-            const y1 = Math.floor(((r + 1) * h) / rows) - 2;
-            const yMid = Math.floor(y0 + (y1 - y0) * 0.62);
+            const cellIndex = r * cols + c;
+            const cellW = w / cols;
+            const cellH = h / rows;
+            // Lấy vùng lõi bên trong ô (bỏ 18% viền ngoài mỗi cạnh để người chơi chỉ cần vuốt qua thấy số & tiền là được)
+            const x0 = Math.floor(c * cellW + cellW * 0.18);
+            const x1 = Math.floor((c + 1) * cellW - cellW * 0.18);
+            const y0 = Math.floor(r * cellH + cellH * 0.15);
+            const y1 = Math.floor((r + 1) * cellH - cellH * 0.12);
 
-            let topTrans = 0, topTotal = 0;
-            let moneyTrans = 0, moneyTotal = 0;
+            let coreTrans = 0;
+            let coreTotal = 0;
 
             for (let y = y0; y < y1; y += 2) {
               for (let x = x0; x < x1; x += 2) {
                 const idx = (y * w + x) * 4 + 3;
-                const isClear = imgData[idx] < 35;
+                const isClear = imgData[idx] < 60;
                 totalPixels++;
-                if (isClear) totalTransparent++;
-
-                if (y < yMid) {
-                  topTotal++;
-                  if (isClear) topTrans++;
-                } else {
-                  moneyTotal++;
-                  if (isClear) moneyTrans++;
+                coreTotal++;
+                if (isClear) {
+                  totalTransparent++;
+                  coreTrans++;
                 }
               }
             }
-            const topRatio = topTotal > 0 ? topTrans / topTotal : 0;
-            const moneyRatio = moneyTotal > 0 ? moneyTrans / moneyTotal : 0;
-            if (topRatio < 0.90 || moneyRatio < 0.92) {
+            const coreRatio = coreTotal > 0 ? coreTrans / coreTotal : 0;
+            if (coreRatio >= 0.48) {
+              revealedIndices.push(cellIndex);
+            }
+            if (coreRatio < 0.52) {
               unrevealedCells++;
             }
           }
         }
+
+        // Hiện vàng ngay lập tức các ô & ngôi sao trùng số khi vừa cào lộ tới
+        highlightRevealedMatches(revealedIndices);
+
         const overallRatio = totalPixels > 0 ? totalTransparent / totalPixels : 0;
         return {
-          done: unrevealedCells === 0 && overallRatio >= 0.94,
+          done: unrevealedCells === 0 && overallRatio >= 0.56,
           unrevealedCells,
           overallRatio
         };
       } else {
-        // Ô Bonus: yêu cầu cào lộ sạch >= 90% diện tích ô
+        // Ô Bonus: chỉ cần cào thấy hình ở vùng giữa (~52%) là xong, không cần cào sạch góc
+        const x0 = Math.floor(w * 0.18);
+        const x1 = Math.floor(w * 0.82);
+        const y0 = Math.floor(h * 0.18);
+        const y1 = Math.floor(h * 0.82);
         let transparentPixels = 0;
         let totalSampled = 0;
-        for (let i = 3; i < imgData.length; i += 4) {
-          totalSampled++;
-          if (imgData[i] < 35) transparentPixels++;
+        for (let y = y0; y < y1; y += 2) {
+          for (let x = x0; x < x1; x += 2) {
+            const idx = (y * w + x) * 4 + 3;
+            totalSampled++;
+            if (imgData[idx] < 60) transparentPixels++;
+          }
         }
         const overallRatio = totalSampled > 0 ? transparentPixels / totalSampled : 0;
         return {
-          done: overallRatio >= 0.90,
-          unrevealedCells: overallRatio >= 0.90 ? 0 : 1,
+          done: overallRatio >= 0.52,
+          unrevealedCells: overallRatio >= 0.52 ? 0 : 1,
           overallRatio
         };
       }
@@ -1353,9 +1389,6 @@ export const VESOCAO_WEBAPP_HTML = `<!DOCTYPE html>
       if (status.done) {
         canvas.classList.add("cleared");
         onProgressDone();
-      } else if (canvas.id === "mainScratchCanvas" && status.overallRatio > 0.25) {
-        document.getElementById("resultToast").textContent =
-          \`🖐️ Còn \${status.unrevealedCells}/15 ô chưa cào sạch — cào hết toàn bộ mới chốt thưởng!\`;
       }
     }
 
@@ -1555,17 +1588,13 @@ export const VESOCAO_WEBAPP_HTML = `<!DOCTYPE html>
 
       bindScratchCanvas("mainScratchCanvas", 10, () => {
         mainRevealed = true;
-        if (!bonusRevealed) {
-          document.getElementById("resultToast").textContent = "👇 Cào nốt ô Bonus Heo Vàng góc trái dưới!";
-        }
+
         finalizeTicketSettlement();
       });
 
       bindScratchCanvas("bonusScratchCanvas", 9, () => {
         bonusRevealed = true;
-        if (!mainRevealed) {
-          document.getElementById("resultToast").textContent = "👆 Cào nốt bảng 15 ô phía trên để nhận thưởng!";
-        }
+
         finalizeTicketSettlement();
       });
 
