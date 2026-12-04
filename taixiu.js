@@ -1271,9 +1271,12 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       if (typeof tg.disableVerticalSwipes === "function") {
         tg.disableVerticalSwipes();
       }
-      if (typeof tg.enableClosingConfirmation === "function") {
-        tg.enableClosingConfirmation();
+      if (typeof tg.disableClosingConfirmation === "function") {
+        tg.disableClosingConfirmation();
+      } else if (typeof tg.enableClosingConfirmation === "function") {
+        tg.enableClosingConfirmation(false);
       }
+      tg.isClosingConfirmationEnabled = false;
       if (typeof tg.onEvent === "function") {
         tg.onEvent("viewportChanged", (e) => {
           if (e && e.isStateStable && !tg.isExpanded) {
