@@ -40,6 +40,8 @@ export const LONGHO_WEBAPP_HTML = `<!DOCTYPE html>
       color: var(--text);
       min-height: 100vh;
       overflow-x: hidden;
+      overscroll-behavior: none;
+      overscroll-behavior-y: none;
     }
 
     /* TOP BAR */
@@ -887,7 +889,48 @@ export const LONGHO_WEBAPP_HTML = `<!DOCTYPE html>
     if (tg) {
       tg.ready();
       tg.expand();
+      if (typeof tg.disableVerticalSwipes === "function") {
+        tg.disableVerticalSwipes();
+      }
+      if (typeof tg.disableClosingConfirmation === "function") {
+        tg.disableClosingConfirmation();
+      } else if (typeof tg.enableClosingConfirmation === "function") {
+        tg.enableClosingConfirmation(false);
+      }
+      tg.isClosingConfirmationEnabled = false;
+      if (typeof tg.onEvent === "function") {
+        tg.onEvent("viewportChanged", (e) => {
+          if (e && e.isStateStable && !tg.isExpanded) {
+            tg.expand();
+          }
+        });
+      }
     }
+    // Chặn thao tác vuốt xuống ở mép trên làm đóng/thu nhỏ Telegram Mini App
+    (function preventSwipeClose() {
+      let startY = 0;
+      document.addEventListener("touchstart", (e) => {
+        if (e.touches && e.touches.length === 1) {
+          startY = e.touches[0].clientY;
+        }
+      }, { passive: true });
+      document.addEventListener("touchmove", (e) => {
+        if (!e.touches || e.touches.length !== 1) return;
+        const currentY = e.touches[0].clientY;
+        const deltaY = currentY - startY;
+        const scrollable = e.target && e.target.closest ? e.target.closest(".chat-feed, .xd-cau-grid-wrap, .tx-cau-grid-wrap, .hundreds-bar, .sub-view") : null;
+        if (scrollable) {
+          if (scrollable.scrollTop <= 0 && deltaY > 0 && window.scrollY <= 0) {
+            e.preventDefault();
+          }
+          return;
+        }
+        if (window.scrollY <= 0 && deltaY > 0) {
+          e.preventDefault();
+        }
+      }, { passive: false });
+    })();
+
 
     const urlParams = new URLSearchParams(window.location.search);
     function resolveTelegramUserId() {
