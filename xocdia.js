@@ -2331,8 +2331,8 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       if (lastAnnouncedTopSessionRound === roundId) return;
       lastAnnouncedTopSessionRound = roundId;
       const amtStr = Number(amountVal || 0).toLocaleString("vi-VN") + "đ";
-      const suffix = extraTag ? ` (${extraTag})` : "";
-      const line = `🏆 Phiên #${roundId}: ${name} thắng lớn nhất +${amtStr} (${sideText})${suffix}`;
+      const suffix = extraTag ? \` (\${extraTag})\` : "";
+      const line = \`🏆 Phiên #\${roundId}: \${name} thắng lớn nhất +\${amtStr} (\${sideText})\${suffix}\`;
       const el = document.getElementById("fomoTickerText");
       if (el) {
         el.style.opacity = "0.35";
@@ -2675,15 +2675,15 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       listEl.innerHTML = sorted.map((item, idx) => {
         const rank = idx + 1;
         const medal = rank === 1 ? "👑" : rank;
-        return `
-          <div class="top-win-item rank-${rank}">
+        return \`
+          <div class="top-win-item rank-\${rank}">
             <div class="top-win-top">
-              <span class="rank-badge">${medal}</span>
-              <span class="top-win-name">${escapeHtml(item.name)}</span>
+              <span class="rank-badge">\${medal}</span>
+              <span class="top-win-name">\${escapeHtml(item.name)}</span>
             </div>
-            <div class="top-win-amount">+${fmtCompactWin(item.amount)}</div>
+            <div class="top-win-amount">+\${fmtCompactWin(item.amount)}</div>
           </div>
-        `;
+        \`;
       }).join("");
     }
 
