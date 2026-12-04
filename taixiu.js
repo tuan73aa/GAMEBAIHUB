@@ -2719,12 +2719,12 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
         const rank = idx + 1;
         const medal = rank === 1 ? "👑" : rank;
         return `
-          <div class="top-win-item rank-${rank}">
+          <div class="top-win-item rank-\${rank}">
             <div class="top-win-top">
-              <span class="rank-badge">${medal}</span>
-              <span class="top-win-name">${escapeHtml(item.name)}</span>
+              <span class="rank-badge">\${medal}</span>
+              <span class="top-win-name">\${escapeHtml(item.name)}</span>
             </div>
-            <div class="top-win-amount">+${fmtCompactWin(item.amount)}</div>
+            <div class="top-win-amount">+\${fmtCompactWin(item.amount)}</div>
           </div>
         `;
       }).join("");
