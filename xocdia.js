@@ -108,6 +108,39 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       padding: 6px 10px 0;
     }
 
+    /* DÒNG HOT THÔNG BÁO NGƯỜI CHƠI THẮNG LỚN */
+    .fomo-ticker-bar {
+      margin: 0 0 6px;
+      background: linear-gradient(90deg, rgba(246, 196, 83, 0.12), rgba(239, 68, 68, 0.18), rgba(246, 196, 83, 0.12));
+      border: 1px solid rgba(246, 196, 83, 0.45);
+      border-radius: 999px;
+      padding: 4px 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow: hidden;
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #fef08a;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+    }
+    .fomo-badge {
+      background: linear-gradient(135deg, #ef4444, #b91c1c);
+      color: #ffffff;
+      font-size: 9px;
+      font-weight: 950;
+      padding: 1px 6px;
+      border-radius: 999px;
+      flex-shrink: 0;
+      letter-spacing: 0.3px;
+    }
+    .fomo-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: opacity 0.25s ease;
+    }
+
     /* BANNER TIÊU ĐỀ 3D */
     .banner-header {
       position: relative;
@@ -1126,6 +1159,11 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
   </div>
 
   <div class="app-wrap">
+    <div class="fomo-ticker-bar">
+      <span class="fomo-badge">🔥 HOT</span>
+      <span class="fomo-text" id="fomoTickerText">tayphu500k vừa húp CHẴN +3.900.000đ</span>
+    </div>
+
     <div class="banner-header">
       <div class="hero-taixiu">XÓC ĐĨA</div>
       <div class="session-meta">
@@ -2262,9 +2300,51 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
     let myTotalWonAmount = 0;
     let debateState = null;
 
+    function getTopWinnerNamesSet() {
+      const sorted = [...topWinners].sort((a, b) => b.amount - a.amount).slice(0, 5);
+      return new Set(sorted.map(w => w.name));
+    }
+
     function pickRandomUser(excludeName = "") {
-      const pool = BOT_USERNAMES.filter(u => u !== excludeName);
-      return pool[Math.floor(Math.random() * pool.length)];
+      const topSet = getTopWinnerNamesSet();
+      const pool = BOT_USERNAMES.filter(u => u !== excludeName && !topSet.has(u));
+      const finalPool = pool.length ? pool : BOT_USERNAMES.filter(u => u !== excludeName);
+      return finalPool[Math.floor(Math.random() * finalPool.length)];
+    }
+
+    const FOMO_QUEUE = [];
+    function pushBigWinTicker(name, sideText, amountVal, extraTag = "") {
+      const amtStr = Number(amountVal || 0).toLocaleString("vi-VN") + "đ";
+      const suffix = extraTag ? \` (\${extraTag})\` : "";
+      const line = \`\${name} vừa húp \${sideText} +\${amtStr}\${suffix}\`;
+      FOMO_QUEUE.push(line);
+      if (FOMO_QUEUE.length > 15) FOMO_QUEUE.shift();
+      const el = document.getElementById("fomoTickerText");
+      if (el) {
+        el.style.opacity = "0.35";
+        setTimeout(() => {
+          el.textContent = line;
+          el.style.opacity = "1";
+        }, 160);
+      }
+    }
+
+    function rotateFomoTicker() {
+      const el = document.getElementById("fomoTickerText");
+      if (!el) return;
+      if (FOMO_QUEUE.length > 0 && Math.random() < 0.7) {
+        const line = FOMO_QUEUE[Math.floor(Math.random() * FOMO_QUEUE.length)];
+        el.style.opacity = "0.35";
+        setTimeout(() => {
+          el.textContent = line;
+          el.style.opacity = "1";
+        }, 160);
+        return;
+      }
+      const u = BOT_USERNAMES[Math.floor(Math.random() * BOT_USERNAMES.length)];
+      const side = pickOne(["CHẴN", "LẺ", "4 ĐỎ", "4 TRẮNG", "2 ĐỎ 2 TRẮNG"]);
+      const winAmt = (Math.floor(Math.random() * 25) + 6) * 195000;
+      pushBigWinTicker(u, side, winAmt);
     }
 
     function analyzeBeadPattern(history) {
@@ -2539,13 +2619,61 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       { name: "KhongMinh369", amount: 34200000 },
       { name: "Anhminhbao1", amount: 27850000 },
       { name: "Tay666668", amount: 19400000 },
-      { name: "chinecon1234999", amount: 14750000 }
+      { name: "chinecon1234999", amount: 14750000 },
+      { name: "longbep68", amount: 11200000 },
+      { name: "namtayto", amount: 9450000 },
+      { name: "phongallin", amount: 7800000 }
     ];
+
+    // Bot tự động đặt cược mỗi phiên và cộng tiền lên Top Thắng khi trúng cửa
+    let activeRoundBotBets = {
+      roundId: -1,
+      bets: [] // { name, side, amount }
+    };
+
+    function simulateBotPlayTick() {
+      if (!serverState || serverState.phase !== "BETTING" || !serverState.canBet) return;
+      if (activeRoundBotBets.roundId !== serverState.roundId) {
+        activeRoundBotBets = { roundId: serverState.roundId, bets: [] };
+      }
+      const count = Math.random() < 0.45 ? 2 : 1;
+      const chipChoices = [50000, 100000, 200000, 300000, 500000, 1000000, 1500000, 2000000];
+      const sideChoices = ["TAI", "XIU", "TAI", "XIU", "R2W2", "R3W1", "W3R1", "R4", "W4"];
+      for (let i = 0; i < count; i++) {
+        const botName = Math.random() < 0.65
+          ? topWinners[Math.floor(Math.random() * topWinners.length)].name
+          : pickRandomUser();
+        const side = sideChoices[Math.floor(Math.random() * sideChoices.length)];
+        const betAmt = (side === "R4" || side === "W4")
+          ? pickOne([50000, 100000, 200000])
+          : chipChoices[Math.floor(Math.random() * chipChoices.length)];
+        activeRoundBotBets.bets.push({ name: botName, side, amount: betAmt });
+
+        if (side === "TAI" || side === "W4" || side === "R4" || side === "R2W2") {
+          serverState.poolTAI = Number(serverState.poolTAI || 0) + betAmt;
+          if (side === "TAI") serverState.cntTAI = Number(serverState.cntTAI || 0) + 1;
+        } else {
+          serverState.poolXIU = Number(serverState.poolXIU || 0) + betAmt;
+          if (side === "XIU") serverState.cntXIU = Number(serverState.cntXIU || 0) + 1;
+        }
+      }
+      const pTaiEl = document.getElementById("poolTAI");
+      const pXiuEl = document.getElementById("poolXIU");
+      const cTaiEl = document.getElementById("cntTAI");
+      const cXiuEl = document.getElementById("cntXIU");
+      if (pTaiEl) pTaiEl.textContent = fmtNum(serverState.poolTAI);
+      if (pXiuEl) pXiuEl.textContent = fmtNum(serverState.poolXIU);
+      if (cTaiEl) cTaiEl.textContent = serverState.cntTAI;
+      if (cXiuEl) cXiuEl.textContent = serverState.cntXIU;
+    }
 
     function fmtCompactWin(n) {
       const num = Number(n || 0);
       if (num >= 1000000) {
         return (num / 1000000).toFixed(1).replace(".0", "") + "M";
+      }
+      if (num >= 1000) {
+        return Math.round(num / 1000) + "K";
       }
       return fmtNum(num);
     }
@@ -2571,14 +2699,58 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
 
     function bumpLeaderboardOnRoundResult() {
       if (!serverState || serverState.phase !== "RESULT") return;
-      if (!lockedResultByRound.has(serverState.roundId)) return;
+      const verifiedCoins = lockedResultByRound.get(serverState.roundId);
+      if (!verifiedCoins || verifiedCoins.length !== 4) return;
       if (lastChatRoundAnnounced === serverState.roundId) return;
       lastChatRoundAnnounced = serverState.roundId;
 
-      const idx = Math.floor(Math.random() * topWinners.length);
-      const gain = (Math.floor(Math.random() * 18) + 5) * 100000;
-      topWinners[idx].amount += gain;
+      const redCnt = verifiedCoins.reduce((s, v) => s + v, 0);
+      const isEven = redCnt % 2 === 0;
+      const winMainSide = isEven ? "TAI" : "XIU";
 
+      if (activeRoundBotBets.roundId !== serverState.roundId || activeRoundBotBets.bets.length === 0) {
+        activeRoundBotBets = {
+          roundId: serverState.roundId,
+          bets: [
+            { name: topWinners[Math.floor(Math.random() * topWinners.length)].name, side: winMainSide, amount: 500000 },
+            { name: pickRandomUser(), side: winMainSide, amount: 300000 }
+          ]
+        };
+      }
+
+      const botProfitMap = new Map();
+      activeRoundBotBets.bets.forEach((b) => {
+        let won = 0;
+        if (b.side === "TAI" && isEven) won = Math.floor(b.amount * 1.95);
+        else if (b.side === "XIU" && !isEven) won = Math.floor(b.amount * 1.95);
+        else if (b.side === "W4" && redCnt === 0) won = Math.floor(b.amount * 14.5);
+        else if (b.side === "R4" && redCnt === 4) won = Math.floor(b.amount * 14.5);
+        else if (b.side === "R3W1" && redCnt === 3) won = Math.floor(b.amount * 3.95);
+        else if (b.side === "W3R1" && redCnt === 1) won = Math.floor(b.amount * 3.95);
+        else if (b.side === "R2W2" && redCnt === 2) won = Math.floor(b.amount * 2.5);
+
+        if (won > 0) {
+          botProfitMap.set(b.name, (botProfitMap.get(b.name) || 0) + won);
+        }
+      });
+
+      let topBotWinner = null;
+      let topBotWonVal = 0;
+
+      botProfitMap.forEach((wonVal, botName) => {
+        if (wonVal > topBotWonVal) {
+          topBotWonVal = wonVal;
+          topBotWinner = botName;
+        }
+        const existingBot = topWinners.find(w => w.name === botName);
+        if (existingBot) {
+          existingBot.amount += wonVal;
+        } else {
+          topWinners.push({ name: botName, amount: wonVal });
+        }
+      });
+
+      const winLabel = redCnt === 4 ? "4 ĐỎ" : redCnt === 0 ? "4 TRẮNG" : (isEven ? "CHẴN" : "LẺ");
       if (serverState.settlement && serverState.settlement.payout > 0) {
         myTotalWonAmount += serverState.settlement.payout;
         const myName = getMyDisplayName();
@@ -2588,8 +2760,16 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
         } else {
           topWinners.push({ name: myName, amount: serverState.settlement.payout });
         }
+        if (serverState.settlement.payout >= 500000) {
+          pushBigWinTicker(myName, winLabel, serverState.settlement.payout);
+        }
       }
+
       renderTopWinners();
+
+      if (topBotWinner && topBotWonVal >= 500000) {
+        pushBigWinTicker(topBotWinner, winLabel, topBotWonVal);
+      }
       spawnVirtualChat();
     }
 
@@ -2649,7 +2829,9 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       setInterval(() => {
         syncServerState();
       }, 1000);
+      setInterval(simulateBotPlayTick, 1800);
       setInterval(spawnVirtualChat, 3600);
+      setInterval(rotateFomoTicker, 4200);
     }
 
     initGame();
