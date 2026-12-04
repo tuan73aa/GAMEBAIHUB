@@ -1338,15 +1338,109 @@ export const LONGHO_WEBAPP_HTML = `<!DOCTYPE html>
 
     const BOT_USERS = [
       "tayphu500k", "KhongMinh369", "Anhminhbao1", "Tay666668",
-      "chinecon123", "longho_vip", "kietsoicau", "namtayto", "phongallin", "minhquan88"
+      "chinecon123", "longho_vip", "kietsoicau", "namtayto", "phongallin", "minhquan88",
+      "lungmat5885", "hoai0171286", "traihn1991", "baolamMamam", "linhgl021", "vtdaivip"
     ];
     let topWinners = [
       { name: "tayphu500k", amount: 52400000 },
       { name: "KhongMinh369", amount: 38900000 },
       { name: "Anhminhbao1", amount: 29100000 },
       { name: "longho_vip", amount: 21500000 },
-      { name: "namtayto", amount: 16800000 }
+      { name: "namtayto", amount: 16800000 },
+      { name: "phongallin", amount: 12400000 },
+      { name: "minhquan88", amount: 9600000 }
     ];
+    let lastChatRoundAnnounced = -1;
+    let activeRoundBotBets = { roundId: -1, bets: [] };
+    const FOMO_QUEUE = [];
+
+    function getTopWinnerNamesSet() {
+      const sorted = [...topWinners].sort((a, b) => b.amount - a.amount).slice(0, 5);
+      return new Set(sorted.map(w => w.name));
+    }
+
+    function pickRandomChatBot(excludeName = "") {
+      const topSet = getTopWinnerNamesSet();
+      const pool = BOT_USERS.filter(u => u !== excludeName && !topSet.has(u));
+      const finalPool = pool.length ? pool : BOT_USERS.filter(u => u !== excludeName);
+      return finalPool[Math.floor(Math.random() * finalPool.length)];
+    }
+
+    function pushBigWinTicker(name, sideText, amountVal, extraTag = "") {
+      const amtStr = Number(amountVal || 0).toLocaleString("vi-VN") + "đ";
+      const suffix = extraTag ? \` (\${extraTag})\` : "";
+      const line = \`\${name} vừa húp \${sideText} +\${amtStr}\${suffix}\`;
+      FOMO_QUEUE.push(line);
+      if (FOMO_QUEUE.length > 15) FOMO_QUEUE.shift();
+      const el = document.getElementById("fomoTickerText");
+      if (el) {
+        el.style.opacity = "0.35";
+        setTimeout(() => {
+          el.textContent = line;
+          el.style.opacity = "1";
+        }, 160);
+      }
+    }
+
+    function rotateFomoTicker() {
+      const el = document.getElementById("fomoTickerText");
+      if (!el) return;
+      if (FOMO_QUEUE.length > 0 && Math.random() < 0.7) {
+        const line = FOMO_QUEUE[Math.floor(Math.random() * FOMO_QUEUE.length)];
+        el.style.opacity = "0.35";
+        setTimeout(() => {
+          el.textContent = line;
+          el.style.opacity = "1";
+        }, 160);
+        return;
+      }
+      const u = BOT_USERS[Math.floor(Math.random() * BOT_USERS.length)];
+      const side = ["LONG", "HỔ", "HÒA"][Math.floor(Math.random() * 3)];
+      const mult = side === "HÒA" ? 9 : 1.95;
+      const winAmt = Math.floor(((Math.floor(Math.random() * 20) + 5) * 100000) * mult);
+      pushBigWinTicker(u, side, winAmt);
+    }
+
+    function simulateBotPlayTick() {
+      if (!serverState || serverState.phase !== "BETTING" || !serverState.canBet) return;
+      if (activeRoundBotBets.roundId !== serverState.roundId) {
+        activeRoundBotBets = { roundId: serverState.roundId, bets: [] };
+      }
+      const count = Math.random() < 0.45 ? 2 : 1;
+      const chipChoices = [50000, 100000, 200000, 300000, 500000, 1000000, 1500000, 2000000];
+      const sideChoices = ["DRAGON", "TIGER", "DRAGON", "TIGER", "TIE"];
+      for (let i = 0; i < count; i++) {
+        const botName = Math.random() < 0.65
+          ? topWinners[Math.floor(Math.random() * topWinners.length)].name
+          : pickRandomChatBot();
+        const side = sideChoices[Math.floor(Math.random() * sideChoices.length)];
+        const betAmt = side === "TIE"
+          ? [50000, 100000, 200000][Math.floor(Math.random() * 3)]
+          : chipChoices[Math.floor(Math.random() * chipChoices.length)];
+        activeRoundBotBets.bets.push({ name: botName, side, amount: betAmt });
+
+        if (side === "DRAGON") {
+          serverState.poolDRAGON = Number(serverState.poolDRAGON || 0) + betAmt;
+          serverState.cntDRAGON = Number(serverState.cntDRAGON || 0) + 1;
+        } else if (side === "TIGER") {
+          serverState.poolTIGER = Number(serverState.poolTIGER || 0) + betAmt;
+          serverState.cntTIGER = Number(serverState.cntTIGER || 0) + 1;
+        } else {
+          serverState.poolTIE = Number(serverState.poolTIE || 0) + betAmt;
+        }
+      }
+      const pD = document.getElementById("poolDRAGON");
+      const pT = document.getElementById("poolTIGER");
+      const pE = document.getElementById("poolTIE");
+      const cD = document.getElementById("cntDRAGON");
+      const cT = document.getElementById("cntTIGER");
+      if (pD) pD.textContent = fmtNum(serverState.poolDRAGON);
+      if (pT) pT.textContent = fmtNum(serverState.poolTIGER);
+      if (pE) pE.textContent = fmtNum(serverState.poolTIE);
+      if (cD) cD.textContent = serverState.cntDRAGON;
+      if (cT) cT.textContent = serverState.cntTIGER;
+    }
+
     function escapeHtml(s) {
       return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     }
@@ -1384,6 +1478,77 @@ export const LONGHO_WEBAPP_HTML = `<!DOCTYPE html>
         </div>
       \`).join("");
     }
+    function bumpLeaderboardOnRoundResult() {
+      if (!serverState || serverState.phase !== "RESULT") return;
+      if (!serverState.cards || !serverState.cards.dragon || !serverState.cards.tiger) return;
+      if (lastChatRoundAnnounced === serverState.roundId) return;
+      lastChatRoundAnnounced = serverState.roundId;
+
+      const dVal = serverState.cards.dragon.value;
+      const tVal = serverState.cards.tiger.value;
+      const winSide = dVal > tVal ? "DRAGON" : (tVal > dVal ? "TIGER" : "TIE");
+      const winLabel = winSide === "DRAGON" ? "LONG" : (winSide === "TIGER" ? "HỔ" : "HÒA");
+
+      if (activeRoundBotBets.roundId !== serverState.roundId || activeRoundBotBets.bets.length === 0) {
+        activeRoundBotBets = {
+          roundId: serverState.roundId,
+          bets: [
+            { name: topWinners[Math.floor(Math.random() * topWinners.length)].name, side: winSide, amount: 500000 },
+            { name: pickRandomChatBot(), side: winSide, amount: 300000 }
+          ]
+        };
+      }
+
+      const botProfitMap = new Map();
+      activeRoundBotBets.bets.forEach((b) => {
+        let won = 0;
+        if (winSide === "TIE") {
+          if (b.side === "TIE") won = Math.floor(b.amount * 9.0);
+          else won = Math.floor(b.amount * 0.5);
+        } else if (b.side === winSide) {
+          won = Math.floor(b.amount * 1.95);
+        }
+        if (won > 0) {
+          botProfitMap.set(b.name, (botProfitMap.get(b.name) || 0) + won);
+        }
+      });
+
+      let topBotWinner = null;
+      let topBotWonVal = 0;
+
+      botProfitMap.forEach((wonVal, botName) => {
+        if (wonVal > topBotWonVal) {
+          topBotWonVal = wonVal;
+          topBotWinner = botName;
+        }
+        const existingBot = topWinners.find(w => w.name === botName);
+        if (existingBot) {
+          existingBot.amount += wonVal;
+        } else {
+          topWinners.push({ name: botName, amount: wonVal });
+        }
+      });
+
+      const myName = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && (tg.initDataUnsafe.user.username || tg.initDataUnsafe.user.first_name)) || "Bạn";
+      if (serverState.settlement && serverState.settlement.payout > 0) {
+        const existing = topWinners.find(w => w.name === myName);
+        if (existing) {
+          existing.amount += serverState.settlement.payout;
+        } else {
+          topWinners.push({ name: myName, amount: serverState.settlement.payout });
+        }
+        if (serverState.settlement.payout >= 500000) {
+          pushBigWinTicker(myName, winLabel, serverState.settlement.payout);
+        }
+      }
+
+      renderTopWinners();
+
+      if (topBotWinner && topBotWonVal >= 500000) {
+        pushBigWinTicker(topBotWinner, winLabel, topBotWonVal);
+      }
+      spawnVirtualChat();
+    }
     function spawnVirtualChat() {
       const lines = [
         "vã Long 200k tay này sáng cửa",
@@ -1391,9 +1556,11 @@ export const LONGHO_WEBAPP_HTML = `<!DOCTYPE html>
         "lót nhẹ Hòa 20k kiếm x8 nào",
         "Hổ vừa ra K át vía thật sự",
         "cầu 1-1 đẹp quá chốt Hổ 100k",
-        "húp ngọt tay trước rồi ae ơi"
+        "húp ngọt tay trước rồi ae ơi",
+        "cầu đẹp ae cứ đều tay mà đi",
+        "tay này nghiêng Hổ hơn ae ơi"
       ];
-      const u = BOT_USERS[Math.floor(Math.random() * BOT_USERS.length)];
+      const u = pickRandomChatBot();
       const t = lines[Math.floor(Math.random() * lines.length)];
       appendChat(u, t, false);
     }
@@ -1413,11 +1580,13 @@ export const LONGHO_WEBAPP_HTML = `<!DOCTYPE html>
         const mod = estServerSec % 35;
         if ((mod === 25 || mod === 0) && lastBoundarySec !== estServerSec) {
           lastBoundarySec = estServerSec;
-          syncServerState(true);
+          syncServerState(true).then(() => bumpLeaderboardOnRoundResult());
         }
       }, 120);
-      setInterval(() => syncServerState(), 650);
+      setInterval(() => syncServerState().then(() => bumpLeaderboardOnRoundResult()), 650);
+      setInterval(simulateBotPlayTick, 1700);
       setInterval(spawnVirtualChat, 3800);
+      setInterval(rotateFomoTicker, 4200);
     }
 
     initGame();
