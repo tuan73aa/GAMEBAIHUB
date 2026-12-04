@@ -42,9 +42,9 @@ export const VESOCAO_WEBAPP_HTML = `<!DOCTYPE html>
     .cabinet-shell {
       position: relative;
       width: 100%;
-      max-width: 410px;
-      margin: 6px auto 0;
-      padding: 10px 10px 14px;
+      max-width: 368px;
+      margin: 4px auto 0;
+      padding: 8px 8px 12px;
       border-radius: 26px;
       background: linear-gradient(180deg, #38bdf8 0%, #0ea5e9 22%, #0284c7 68%, #0369a1 100%);
       border: 3px solid #bae6fd;
@@ -217,24 +217,76 @@ export const VESOCAO_WEBAPP_HTML = `<!DOCTYPE html>
     }
 
     .stars-banner {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin: 4px 2px 8px;
+    }
+    .lucky-star-card {
+      position: relative;
+      background: linear-gradient(180deg, rgba(254, 240, 138, 0.28) 0%, rgba(180, 83, 9, 0.35) 100%);
+      border: 1.5px solid rgba(254, 240, 138, 0.75);
+      border-radius: 12px;
+      padding: 3px 2px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
+      animation: starFloat 2.2s ease-in-out infinite alternate;
+    }
+    .lucky-star-card:nth-child(2) { animation-delay: 0.2s; }
+    .lucky-star-card:nth-child(3) { animation-delay: 0.4s; }
+    .lucky-star-card:nth-child(4) { animation-delay: 0.6s; }
+    .lucky-star-card.star-matched {
+      background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%);
+      border-color: #ffffff;
+      box-shadow: 0 0 14px rgba(253, 224, 71, 0.95);
+    }
+    .star-badge-wrap {
+      position: relative;
+      width: 36px;
+      height: 36px;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      margin: 2px 0 8px;
     }
     .star-3d {
-      font-size: 30px;
+      font-size: 34px;
       line-height: 1;
-      filter: drop-shadow(0 3px 0 #b45309) drop-shadow(0 5px 8px rgba(0, 0, 0, 0.45));
-      animation: starFloat 2.2s ease-in-out infinite alternate;
+      filter: drop-shadow(0 2px 0 #b45309) drop-shadow(0 4px 6px rgba(0, 0, 0, 0.45));
     }
-    .star-3d:nth-child(2) { animation-delay: 0.2s; }
-    .star-3d:nth-child(3) { animation-delay: 0.4s; }
-    .star-3d:nth-child(4) { animation-delay: 0.6s; }
+    .star-num-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-top: 2px;
+      font-size: 12px;
+      font-weight: 950;
+      color: #78350f;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85);
+      font-variant-numeric: tabular-nums;
+    }
+    .star-prize-overlay {
+      margin-top: 1px;
+      background: rgba(15, 23, 42, 0.55);
+      color: #fef08a;
+      font-size: 8.5px;
+      font-weight: 950;
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .lucky-star-card.star-matched .star-prize-overlay {
+      background: #dc2626;
+      color: #ffffff;
+    }
     @keyframes starFloat {
       from { transform: translateY(0px) scale(1); }
-      to   { transform: translateY(-3px) scale(1.06); }
+      to   { transform: translateY(-2px) scale(1.03); }
     }
 
     /* =====================================================================
@@ -242,17 +294,21 @@ export const VESOCAO_WEBAPP_HTML = `<!DOCTYPE html>
        ===================================================================== */
     .main-scratch-box {
       position: relative;
+      z-index: 1;
+      isolation: isolate;
       background: rgba(255, 255, 255, 0.22);
       border: 2px solid rgba(255, 255, 255, 0.55);
-      border-radius: 16px;
-      padding: 7px;
+      border-radius: 14px;
+      padding: 5px;
       box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.25);
       overflow: hidden;
     }
     .symbols-grid {
+      position: relative;
+      z-index: 1;
       display: grid;
       grid-template-columns: repeat(5, 1fr);
-      gap: 6px;
+      gap: 5px;
     }
     .sym-cell {
       position: relative;
@@ -278,16 +334,24 @@ export const VESOCAO_WEBAPP_HTML = `<!DOCTYPE html>
       to   { transform: scale(1.06); }
     }
     .sym-disc {
-      width: 40px;
-      height: 40px;
+      width: 35px;
+      height: 35px;
       border-radius: 50%;
-      background: radial-gradient(circle at 30% 25%, #e0e7ff 0%, #a5b4fc 65%, #6366f1 100%);
+      background: radial-gradient(circle at 30% 25%, #ffffff 0%, #e0e7ff 62%, #a5b4fc 100%);
       border: 2px solid #ffffff;
       box-shadow: 0 3px 6px rgba(0, 0, 0, 0.32), inset 0 2px 4px rgba(255, 255, 255, 0.8);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 22px;
+      font-size: 16px;
+      font-weight: 950;
+      color: #1e3a8a;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.3px;
+    }
+    .sym-cell.win-hit .sym-disc {
+      background: radial-gradient(circle at 30% 25%, #fef9c3 0%, #fde047 65%, #f59e0b 100%);
+      color: #991b1b;
     }
     .sym-prize-tag {
       width: 94%;
@@ -314,11 +378,11 @@ export const VESOCAO_WEBAPP_HTML = `<!DOCTYPE html>
       inset: 0;
       width: 100%;
       height: 100%;
-      z-index: 15;
+      z-index: 30;
       cursor: crosshair;
       touch-action: none;
-      border-radius: 14px;
-      transition: opacity 0.35s ease;
+      border-radius: 12px;
+      transition: opacity 0.3s ease;
     }
     #mainScratchCanvas.cleared {
       opacity: 0;
@@ -657,12 +721,7 @@ export const VESOCAO_WEBAPP_HTML = `<!DOCTYPE html>
           <span class="ticket-price-pill" id="ticketPriceBadge">20.000</span>
         </div>
 
-        <div class="stars-banner" id="starsBanner">
-          <span class="star-3d">⭐</span>
-          <span class="star-3d">⭐</span>
-          <span class="star-3d">⭐</span>
-          <span class="star-3d">⭐</span>
-        </div>
+        <div class="stars-banner" id="starsBanner"></div>
 
         <!-- KHU VỰC CÀO CHÍNH 3x5 -->
         <div class="main-scratch-box" id="mainScratchBox">
@@ -743,9 +802,9 @@ export const VESOCAO_WEBAPP_HTML = `<!DOCTYPE html>
       </div>
       <div class="modal-body">
         <p>• <b>Bước 1:</b> Chọn mệnh giá vé bên dưới (<b>10.000đ</b>, <b>20.000đ</b> hoặc <b>30.000đ</b>) và bấm <b>MUA VÉ</b>.</p>
-        <p>• <b>Bước 2:</b> Dùng ngón tay vuốt trực tiếp trên lớp phủ bạc của <b>15 ô chính</b> và <b>ô thưởng phụ Bonus</b> (hoặc bấm <b>Cào Nhanh</b>).</p>
-        <p>• <b>Cách tính thưởng chính:</b> Khi cào ra từ <b>3 biểu tượng Trúng Thưởng (💵 Tiền Vàng hoặc 👑 Vương Miện)</b> trở lên trên 15 ô, bạn nhận toàn bộ tổng tiền thưởng hiển thị dưới các ô trúng đó (lên tới <b>x25 lần</b> giá vé)!</p>
-        <p>• <b>Ô Bonus Heo Đất:</b> Cào ô góc dưới bên trái, nếu ra đúng biểu tượng <b>🐷 Heo Vàng</b> trùng với ô kế bên sẽ trúng ngay giải phụ (<b>25.000đ / 50.000đ / 100.000đ</b> tùy loại vé).</p>
+        <p>• <b>Bước 2:</b> Quan sát <b>4 số may mắn (00–99)</b> và số tiền thưởng tương ứng trên <b>4 ngôi sao</b> phía trên.</p>
+        <p>• <b>Bước 3:</b> Dùng ngón tay cào sạch lớp bạc ở <b>15 ô số (00–99)</b> bên dưới và <b>ô Bonus</b>. Nếu ô cào ở dưới có số <b>trùng với bất kỳ số nào trên 4 ngôi sao</b>, bạn thắng ngay số tiền thưởng tương ứng!</p>
+        <p>• <b>Ô Bonus Heo Đất:</b> Cào ô góc dưới bên trái, nếu ra đúng biểu tượng <b>🐷 Heo Vàng</b> trùng với ô kế bên sẽ trúng thêm giải phụ.</p>
       </div>
     </div>
   </div>
@@ -1010,22 +1069,40 @@ export const VESOCAO_WEBAPP_HTML = `<!DOCTYPE html>
       }
     }
 
-    function applyTicketTheme(price) {
+    function renderLuckyStars(luckyStars, highlightMatched = false) {
+      const banner = document.getElementById("starsBanner");
+      if (!banner) return;
+      const list = Array.isArray(luckyStars) && luckyStars.length === 4
+        ? luckyStars
+        : [
+            { num: "18", prize: selectedPrice, matched: false },
+            { num: "36", prize: selectedPrice, matched: false },
+            { num: "68", prize: selectedPrice * 2, matched: false },
+            { num: "88", prize: selectedPrice * 3, matched: false }
+          ];
+      banner.innerHTML = list
+        .map((st) => {
+          const mCls = highlightMatched && st.matched ? " star-matched" : "";
+          return \`
+            <div class="lucky-star-card\${mCls}">
+              <div class="star-badge-wrap">
+                <span class="star-3d">⭐</span>
+                <span class="star-num-overlay">\${st.num}</span>
+              </div>
+              <div class="star-prize-overlay">\${fmtNum(st.prize)}</div>
+            </div>
+          \`;
+        })
+        .join("");
+    }
+
+    function applyTicketTheme(price, luckyStars = null) {
       const ticketEl = document.getElementById("scratchTicket");
       ticketEl.classList.remove("tier-10000", "tier-20000", "tier-30000");
       ticketEl.classList.add("tier-" + price);
       document.getElementById("ticketPriceBadge").textContent = fmtNum(price);
       document.getElementById("bonusPrizeLabel").textContent = fmtNum(BONUS_PRIZE_BY_TIER[price] || 50000) + " Đ";
-
-      const starsMap = {
-        10000: ["🪙", "🪙", "🪙", "🪙"],
-        20000: ["⭐", "⭐", "⭐", "⭐"],
-        30000: ["💎", "💎", "💎", "💎"]
-      };
-      const icons = starsMap[price] || starsMap[20000];
-      document.getElementById("starsBanner").innerHTML = icons
-        .map((ic) => \`<span class="star-3d">\${ic}</span>\`)
-        .join("");
+      renderLuckyStars(luckyStars, false);
     }
 
     function renderTicketCells(cells, highlightWin = false) {
@@ -1033,9 +1110,10 @@ export const VESOCAO_WEBAPP_HTML = `<!DOCTYPE html>
       grid.innerHTML = cells
         .map((cell) => {
           const hitCls = highlightWin && cell.isWin ? " win-hit" : "";
+          const label = cell.num !== undefined ? cell.num : (cell.icon || "00");
           return \`
             <div class="sym-cell\${hitCls}">
-              <div class="sym-disc">\${cell.icon}</div>
+              <div class="sym-disc">\${label}</div>
               <div class="sym-prize-tag">\${fmtNum(cell.prize)}</div>
             </div>
           \`;
@@ -1044,9 +1122,16 @@ export const VESOCAO_WEBAPP_HTML = `<!DOCTYPE html>
     }
 
     function renderSampleTicketPreview(price) {
-      const sampleIcons = ["💵", "💎", "💵", "💎", "💵", "💎", "💵", "💎", "💵", "💎", "💵", "💎", "💵", "💎", "💵"];
-      const sampleCells = sampleIcons.map((ic) => ({
-        icon: ic,
+      const sampleStars = [
+        { num: "09", prize: price, matched: false },
+        { num: "27", prize: price, matched: false },
+        { num: "54", prize: price * 2, matched: false },
+        { num: "79", prize: price * 3, matched: false }
+      ];
+      renderLuckyStars(sampleStars, false);
+      const sampleNums = ["12", "45", "03", "61", "84", "22", "70", "38", "91", "16", "50", "64", "07", "82", "95"];
+      const sampleCells = sampleNums.map((num) => ({
+        num,
         prize: price,
         isWin: false
       }));
@@ -1146,7 +1231,7 @@ export const VESOCAO_WEBAPP_HTML = `<!DOCTYPE html>
         spawnParticles(clientX, clientY, 4, ["#f8fafc", "#cbd5e1", "#fde047"], false);
 
         strokeCounter++;
-        if (strokeCounter % 5 === 0) {
+        if (strokeCounter % 8 === 0) {
           const status = evaluateScratchCompletion(canvas);
           if (status.done) {
             drawing = false;
@@ -1155,9 +1240,9 @@ export const VESOCAO_WEBAPP_HTML = `<!DOCTYPE html>
             onProgressDone();
             return;
           }
-          if (canvas.id === "mainScratchCanvas" && status.overallRatio > 0.42) {
+          if (canvas.id === "mainScratchCanvas" && status.overallRatio > 0.30) {
             document.getElementById("resultToast").textContent =
-              \`🖐️ Cào lộ hết số tiền & hình ở \${status.unrevealedCells} ô còn lại để chốt kết quả!\`;
+              \`🖐️ Còn \${status.unrevealedCells}/15 ô chưa cào sạch — cào hết toàn bộ mới chốt thưởng!\`;
           }
         }
       };
@@ -1198,7 +1283,7 @@ export const VESOCAO_WEBAPP_HTML = `<!DOCTYPE html>
       const imgData = ctx.getImageData(0, 0, w, h).data;
 
       if (canvas.id === "mainScratchCanvas") {
-        // Kiểm tra từng ô trong lưới 3x5: cả phần biểu tượng phía trên lẫn dải số tiền phía dưới của cả 15 ô phải lộ rõ
+        // Yêu cầu từng ô trong cả 15 ô phải lộ rõ cả số (00-99) phía trên lẫn số tiền phía dưới >= 92%
         const rows = 3;
         const cols = 5;
         let totalTransparent = 0;
@@ -1207,11 +1292,11 @@ export const VESOCAO_WEBAPP_HTML = `<!DOCTYPE html>
 
         for (let r = 0; r < rows; r++) {
           for (let c = 0; c < cols; c++) {
-            const x0 = Math.floor((c * w) / cols) + 3;
-            const x1 = Math.floor(((c + 1) * w) / cols) - 3;
-            const y0 = Math.floor((r * h) / rows) + 3;
-            const y1 = Math.floor(((r + 1) * h) / rows) - 3;
-            const yMid = Math.floor(y0 + (y1 - y0) * 0.62); // ranh giới giữa icon và dòng số tiền dưới ô
+            const x0 = Math.floor((c * w) / cols) + 2;
+            const x1 = Math.floor(((c + 1) * w) / cols) - 2;
+            const y0 = Math.floor((r * h) / rows) + 2;
+            const y1 = Math.floor(((r + 1) * h) / rows) - 2;
+            const yMid = Math.floor(y0 + (y1 - y0) * 0.62);
 
             let topTrans = 0, topTotal = 0;
             let moneyTrans = 0, moneyTotal = 0;
@@ -1219,7 +1304,7 @@ export const VESOCAO_WEBAPP_HTML = `<!DOCTYPE html>
             for (let y = y0; y < y1; y += 2) {
               for (let x = x0; x < x1; x += 2) {
                 const idx = (y * w + x) * 4 + 3;
-                const isClear = imgData[idx] < 45;
+                const isClear = imgData[idx] < 35;
                 totalPixels++;
                 if (isClear) totalTransparent++;
 
@@ -1234,29 +1319,29 @@ export const VESOCAO_WEBAPP_HTML = `<!DOCTYPE html>
             }
             const topRatio = topTotal > 0 ? topTrans / topTotal : 0;
             const moneyRatio = moneyTotal > 0 ? moneyTrans / moneyTotal : 0;
-            if (topRatio < 0.78 || moneyRatio < 0.86) {
+            if (topRatio < 0.90 || moneyRatio < 0.92) {
               unrevealedCells++;
             }
           }
         }
         const overallRatio = totalPixels > 0 ? totalTransparent / totalPixels : 0;
         return {
-          done: unrevealedCells === 0 && overallRatio >= 0.88,
+          done: unrevealedCells === 0 && overallRatio >= 0.94,
           unrevealedCells,
           overallRatio
         };
       } else {
-        // Ô Bonus: yêu cầu cào lộ sạch >= 86% diện tích ô
+        // Ô Bonus: yêu cầu cào lộ sạch >= 90% diện tích ô
         let transparentPixels = 0;
         let totalSampled = 0;
-        for (let i = 3; i < imgData.length; i += 6) {
+        for (let i = 3; i < imgData.length; i += 4) {
           totalSampled++;
-          if (imgData[i] < 45) transparentPixels++;
+          if (imgData[i] < 35) transparentPixels++;
         }
         const overallRatio = totalSampled > 0 ? transparentPixels / totalSampled : 0;
         return {
-          done: overallRatio >= 0.86,
-          unrevealedCells: overallRatio >= 0.86 ? 0 : 1,
+          done: overallRatio >= 0.90,
+          unrevealedCells: overallRatio >= 0.90 ? 0 : 1,
           overallRatio
         };
       }
@@ -1268,9 +1353,9 @@ export const VESOCAO_WEBAPP_HTML = `<!DOCTYPE html>
       if (status.done) {
         canvas.classList.add("cleared");
         onProgressDone();
-      } else if (canvas.id === "mainScratchCanvas" && status.overallRatio > 0.35) {
+      } else if (canvas.id === "mainScratchCanvas" && status.overallRatio > 0.25) {
         document.getElementById("resultToast").textContent =
-          \`🖐️ Cào lộ hết số tiền & hình ở \${status.unrevealedCells} ô còn lại để chốt kết quả!\`;
+          \`🖐️ Còn \${status.unrevealedCells}/15 ô chưa cào sạch — cào hết toàn bộ mới chốt thưởng!\`;
       }
     }
 
@@ -1329,7 +1414,7 @@ export const VESOCAO_WEBAPP_HTML = `<!DOCTYPE html>
         bonusRevealed = false;
         rewardClaimed = false;
 
-        applyTicketTheme(activeTicket.price);
+        applyTicketTheme(activeTicket.price, activeTicket.luckyStars);
         document.getElementById("ticketSerial").textContent = "#" + activeTicket.ticketId;
         renderTicketCells(activeTicket.cells, false);
 
@@ -1343,7 +1428,7 @@ export const VESOCAO_WEBAPP_HTML = `<!DOCTYPE html>
         void ticketEl.offsetWidth;
         ticketEl.classList.add("deal-flip");
 
-        paintSilverCover("mainScratchCanvas", "VUỐT CÀO 15 Ô", "Tìm 3 biểu tượng trúng thưởng");
+        paintSilverCover("mainScratchCanvas", "CÀO 15 Ô SỐ", "Trùng số với 4 ngôi sao trên là thắng");
         paintSilverCover("bonusScratchCanvas", "CÀO", "BONUS");
 
         const toast = document.getElementById("resultToast");
@@ -1376,7 +1461,8 @@ export const VESOCAO_WEBAPP_HTML = `<!DOCTYPE html>
       if (!mainRevealed || !bonusRevealed) return;
       rewardClaimed = true;
 
-      // Highlight các ô trúng thưởng
+      // Highlight các ô trúng thưởng và ngôi sao trùng số
+      renderLuckyStars(activeTicket.luckyStars, true);
       renderTicketCells(activeTicket.cells, true);
       if (activeTicket.bonusWin) {
         document.getElementById("bonusInfoCard").classList.add("bonus-won");
@@ -1467,7 +1553,7 @@ export const VESOCAO_WEBAPP_HTML = `<!DOCTYPE html>
       window.addEventListener("resize", resizeFxCanvas);
       init3DTicketTilt();
 
-      bindScratchCanvas("mainScratchCanvas", 22, () => {
+      bindScratchCanvas("mainScratchCanvas", 10, () => {
         mainRevealed = true;
         if (!bonusRevealed) {
           document.getElementById("resultToast").textContent = "👇 Cào nốt ô Bonus Heo Vàng góc trái dưới!";
@@ -1475,7 +1561,7 @@ export const VESOCAO_WEBAPP_HTML = `<!DOCTYPE html>
         finalizeTicketSettlement();
       });
 
-      bindScratchCanvas("bonusScratchCanvas", 16, () => {
+      bindScratchCanvas("bonusScratchCanvas", 9, () => {
         bonusRevealed = true;
         if (!mainRevealed) {
           document.getElementById("resultToast").textContent = "👆 Cào nốt bảng 15 ô phía trên để nhận thưởng!";
@@ -1570,15 +1656,18 @@ export async function handleVeSoCaoBuy(request, env, deps) {
     ticketOutcome = r < 0.125 ? "WIN" : r < 0.5 ? "HALF" : "LOSE";
   }
 
-  const winIcons = ["💵", "👑"];
-  const loseIcons = [
-    { icon: "💎", label: "KIM CƯƠNG" },
-    { icon: "🍀", label: "CỎ 4 LÁ" },
-    { icon: "🍒", label: "CHERRY" },
-    { icon: "🔔", label: "CHUÔNG" },
-  ];
+  // Tạo pool 100 số từ "00" đến "99" và xáo ngẫu nhiên
+  const allTwoDigitNums = Array.from({ length: 100 }, (_, n) => String(n).padStart(2, "0"));
+  for (let i = allTwoDigitNums.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [allTwoDigitNums[i], allTwoDigitNums[j]] = [allTwoDigitNums[j], allTwoDigitNums[i]];
+  }
 
-  // Các mức tiền hiển thị trên các ô không trúng
+  // 4 số may mắn trên 4 ngôi sao phía trên (không trùng nhau)
+  const starNums = allTwoDigitNums.slice(0, 4);
+  // Các số dùng cho ô không trùng (từ index 4 trở đi nên chắc chắn KHÔNG trùng với 4 số ngôi sao)
+  const nonMatchPool = allTwoDigitNums.slice(4);
+
   const displayPrizes = [
     Math.floor(price * 0.5),
     price,
@@ -1588,71 +1677,63 @@ export async function handleVeSoCaoBuy(request, env, deps) {
     price * 5,
   ];
 
-  const isPaidTicket = ticketOutcome === "WIN" || ticketOutcome === "HALF";
-  let winCellCount = 0;
-  let winCellValues = [];
-
-  if (ticketOutcome === "WIN") {
-    // 1 vé thắng trong 8 vé: trúng x3 giá vé (ví dụ vé 20.000đ trúng 60.000đ)
-    if (Math.random() < 0.65) {
-      winCellCount = 3;
-      winCellValues = [price, price, price];
-    } else {
-      winCellCount = 4;
-      winCellValues = [price, price, Math.floor(price * 0.5), Math.floor(price * 0.5)];
-    }
-  } else if (ticketOutcome === "HALF") {
-    // 3 vé thua nửa tiền trong 8 vé: cào ra 3 ô trùng nhưng tổng thưởng chỉ bằng 50% giá vé (mất nửa tiền)
-    const halfTotal = Math.floor(price * 0.5);
-    const part1 = Math.floor(halfTotal * 0.4);
-    const part2 = Math.floor(halfTotal * 0.4);
-    const part3 = halfTotal - part1 - part2;
-    winCellCount = 3;
-    winCellValues = [part1, part2, part3];
-  } else {
-    // 4 vé thua trắng trong 8 vé: chỉ có 0 đến 2 ô mồi (không đủ 3 ô nên trả 0đ)
-    winCellCount = Math.floor(Math.random() * 3);
-  }
-
-  const indices = Array.from({ length: 15 }, (_, i) => i);
-  for (let i = indices.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [indices[i], indices[j]] = [indices[j], indices[i]];
-  }
-  const winPositions = indices.slice(0, winCellCount);
-  const winValueByPos = new Map();
-  winPositions.forEach((pos, idx) => {
-    const val = isPaidTicket
-      ? winCellValues[idx]
-      : displayPrizes[Math.floor(Math.random() * displayPrizes.length)];
-    winValueByPos.set(pos, val);
-  });
+  // Khởi tạo giá trị thưởng gắn với 4 ngôi sao phía trên
+  const starPrizes = [
+    price,
+    price,
+    price * 2,
+    price * 3,
+  ];
 
   let mainWinTotal = 0;
+  const matchedStarIndices = new Set();
+  const winPositions = new Map(); // pos -> { num, prize }
+
+  if (ticketOutcome === "WIN") {
+    // 1 vé thắng trong 8 vé: trùng 1 số trên ngôi sao có thưởng x3 giá vé (hoặc 2 số cộng lại = x3)
+    const winStarIdx = 3; // ngôi sao x3 giá vé
+    starPrizes[winStarIdx] = price * 3;
+    matchedStarIndices.add(winStarIdx);
+    const pos = Math.floor(Math.random() * 15);
+    winPositions.set(pos, { num: starNums[winStarIdx], prize: price * 3 });
+    mainWinTotal = price * 3;
+  } else if (ticketOutcome === "HALF") {
+    // 3 vé thua nửa tiền trong 8 vé: trùng 1 số trên ngôi sao có thưởng = 50% giá vé (hoàn nửa tiền)
+    const halfTotal = Math.floor(price * 0.5);
+    const halfStarIdx = Math.floor(Math.random() * 2);
+    starPrizes[halfStarIdx] = halfTotal;
+    matchedStarIndices.add(halfStarIdx);
+    const pos = Math.floor(Math.random() * 15);
+    winPositions.set(pos, { num: starNums[halfStarIdx], prize: halfTotal });
+    mainWinTotal = halfTotal;
+  }
+
+  const luckyStars = starNums.map((num, idx) => ({
+    num,
+    prize: starPrizes[idx],
+    matched: matchedStarIndices.has(idx),
+  }));
+
   const cells = [];
   for (let i = 0; i < 15; i++) {
-    const isWinCell = winValueByPos.has(i);
-    if (isWinCell) {
-      const cellPrize = winValueByPos.get(i);
-      if (isPaidTicket) {
-        mainWinTotal += cellPrize;
-      }
+    if (winPositions.has(i)) {
+      const hit = winPositions.get(i);
       cells.push({
-        icon: winIcons[Math.floor(Math.random() * winIcons.length)],
-        prize: cellPrize,
-        isWin: isPaidTicket,
+        num: hit.num,
+        prize: hit.prize,
+        isWin: true,
       });
     } else {
-      const pickedLose = loseIcons[Math.floor(Math.random() * loseIcons.length)];
+      const num = nonMatchPool[i % nonMatchPool.length];
       cells.push({
-        icon: pickedLose.icon,
+        num,
         prize: displayPrizes[Math.floor(Math.random() * displayPrizes.length)],
         isWin: false,
       });
     }
   }
 
-  // Giữ đúng tỷ lệ chu kỳ 8 vé: ô Bonus không cộng vượt mức
+    // Giữ đúng tỷ lệ chu kỳ 8 vé: ô Bonus không cộng vượt mức
   const bonusWin = false;
   const bonusPrize = 0;
   const bonusLosePool = [
@@ -1675,6 +1756,7 @@ export async function handleVeSoCaoBuy(request, env, deps) {
       ticket: {
         ticketId,
         price,
+        luckyStars,
         cells,
         mainWinTotal,
         bonusWin,
