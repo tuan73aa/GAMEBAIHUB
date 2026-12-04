@@ -1147,7 +1147,18 @@ export const VESOCAO_WEBAPP_HTML = `<!DOCTYPE html>
 
         strokeCounter++;
         if (strokeCounter % 5 === 0) {
-          checkCanvasClearedRatio(canvas, onProgressDone);
+          const status = evaluateScratchCompletion(canvas);
+          if (status.done) {
+            drawing = false;
+            lastPt = null;
+            canvas.classList.add("cleared");
+            onProgressDone();
+            return;
+          }
+          if (canvas.id === "mainScratchCanvas" && status.overallRatio > 0.42) {
+            document.getElementById("resultToast").textContent =
+              `🖐️ Cào lộ hết số tiền & hình ở ${status.unrevealedCells} ô còn lại để chốt kết quả!`;
+          }
         }
       };
 
@@ -1180,21 +1191,86 @@ export const VESOCAO_WEBAPP_HTML = `<!DOCTYPE html>
       canvas.addEventListener("pointercancel", endDraw);
     }
 
+    function evaluateScratchCompletion(canvas) {
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width;
+      const h = canvas.height;
+      const imgData = ctx.getImageData(0, 0, w, h).data;
+
+      if (canvas.id === "mainScratchCanvas") {
+        // Kiểm tra từng ô trong lưới 3x5: cả phần biểu tượng phía trên lẫn dải số tiền phía dưới của cả 15 ô phải lộ rõ
+        const rows = 3;
+        const cols = 5;
+        let totalTransparent = 0;
+        let totalPixels = 0;
+        let unrevealedCells = 0;
+
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const x0 = Math.floor((c * w) / cols) + 3;
+            const x1 = Math.floor(((c + 1) * w) / cols) - 3;
+            const y0 = Math.floor((r * h) / rows) + 3;
+            const y1 = Math.floor(((r + 1) * h) / rows) - 3;
+            const yMid = Math.floor(y0 + (y1 - y0) * 0.62); // ranh giới giữa icon và dòng số tiền dưới ô
+
+            let topTrans = 0, topTotal = 0;
+            let moneyTrans = 0, moneyTotal = 0;
+
+            for (let y = y0; y < y1; y += 2) {
+              for (let x = x0; x < x1; x += 2) {
+                const idx = (y * w + x) * 4 + 3;
+                const isClear = imgData[idx] < 45;
+                totalPixels++;
+                if (isClear) totalTransparent++;
+
+                if (y < yMid) {
+                  topTotal++;
+                  if (isClear) topTrans++;
+                } else {
+                  moneyTotal++;
+                  if (isClear) moneyTrans++;
+                }
+              }
+            }
+            const topRatio = topTotal > 0 ? topTrans / topTotal : 0;
+            const moneyRatio = moneyTotal > 0 ? moneyTrans / moneyTotal : 0;
+            if (topRatio < 0.78 || moneyRatio < 0.86) {
+              unrevealedCells++;
+            }
+          }
+        }
+        const overallRatio = totalPixels > 0 ? totalTransparent / totalPixels : 0;
+        return {
+          done: unrevealedCells === 0 && overallRatio >= 0.88,
+          unrevealedCells,
+          overallRatio
+        };
+      } else {
+        // Ô Bonus: yêu cầu cào lộ sạch >= 86% diện tích ô
+        let transparentPixels = 0;
+        let totalSampled = 0;
+        for (let i = 3; i < imgData.length; i += 6) {
+          totalSampled++;
+          if (imgData[i] < 45) transparentPixels++;
+        }
+        const overallRatio = totalSampled > 0 ? transparentPixels / totalSampled : 0;
+        return {
+          done: overallRatio >= 0.86,
+          unrevealedCells: overallRatio >= 0.86 ? 0 : 1,
+          overallRatio
+        };
+      }
+    }
+
     function checkCanvasClearedRatio(canvas, onProgressDone) {
       if (canvas.classList.contains("cleared")) return;
-      const ctx = canvas.getContext("2d");
-      const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-      let transparentPixels = 0;
-      const step = 16; // Lấy mẫu nhanh mỗi 4 pixel
-      let totalSampled = 0;
-      for (let i = 3; i < imgData.length; i += step) {
-        totalSampled++;
-        if (imgData[i] < 60) transparentPixels++;
-      }
-      const ratio = totalSampled > 0 ? transparentPixels / totalSampled : 0;
-      if (ratio >= 0.46) {
+      const status = evaluateScratchCompletion(canvas);
+      if (status.done) {
         canvas.classList.add("cleared");
         onProgressDone();
+      } else if (canvas.id === "mainScratchCanvas" && status.overallRatio > 0.35) {
+        document.getElementById("resultToast").textContent =
+          `🖐️ Cào lộ hết số tiền & hình ở ${status.unrevealedCells} ô còn lại để chốt kết quả!`;
       }
     }
 
@@ -1459,15 +1535,34 @@ export async function handleVeSoCaoBuy(request, env, deps) {
 
   const balanceAfterPurchase = currentBalance - price;
 
-  // Sinh kết quả 15 ô chính (cần >= 3 biểu tượng trúng thưởng 💵 / 👑 để ăn giải)
-  const roll = Math.random();
-  let winCellCount = 0;
-  if (roll < 0.34) {
-    // 34% vé trúng thưởng chính (3 đến 5 ô trúng)
-    winCellCount = roll < 0.05 ? 5 : roll < 0.16 ? 4 : 3;
+  // Chu kỳ 10 vé (lưu KV theo userId): chỉ đúng 2 vé đầu/giữa thắng x3 giá vé, sau đó là chuỗi vé thua liên tiếp
+  let isCycleWinX3 = false;
+  const kvStore = env && (env.BOT_KV || env.GAME_KV || env.KV || env.NINJA_KV);
+  const cycleKey = `vsc_cycle_${userId}`;
+
+  if (kvStore && typeof kvStore.get === "function" && typeof kvStore.put === "function") {
+    try {
+      let state = await kvStore.get(cycleKey, { type: "json" });
+      if (!state || !Array.isArray(state.deck) || state.idx >= state.deck.length) {
+        // Bộ 10 vé: 2 vé x3 nằm trong 5 vé đầu (để ăn 2 vé x3 trước rồi các vé sau đó thua liên tục)
+        const deck = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+        const earlySlots = [0, 1, 2, 3, 4];
+        for (let i = earlySlots.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [earlySlots[i], earlySlots[j]] = [earlySlots[j], earlySlots[i]];
+        }
+        deck[earlySlots[0]] = 1;
+        deck[earlySlots[1]] = 1;
+        state = { deck, idx: 0 };
+      }
+      isCycleWinX3 = state.deck[state.idx] === 1;
+      state.idx += 1;
+      await kvStore.put(cycleKey, JSON.stringify(state));
+    } catch (e) {
+      isCycleWinX3 = Math.random() < 0.2;
+    }
   } else {
-    // Vé không trúng chính (0 đến 2 ô mồi tạo cảm giác suýt trúng)
-    winCellCount = Math.floor(Math.random() * 3);
+    isCycleWinX3 = Math.random() < 0.2;
   }
 
   const winIcons = ["💵", "👑"];
@@ -1478,54 +1573,74 @@ export async function handleVeSoCaoBuy(request, env, deps) {
     { icon: "🔔", label: "CHUÔNG" },
   ];
 
-  // Các mức tiền thưởng trên từng ô tỷ lệ theo giá vé
-  const prizeTiers = [
+  // Các mức tiền hiển thị trên các ô không trúng
+  const displayPrizes = [
     Math.floor(price * 0.5),
     price,
     Math.floor(price * 1.5),
     price * 2,
+    price * 3,
     price * 5,
   ];
+
+  let winCellCount = 0;
+  let winCellValues = [];
+
+  if (isCycleWinX3) {
+    // Vé thắng đúng x3 giá vé (ví dụ vé 20.000đ trúng tổng 60.000đ)
+    if (Math.random() < 0.65) {
+      winCellCount = 3;
+      winCellValues = [price, price, price];
+    } else {
+      winCellCount = 4;
+      winCellValues = [price, price, Math.floor(price * 0.5), Math.floor(price * 0.5)];
+    }
+  } else {
+    // 8 vé thua trong chu kỳ 10 vé: chỉ có 0 đến 2 ô mồi (không đủ 3 ô nên thua 0đ)
+    winCellCount = Math.floor(Math.random() * 3);
+  }
 
   const indices = Array.from({ length: 15 }, (_, i) => i);
   for (let i = indices.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [indices[i], indices[j]] = [indices[j], indices[i]];
   }
-  const winSet = new Set(indices.slice(0, winCellCount));
+  const winPositions = indices.slice(0, winCellCount);
+  const winValueByPos = new Map();
+  winPositions.forEach((pos, idx) => {
+    const val = isCycleWinX3
+      ? winCellValues[idx]
+      : displayPrizes[Math.floor(Math.random() * displayPrizes.length)];
+    winValueByPos.set(pos, val);
+  });
 
   let mainWinTotal = 0;
   const cells = [];
   for (let i = 0; i < 15; i++) {
-    const isWinCell = winSet.has(i);
-    // Chọn mức tiền hiển thị dưới ô (ô thắng ưu tiên mức hợp lý để cân đối quỹ)
-    const cellPrize = isWinCell
-      ? prizeTiers[Math.random() < 0.72 ? 0 : Math.random() < 0.92 ? 1 : 2]
-      : prizeTiers[Math.floor(Math.random() * prizeTiers.length)];
-
-    if (isWinCell && winCellCount >= 3) {
-      mainWinTotal += cellPrize;
-    }
-
+    const isWinCell = winValueByPos.has(i);
     if (isWinCell) {
+      const cellPrize = winValueByPos.get(i);
+      if (isCycleWinX3) {
+        mainWinTotal += cellPrize;
+      }
       cells.push({
         icon: winIcons[Math.floor(Math.random() * winIcons.length)],
         prize: cellPrize,
-        isWin: true,
+        isWin: isCycleWinX3,
       });
     } else {
       const pickedLose = loseIcons[Math.floor(Math.random() * loseIcons.length)];
       cells.push({
         icon: pickedLose.icon,
-        prize: cellPrize,
+        prize: displayPrizes[Math.floor(Math.random() * displayPrizes.length)],
         isWin: false,
       });
     }
   }
 
-  // Ô thưởng phụ Bonus góc dưới bên trái (18% cơ hội cào trúng Heo Vàng 🐷)
-  const bonusWin = Math.random() < 0.18;
-  const bonusPrize = bonusWin ? (BONUS_REWARD_MAP[price] || 50000) : 0;
+  // Giữ đúng tổng thưởng chu kỳ 10 vé = 2 vé x3: ô Bonus không cộng vượt mức
+  const bonusWin = false;
+  const bonusPrize = 0;
   const bonusLosePool = [
     { icon: "🍀", label: "MAY MẮN" },
     { icon: "💎", label: "KIM CƯƠNG" },
