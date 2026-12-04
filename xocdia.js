@@ -1,26 +1,27 @@
 // =========================================================================
-// MODULE GAME XÓC ĐĨA 3D (ĐỒ HỌA 3D, CHUYỂN ĐỘNG, HIỆU ỨNG & TƯƠNG TÁC)
+// MODULE GAME LONG HỔ 3D MINI APP (longho.js)
+// Đồng bộ server chung real-time, đồ họa 3D lật bài, âm thanh & tương tác
 // =========================================================================
 
-export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
+export const LONGHO_WEBAPP_HTML = `<!DOCTYPE html>
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Xóc Đĩa - Game Bài Hub</title>
+  <title>Long Hổ 3D - Game Bài Hub</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
-      --bg: #07090e;
-      --panel: #12151e;
-      --panel-2: #1a1f2d;
+      --bg: #07080d;
+      --panel: #12151f;
+      --panel-2: #1a1f2e;
       --gold: #f6c453;
-      --gold-bright: #ffe699;
+      --gold-bright: #ffe89e;
       --gold-dark: #9c6b14;
+      --dragon: #ef4444;
+      --tiger: #f59e0b;
+      --tie: #10b981;
       --text: #f9fafb;
-      --muted: #9ca3af;
-      --green: #10b981;
-      --red: #ef4444;
     }
     * {
       box-sizing: border-box;
@@ -29,15 +30,15 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
     }
     body {
       margin: 0;
-      padding: 0;
+      padding: 0 0 24px;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background:
-        radial-gradient(circle at 50% 18%, rgba(245, 158, 11, 0.18), transparent 46%),
-        radial-gradient(circle at 50% 82%, rgba(220, 38, 38, 0.14), transparent 55%),
+        radial-gradient(circle at 50% 15%, rgba(245, 158, 11, 0.22), transparent 48%),
+        radial-gradient(circle at 20% 55%, rgba(220, 38, 38, 0.14), transparent 45%),
+        radial-gradient(circle at 80% 55%, rgba(234, 179, 8, 0.14), transparent 45%),
         var(--bg);
       color: var(--text);
       min-height: 100vh;
-      padding-bottom: 24px;
       overflow-x: hidden;
       overscroll-behavior: none;
       overscroll-behavior-y: none;
@@ -47,19 +48,19 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
     .top-bar {
       position: sticky;
       top: 0;
-      z-index: 30;
+      z-index: 40;
       background: rgba(10, 12, 18, 0.92);
       backdrop-filter: blur(12px);
       border-bottom: 1px solid rgba(246, 196, 83, 0.22);
-      padding: 9px 14px;
+      padding: 9px 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
     }
     .brand-title {
-      font-size: 14px;
-      font-weight: 900;
+      font-size: 13.5px;
+      font-weight: 950;
       letter-spacing: 0.4px;
       color: var(--gold-bright);
       display: flex;
@@ -72,47 +73,42 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       gap: 6px;
     }
     .sound-btn {
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(246, 196, 83, 0.45);
-      color: var(--gold-bright);
-      border-radius: 999px;
       width: 30px;
-      height: 28px;
-      font-size: 13px;
+      height: 30px;
+      border-radius: 50%;
+      background: rgba(246, 196, 83, 0.16);
+      border: 1px solid rgba(246, 196, 83, 0.55);
+      color: var(--gold-bright);
+      font-size: 14px;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      padding: 0;
-    }
-    .sound-btn:active {
-      transform: scale(0.92);
     }
     .balance-chip {
       background: linear-gradient(135deg, rgba(246, 196, 83, 0.22), rgba(156, 107, 20, 0.18));
-      border: 1px solid rgba(246, 196, 83, 0.58);
+      border: 1px solid rgba(246, 196, 83, 0.6);
       border-radius: 999px;
       padding: 5px 11px;
-      font-size: 13px;
-      font-weight: 800;
+      font-size: 12.5px;
+      font-weight: 900;
       color: var(--gold-bright);
       display: flex;
       align-items: center;
       gap: 5px;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
     }
 
     .app-wrap {
       max-width: 440px;
       margin: 0 auto;
-      padding: 6px 10px 0;
+      padding: 8px 10px 0;
     }
 
-    /* DÒNG HOT THÔNG BÁO NGƯỜI CHƠI THẮNG LỚN */
+    /* TICKER */
     .fomo-ticker-bar {
       margin: 0 0 6px;
-      background: linear-gradient(90deg, rgba(246, 196, 83, 0.12), rgba(239, 68, 68, 0.18), rgba(246, 196, 83, 0.12));
-      border: 1px solid rgba(246, 196, 83, 0.45);
+      background: linear-gradient(90deg, rgba(246, 196, 83, 0.12), rgba(239, 68, 68, 0.16), rgba(246, 196, 83, 0.12));
+      border: 1px solid rgba(246, 196, 83, 0.42);
       border-radius: 999px;
       padding: 4px 10px;
       display: flex;
@@ -122,17 +118,15 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       font-size: 10.5px;
       font-weight: 800;
       color: #fef08a;
-      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
     }
     .fomo-badge {
       background: linear-gradient(135deg, #ef4444, #b91c1c);
-      color: #ffffff;
+      color: #fff;
       font-size: 9px;
       font-weight: 950;
       padding: 1px 6px;
       border-radius: 999px;
       flex-shrink: 0;
-      letter-spacing: 0.3px;
     }
     .fomo-text {
       white-space: nowrap;
@@ -141,30 +135,29 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       transition: opacity 0.25s ease;
     }
 
-    /* BANNER TIÊU ĐỀ 3D */
+    /* BANNER TIÊU ĐỀ LONG HỔ 3D */
     .banner-header {
-      position: relative;
       text-align: center;
-      margin-bottom: 5px;
-      padding-top: 1px;
+      margin-bottom: 6px;
+      position: relative;
     }
-    .hero-taixiu {
-      margin: 1px 0 0;
-      font-size: 28px;
+    .hero-longho {
+      margin: 0;
+      font-size: 29px;
       font-weight: 950;
       line-height: 1.05;
-      letter-spacing: 1.6px;
+      letter-spacing: 1.5px;
       text-transform: uppercase;
-      background: linear-gradient(180deg, #fffbeb 0%, #f7c948 48%, #b45309 100%);
+      background: linear-gradient(180deg, #fff9d2 0%, #f7c948 48%, #b4690e 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
-      filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.88));
+      filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.9));
     }
     .session-meta {
       margin-top: 3px;
       font-size: 11px;
       color: #d1d5db;
-      font-weight: 700;
+      font-weight: 800;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -179,561 +172,146 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       font-size: 10px;
       font-weight: 800;
     }
-
-    /* BẢNG SOI CẦU XÓC ĐĨA THU NHỎ NẰM NGOÀI CHIẾU */
-    .xd-cau-panel {
-      margin: 0 auto 6px;
-      background: rgba(8, 9, 13, 0.94);
-      border: 1px solid rgba(246, 196, 83, 0.52);
-      border-radius: 10px;
-      padding: 3px 4px 4px;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
-      width: 78%;
-      max-width: 300px;
-    }
-    .xd-cau-grid-wrap {
-      position: relative;
-      width: 100%;
-      overflow-x: auto;
-      background: #06070a;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 6px;
-      padding: 1.5px;
-    }
-    .xd-cau-grid {
-      display: grid;
-      grid-template-rows: repeat(6, 9.5px);
-      grid-auto-flow: column;
-      grid-auto-columns: 9.5px;
-      gap: 1px;
-      background: rgba(255, 255, 255, 0.08);
-      width: max-content;
-      min-width: 100%;
-    }
-    .xd-cau-cell {
-      background: #0a0c10;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-    }
-    .xd-cau-bead {
-      width: 8.2px;
-      height: 8.2px;
-      border-radius: 50%;
-      font-size: 6.2px;
+    .combo-pill {
+      display: none;
+      margin: 4px auto 0;
+      width: fit-content;
+      background: linear-gradient(135deg, #f59e0b, #dc2626);
+      border: 1px solid #fef08a;
+      color: #fff;
+      font-size: 10px;
       font-weight: 950;
-      line-height: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border: 1px solid #facc15;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
-      z-index: 2;
-    }
-    .xd-cau-bead.chan {
-      background: radial-gradient(circle at 32% 28%, #f87171 0%, #dc2626 65%, #7f1d1d 100%);
-      color: #ffffff;
-      border-color: #fde047;
-    }
-    .xd-cau-bead.le {
-      background: radial-gradient(circle at 32% 28%, #ffffff 0%, #f1f5f9 72%, #cbd5e1 100%);
-      color: #111827;
-      border-color: #eab308;
-    }
-    .xd-cau-bead.latest {
-      box-shadow: 0 0 0 1.4px #38bdf8, 0 0 6px rgba(56, 189, 248, 0.9);
-    }
-    .xd-cau-stats {
-      margin-top: 3px;
-    }
-    .xd-cau-labels {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 9.5px;
-      font-weight: 950;
-      letter-spacing: 0.4px;
-      margin-bottom: 2px;
-      padding: 0 2px;
-    }
-    .xd-cau-labels .lbl-chan {
-      color: #ef4444;
-      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
-    }
-    .xd-cau-labels .lbl-le {
-      color: #ffffff;
-      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
-    }
-    .xd-cau-bar {
-      width: 100%;
-      height: 12px;
+      padding: 2px 10px;
       border-radius: 999px;
-      background: #ffffff;
-      border: 1px solid rgba(246, 196, 83, 0.65);
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      position: relative;
-      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.65);
     }
-    .xd-cau-bar-chan {
-      height: 100%;
-      background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
-      color: #ffffff;
-      font-size: 8.8px;
-      font-weight: 950;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: width 0.35s ease;
-      white-space: nowrap;
-      overflow: hidden;
-    }
-    .xd-cau-bar-le {
-      height: 100%;
-      background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%);
-      color: #111827;
-      font-size: 8.8px;
-      font-weight: 950;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: width 0.35s ease;
-      white-space: nowrap;
-      overflow: hidden;
+    .combo-pill.active {
+      display: inline-block;
     }
 
-    /* =====================================================================
-       KHUNG BÀN CƯỢC 3D SÂN KHẤU CHIẾU BẠC
-       ===================================================================== */
+    /* KHUNG BÀN CƯỢC VÀNG 3D (MÔ PHỎNG SÒNG BÀI CAO CẤP) */
     .table-board {
       position: relative;
       overflow: hidden;
       background:
-        radial-gradient(circle at 50% 45%, rgba(251, 191, 36, 0.28) 0%, rgba(120, 53, 15, 0.72) 56%, rgba(30, 16, 6, 0.97) 100%);
+        radial-gradient(circle at 50% 45%, rgba(251, 191, 36, 0.34) 0%, rgba(146, 64, 14, 0.72) 56%, rgba(45, 22, 6, 0.96) 100%);
       border: 2.5px solid #fde047;
       border-radius: 34px;
-      padding: 12px 10px 14px;
+      padding: 10px 8px 12px;
       box-shadow:
         0 16px 36px rgba(0, 0, 0, 0.85),
-        inset 0 0 28px rgba(253, 224, 71, 0.28),
+        inset 0 0 28px rgba(253, 224, 71, 0.32),
         0 0 22px rgba(245, 158, 11, 0.25);
+      transform-style: preserve-3d;
     }
-
-    /* CANVAS PHÁO HOA & HẠT ÁNH KIM 3D */
-    #fxCanvas {
+    .table-board::before {
+      content: "";
       position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
+      inset: 4px;
+      border-radius: 29px;
+      border: 1px solid rgba(254, 240, 138, 0.35);
       pointer-events: none;
-      z-index: 28;
     }
 
-    /* DÒNG TRẠNG THÁI */
-    .status-strip {
+    /* DÒNG TRẠNG THÁI + ĐIỂM 2 BÊN */
+    .board-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      margin-bottom: 6px;
       position: relative;
-      z-index: 12;
+      z-index: 5;
+    }
+    .status-strip {
       text-align: center;
       font-size: 11px;
-      font-weight: 900;
-      color: #fde68a;
-      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
-      background: rgba(10, 12, 18, 0.74);
-      border: 1px solid rgba(246, 196, 83, 0.5);
-      border-radius: 999px;
-      padding: 3px 12px;
-      margin: 0 auto 6px;
-      width: fit-content;
-      min-height: 22px;
-      letter-spacing: 0.4px;
-      transition: opacity 0.2s ease, transform 0.2s ease;
-    }
-    .status-strip.hidden {
-      visibility: hidden;
-      opacity: 0;
-    }
-    .status-strip.urgent {
-      color: #fecaca;
-      border-color: rgba(239, 68, 68, 0.88);
-      background: rgba(127, 29, 29, 0.85);
-      animation: pulseUrgent 0.55s infinite alternate;
-    }
-    @keyframes pulseUrgent {
-      from { transform: scale(0.97); }
-      to { transform: scale(1.04); }
-    }
-
-    /* 3 CỘT CÂN ĐỐI: CHẴN - BÁT ĐĨA - LẺ */
-    .arena-row {
-      position: relative;
-      z-index: 10;
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 134px minmax(0, 1fr);
-      align-items: center;
-      gap: 6px;
-      width: 100%;
-    }
-
-    .center-col {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      width: 134px;
-      position: relative;
-    }
-
-    /* =====================================================================
-       SÂN KHẤU ĐĨA SỨ 3D + 4 QUÂN VỊ ĐỎ/TRẮNG 3D + BÁT SỨ KÉO NẶN
-       ===================================================================== */
-    .plate-arena {
-      position: relative;
-      width: 128px;
-      height: 128px;
-      margin: 0 auto;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 8;
-      flex-shrink: 0;
-      perspective: 520px;
-    }
-
-    /* Đĩa sứ 3D nổi khối nhiều tầng */
-    .ceramic-plate {
-      position: relative;
-      width: 124px;
-      height: 124px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 32% 26%, #ffffff 0%, #f8fafc 52%, #cbd5e1 86%, #64748b 100%);
-      box-shadow:
-        0 12px 22px rgba(0, 0, 0, 0.8),
-        0 4px 0 #94a3b8,
-        0 7px 0 #475569,
-        inset 0 3px 6px rgba(255, 255, 255, 0.98),
-        inset 0 -5px 10px rgba(15, 23, 42, 0.34);
-      border: 2px solid #ffffff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: box-shadow 0.3s ease, transform 0.3s ease;
-    }
-    .ceramic-plate.win-glow {
-      box-shadow:
-        0 14px 30px rgba(246, 196, 83, 0.65),
-        0 4px 0 #eab308,
-        0 7px 0 #a16207,
-        inset 0 3px 8px #ffffff,
-        0 0 30px rgba(250, 204, 21, 0.9);
-    }
-
-    .ceramic-plate-inner {
-      width: 92px;
-      height: 92px;
-      border-radius: 50%;
-      border: 1.5px solid rgba(217, 119, 6, 0.42);
-      background: radial-gradient(circle at 38% 32%, #ffffff 0%, #f1f5f9 75%, #cbd5e1 100%);
-      box-shadow:
-        inset 0 4px 9px rgba(15, 23, 42, 0.25),
-        inset 0 -2px 4px rgba(255, 255, 255, 0.9);
-      position: relative;
-      overflow: hidden;
-      transition: opacity 0.16s ease;
-    }
-    /* Giấu kín quân vị khi bát đang úp hoàn toàn */
-    .plate-arena.bowl-covered .ceramic-plate-inner {
-      opacity: 0;
-      visibility: hidden;
-    }
-
-    /* =====================================================================
-       4 QUÂN VỊ 3D HAI MẶT (ĐỎ / TRẮNG) CÓ ĐỔ BÓNG & LẬT 3D
-       ===================================================================== */
-    .coin-slot {
-      position: absolute;
-      width: 26px;
-      height: 26px;
-      perspective: 260px;
-      z-index: 6;
-    }
-    .coin-slot-1 { top: 14px; left: 16px; }
-    .coin-slot-2 { top: 14px; right: 16px; }
-    .coin-slot-3 { bottom: 14px; left: 16px; }
-    .coin-slot-4 { bottom: 14px; right: 16px; }
-
-    .coin-shadow {
-      position: absolute;
-      inset: 1px;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(15, 23, 42, 0.68) 28%, rgba(15, 23, 42, 0) 78%);
-      filter: blur(2px);
-      transform: translate(2.5px, 4px);
-      pointer-events: none;
-    }
-
-    .coin-3d {
-      width: 26px;
-      height: 26px;
-      position: relative;
-      transform-style: preserve-3d;
-      -webkit-transform-style: preserve-3d;
-      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
-      transform: rotateX(18deg) rotateY(0deg);
-    }
-    .coin-3d.flipping {
-      animation: coinFlip3D 0.42s linear infinite;
-    }
-    @keyframes coinFlip3D {
-      0%   { transform: rotateX(0deg) rotateY(0deg) translateZ(0px); }
-      50%  { transform: rotateX(360deg) rotateY(180deg) translateZ(6px); }
-      100% { transform: rotateX(720deg) rotateY(360deg) translateZ(0px); }
-    }
-
-    .coin-face {
-      position: absolute;
-      inset: 0;
-      border-radius: 50%;
-      backface-visibility: hidden;
-      -webkit-backface-visibility: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    /* Mặt ĐỎ (value = 1) */
-    .coin-face.front-red {
-      background: radial-gradient(circle at 32% 26%, #fca5a5 0%, #ef4444 35%, #b91c1c 78%, #7f1d1d 100%);
-      border: 2px solid #fecaca;
-      box-shadow:
-        0 2px 0 #7f1d1d,
-        inset 0 2px 3px rgba(255, 255, 255, 0.72),
-        inset 0 -3px 4px rgba(69, 10, 10, 0.65);
-      transform: translateZ(1.6px);
-    }
-    .coin-face.front-red::after {
-      content: "";
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
-      border: 1px dashed rgba(254, 226, 226, 0.75);
-    }
-    /* Mặt TRẮNG (value = 0) */
-    .coin-face.back-white {
-      background: radial-gradient(circle at 32% 26%, #ffffff 0%, #f8fafc 58%, #cbd5e1 92%, #94a3b8 100%);
-      border: 2px solid #ffffff;
-      box-shadow:
-        0 2px 0 #94a3b8,
-        inset 0 2px 4px #ffffff,
-        inset 0 -3px 4px rgba(51, 65, 85, 0.35);
-      transform: rotateY(180deg) translateZ(1.6px);
-    }
-    .coin-face.back-white::after {
-      content: "";
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
-      border: 1px dashed rgba(148, 163, 184, 0.65);
-    }
-
-    /* Ô TRÒN KẾT QUẢ VỊ 3D GÓC PHẢI TRÊN CỦA ĐĨA */
-    .score-badge-circle {
-      position: absolute;
-      top: -2px;
-      right: -2px;
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 30% 25%, #ef4444 0%, #b91c1c 78%, #7f1d1d 100%);
-      border: 2px solid #fef08a;
-      color: #ffffff;
-      font-size: 13px;
-      font-weight: 950;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 24;
-      box-shadow:
-        0 6px 14px rgba(0, 0, 0, 0.85),
-        inset 0 2px 3px rgba(255, 255, 255, 0.55);
-      font-variant-numeric: tabular-nums;
-    }
-    .score-badge-circle.visible {
-      display: flex;
-      animation: popScore3D 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    @keyframes popScore3D {
-      0%   { transform: scale(0.2) rotate(-25deg); opacity: 0; }
-      70%  { transform: scale(1.16) rotate(5deg); opacity: 1; }
-      100% { transform: scale(1) rotate(0deg); opacity: 1; }
-    }
-
-    /* =====================================================================
-       BÁT SỨ VÒM 3D + TƯƠNG TÁC KÉO NẶN BÁT BẰNG NGÓN TAY / CHUỘT
-       ===================================================================== */
-    .ceramic-bowl {
-      position: absolute;
-      inset: 0;
-      margin: auto;
-      width: 120px;
-      height: 120px;
-      border-radius: 50%;
-      background:
-        radial-gradient(circle at 32% 24%, #ffffff 0%, #fef9c3 18%, #e2e8f0 52%, #94a3b8 82%, #334155 100%);
-      box-shadow:
-        0 14px 26px rgba(0, 0, 0, 0.82),
-        0 3px 0 #475569,
-        inset 0 5px 12px rgba(255, 255, 255, 0.98),
-        inset 0 -10px 18px rgba(15, 23, 42, 0.65),
-        0 0 0 2px rgba(253, 224, 71, 0.72);
-      border: 2px solid #fef08a;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      z-index: 20;
-      cursor: pointer;
-      touch-action: manipulation;
-      transform: translate3d(0, 0, 0) rotateZ(0deg) scale(1);
-      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.42s ease;
-      opacity: 1;
-      backface-visibility: hidden;
-    }
-    .ceramic-bowl::before {
-      content: "";
-      position: absolute;
-      inset: 10px;
-      border-radius: 50%;
-      border: 1.5px dashed rgba(180, 83, 9, 0.42);
-      pointer-events: none;
-    }
-    .ceramic-bowl::after {
-      content: "";
-      position: absolute;
-      top: 10px;
-      left: 18px;
-      width: 48px;
-      height: 22px;
-      border-radius: 50%;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.92), transparent);
-      transform: rotate(-24deg);
-      pointer-events: none;
-    }
-    .bowl-base-ring {
-      width: 58px;
-      height: 58px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 35% 30%, #7f1d1d 0%, #450a0a 65%, #1c0505 100%);
-      border: 2px solid #fde047;
-      box-shadow:
-        inset 0 3px 7px rgba(0, 0, 0, 0.82),
-        0 2px 8px rgba(0, 0, 0, 0.55),
-        0 0 12px rgba(253, 224, 71, 0.45);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 7.8px;
       font-weight: 950;
       color: #fef08a;
-      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+      background: rgba(15, 10, 4, 0.78);
+      border: 1px solid rgba(253, 224, 71, 0.55);
+      border-radius: 999px;
+      padding: 3px 12px;
       letter-spacing: 0.4px;
-      line-height: 1.15;
-      text-align: center;
-      padding: 3px;
-      pointer-events: none;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.5);
     }
-    @keyframes hintPulse {
-      from { transform: scale(0.95); }
-      to { transform: scale(1.06); }
-    }
-
-    /* HIỆU ỨNG XÓC BÁT 3D MẠNH MẼ */
-    .plate-arena.shake-once {
-      animation: arenaShake3D 0.68s cubic-bezier(0.36, 0.07, 0.19, 0.97) 1;
-    }
-    @keyframes arenaShake3D {
-      0%   { transform: translate3d(0, 0, 0) rotateZ(0deg) scale(1); }
-      15%  { transform: translate3d(-7px, -5px, 0) rotateZ(-7deg) scale(1.04); }
-      30%  { transform: translate3d(7px, 4px, 0) rotateZ(7deg) scale(1.05); }
-      45%  { transform: translate3d(-6px, 5px, 0) rotateZ(-5deg) scale(1.04); }
-      62%  { transform: translate3d(6px, -4px, 0) rotateZ(5deg) scale(1.03); }
-      80%  { transform: translate3d(-2px, 2px, 0) rotateZ(-2deg) scale(1.01); }
-      100% { transform: translate3d(0, 0, 0) rotateZ(0deg) scale(1); }
-    }
-
-    .ceramic-bowl.opened {
-      transform: translate3d(96px, -78px, 0) rotateZ(28deg) scale(0.76);
-      opacity: 0;
-      pointer-events: none;
-    }
-
-    .hub-timer-pill {
+    .mini-icon-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: rgba(15, 10, 4, 0.75);
+      border: 1px solid rgba(253, 224, 71, 0.5);
+      color: #fde68a;
       font-size: 11px;
       font-weight: 900;
-      color: #fde68a;
-      background: linear-gradient(180deg, #27272a, #18181b);
-      border: 1px solid rgba(246, 196, 83, 0.62);
-      padding: 2px 11px;
-      border-radius: 999px;
-      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.55);
-      font-variant-numeric: tabular-nums;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
     }
 
-    /* HAI CỘT CHẴN & LẺ 3D */
+    /* 3 CỘT: LONG - 2 LÁ BÀI 3D - HỔ */
+    .arena-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 136px minmax(0, 1fr);
+      align-items: center;
+      gap: 4px;
+      position: relative;
+      z-index: 5;
+    }
+
     .side-col {
       min-width: 0;
       width: 100%;
-      min-height: 118px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: 4px;
-      margin-top: 0;
       padding: 10px 4px;
       border-radius: 18px;
-      background: linear-gradient(180deg, rgba(24, 15, 8, 0.74) 0%, rgba(15, 10, 5, 0.88) 100%);
-      border: 1.5px solid rgba(253, 224, 71, 0.36);
-      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(253, 224, 71, 0.16);
+      background: rgba(15, 10, 4, 0.48);
+      border: 1.5px solid rgba(253, 224, 71, 0.25);
       cursor: pointer;
-      transition: transform 0.12s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      transition: transform 0.14s ease, border-color 0.2s ease, box-shadow 0.2s ease;
     }
     .side-col:active {
       transform: scale(0.95);
     }
     .side-col.selected {
-      background: linear-gradient(180deg, rgba(246, 196, 83, 0.22) 0%, rgba(180, 83, 9, 0.24) 100%);
-      border-color: rgba(253, 224, 71, 0.92);
-      box-shadow: 0 0 16px rgba(246, 196, 83, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      background: rgba(250, 204, 21, 0.22);
+      border-color: #fde047;
+      box-shadow: 0 0 16px rgba(250, 204, 21, 0.45);
     }
-    .side-col.winner-flash {
-      border-color: #34d399;
-      box-shadow: 0 0 24px rgba(52, 211, 153, 0.75), inset 0 0 14px rgba(52, 211, 153, 0.35);
-      animation: winnerPulse 0.65s infinite alternate;
+    .side-col.winner-glow {
+      animation: winnerPulse 0.85s infinite alternate;
+      border-color: #fef08a;
+      background: rgba(250, 204, 21, 0.32);
     }
     @keyframes winnerPulse {
-      from { transform: scale(1); }
-      to { transform: scale(1.03); }
+      from { box-shadow: 0 0 10px rgba(253, 224, 71, 0.5); transform: scale(1); }
+      to { box-shadow: 0 0 24px rgba(253, 224, 71, 0.95); transform: scale(1.03); }
     }
+
     .side-name {
-      font-size: 20px;
+      font-size: 21px;
       font-weight: 950;
       letter-spacing: 0.6px;
       line-height: 1.05;
     }
-    .side-col.tai .side-name {
-      color: #fca5a5;
-      text-shadow: 0 2px 8px rgba(239, 68, 68, 0.45);
+    .side-col.dragon .side-name {
+      color: #18181b;
+      text-shadow: 0 1px 0 #fde047, 0 -1px 0 #fde047, 1px 0 0 #fde047, -1px 0 0 #fde047, 0 3px 8px rgba(0,0,0,0.7);
     }
-    .side-col.xiu .side-name {
-      color: #fde68a;
-      text-shadow: 0 2px 8px rgba(245, 158, 11, 0.45);
+    .side-col.tiger .side-name {
+      color: #ffffff;
+      text-shadow: 0 2px 10px rgba(253, 224, 71, 0.85), 0 2px 6px rgba(0,0,0,0.8);
     }
     .side-pool {
       font-size: 11.5px;
-      font-weight: 900;
-      color: var(--gold-bright);
+      font-weight: 950;
+      color: #ffffff;
+      text-shadow: 0 1px 4px rgba(0,0,0,0.85);
       font-variant-numeric: tabular-nums;
       max-width: 100%;
       overflow: hidden;
@@ -742,7 +320,7 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
     }
     .side-my-bet {
       font-size: 9.5px;
-      font-weight: 800;
+      font-weight: 900;
       color: #6ee7b7;
       min-height: 13px;
       max-width: 100%;
@@ -750,113 +328,230 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    .side-players {
+    .side-cuoc-pill {
+      margin-top: 2px;
+      background: linear-gradient(180deg, #fef08a 0%, #eab308 55%, #b45309 100%);
+      border: 1px solid #fffbeb;
+      color: #422006;
       font-size: 10px;
-      color: #d1d5db;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      gap: 3px;
+      font-weight: 950;
+      padding: 3px 14px;
+      border-radius: 999px;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.5);
     }
 
-    /* HÀNG 5 Ô CƯỢC VỊ 3D */
-    .xd-sub-grid {
-      position: relative;
-      z-index: 10;
-      margin-top: 8px;
-      display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 4px;
-      width: 94%;
-      margin-left: auto;
-      margin-right: auto;
-    }
-    .xd-sub-btn {
-      min-width: 0;
-      min-height: 52px;
-      background: linear-gradient(180deg, rgba(18, 22, 34, 0.88) 0%, rgba(10, 12, 18, 0.94) 100%);
-      border: 1.5px solid rgba(246, 196, 83, 0.4);
-      border-radius: 12px;
-      padding: 4px 2px;
+    /* KHU VỰC 2 LÁ BÀI 3D TRUNG TÂM */
+    .cards-center-col {
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 2px;
-      cursor: pointer;
-      transition: transform 0.12s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      gap: 5px;
     }
-    .xd-sub-btn.center-mid {
-      border-color: rgba(246, 196, 83, 0.78);
-      background: linear-gradient(180deg, rgba(26, 31, 46, 0.92) 0%, rgba(12, 15, 24, 0.96) 100%);
+    .scores-pair-row {
+      width: 100%;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      min-height: 20px;
     }
-    .xd-sub-btn:active {
-      transform: scale(0.94);
-    }
-    .xd-sub-btn.selected {
-      background: linear-gradient(180deg, rgba(246, 196, 83, 0.28), rgba(180, 83, 9, 0.26));
-      border-color: #fde047;
-      box-shadow: 0 0 12px rgba(246, 196, 83, 0.42);
-    }
-    .xd-sub-btn.winner-flash {
-      border-color: #34d399;
-      box-shadow: 0 0 18px rgba(52, 211, 153, 0.85);
-      animation: winnerPulse 0.65s infinite alternate;
-    }
-    .xd-sub-icons {
-      font-size: 9.8px;
-      line-height: 1.1;
-      letter-spacing: -0.6px;
-      white-space: nowrap;
-    }
-    .xd-sub-rate {
-      font-size: 9.5px;
+    .card-score-pill {
+      font-size: 15px;
       font-weight: 950;
-      color: var(--gold-bright);
-      line-height: 1.1;
+      color: #fef08a;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.9);
+      opacity: 0;
+      transform: scale(0.6);
+      transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .xd-sub-mybet {
-      font-size: 8px;
-      font-weight: 800;
-      color: #6ee7b7;
-      min-height: 10px;
-      line-height: 1.1;
-      max-width: 100%;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+    .card-score-pill.visible {
+      opacity: 1;
+      transform: scale(1);
     }
 
-    /* CHIP BAY 3D KHI ĐẶT CƯỢC */
-    .flying-chip {
-      position: fixed;
-      z-index: 999;
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      background: radial-gradient(circle at 30% 25%, #fef08a 0%, #f59e0b 58%, #92400e 100%);
-      border: 2px dashed #ffffff;
-      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.72), inset 0 2px 3px rgba(255, 255, 255, 0.75);
-      color: #111827;
-      font-size: 8.5px;
-      font-weight: 950;
+    .cards-stage-3d {
       display: flex;
       align-items: center;
       justify-content: center;
-      pointer-events: none;
-      transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.42s ease;
+      gap: 6px;
+      perspective: 1100px;
+    }
+    .card-3d-wrap {
+      width: 62px;
+      height: 88px;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+      border-radius: 8px;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.72);
+    }
+    .card-3d-wrap.flipped {
+      transform: rotateY(180deg) scale(1.04);
+    }
+    .card-3d-wrap.dealing-anim {
+      animation: dealCardPop 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes dealCardPop {
+      0% { transform: translateY(-22px) scale(0.75) rotateZ(-8deg); opacity: 0.3; }
+      100% { transform: translateY(0) scale(1) rotateZ(0deg); opacity: 1; }
     }
 
-    /* THANH CHỌN CHIP TIỀN 3D */
+    .card-face-3d {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .card-back-3d {
+      background:
+        radial-gradient(circle at 50% 50%, #991b1b 0%, #450a0a 75%, #1c1917 100%);
+      border: 2px solid #fde047;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 0 10px rgba(253, 224, 71, 0.4);
+    }
+    .card-back-3d::after {
+      content: "🐉🐯";
+      font-size: 16px;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.8));
+    }
+
+    .card-front-3d {
+      background: linear-gradient(160deg, #ffffff 0%, #f8fafc 70%, #e2e8f0 100%);
+      transform: rotateY(180deg);
+      border: 1.5px solid #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 4px 5px;
+    }
+    .card-front-3d.red { color: #dc2626; }
+    .card-front-3d.black { color: #0f172a; }
+
+    .c-corner {
+      font-size: 12px;
+      font-weight: 950;
+      line-height: 0.95;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: fit-content;
+    }
+    .c-corner.bot {
+      align-self: flex-end;
+      transform: rotate(180deg);
+    }
+    .c-suit-mid {
+      font-size: 25px;
+      line-height: 1;
+      align-self: center;
+      filter: drop-shadow(0 1px 1px rgba(0,0,0,0.18));
+    }
+
+    /* Ô CỬA HÒA (TIE 1:8) NẰM GỌN DƯỚI 2 LÁ BÀI */
+    .tie-center-box {
+      width: 100%;
+      background: linear-gradient(180deg, rgba(6, 78, 59, 0.88) 0%, rgba(2, 44, 34, 0.95) 100%);
+      border: 1.5px solid #34d399;
+      border-radius: 10px;
+      padding: 3px 6px;
+      text-align: center;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.55);
+      transition: transform 0.12s ease;
+    }
+    .tie-center-box:active {
+      transform: scale(0.95);
+    }
+    .tie-center-box.selected {
+      border-color: #fde047;
+      box-shadow: 0 0 12px rgba(52, 211, 153, 0.75);
+    }
+    .tie-title {
+      font-size: 10px;
+      font-weight: 950;
+      color: #6ee7b7;
+      letter-spacing: 0.3px;
+    }
+    .tie-pool {
+      font-size: 9.5px;
+      font-weight: 800;
+      color: #fef08a;
+    }
+
+    /* THANH THÔNG SỐ NGƯỜI CHƠI + ĐỒNG HỒ Ở GIỮA */
+    .bottom-players-bar {
+      margin-top: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      font-size: 11px;
+      font-weight: 900;
+      color: #fef9c3;
+      position: relative;
+      z-index: 5;
+    }
+    .timer-pill-3d {
+      background: rgba(15, 10, 4, 0.85);
+      border: 1.5px solid #fde047;
+      color: #fde047;
+      padding: 2px 12px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 950;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.6);
+    }
+
+    /* THANH SOI CẦU 16 CHẤM */
+    .bead-track {
+      margin: 7px auto 0;
+      background: rgba(15, 10, 4, 0.88);
+      border: 1px solid rgba(253, 224, 71, 0.32);
+      border-radius: 999px;
+      padding: 4px 7px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 3px;
+      width: 100%;
+      position: relative;
+      z-index: 5;
+    }
+    .bead-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #27272a;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      flex-shrink: 0;
+    }
+    .bead-dot.dragon {
+      background: radial-gradient(circle at 35% 30%, #f87171, #991b1b);
+      border-color: #fecaca;
+    }
+    .bead-dot.tiger {
+      background: radial-gradient(circle at 35% 30%, #fde047, #b45309);
+      border-color: #fef9c3;
+    }
+    .bead-dot.tie {
+      background: radial-gradient(circle at 35% 30%, #34d399, #065f46);
+      border-color: #a7f3d0;
+    }
+    .bead-dot.latest {
+      box-shadow: 0 0 0 2px #ffffff;
+    }
+
+    /* DÃY CHIP TIỀN */
     .controls-card {
       margin-top: 8px;
-      background: rgba(18, 21, 30, 0.96);
+      background: rgba(18, 21, 31, 0.96);
       border: 1.5px solid rgba(246, 196, 83, 0.55);
       border-radius: 16px;
       padding: 8px;
       box-shadow: 0 8px 22px rgba(0, 0, 0, 0.65);
-      display: block;
     }
     .chip-row {
       display: grid;
@@ -864,9 +559,8 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       gap: 6px;
     }
     .chip-btn {
-      background: linear-gradient(180deg, #23293a 0%, #161a26 100%);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      box-shadow: 0 3px 0 #0b0e14, inset 0 1px 0 rgba(255, 255, 255, 0.15);
+      background: var(--panel-2);
+      border: 1px solid rgba(255, 255, 255, 0.14);
       color: var(--text);
       padding: 9px 4px;
       border-radius: 10px;
@@ -876,25 +570,23 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       transition: transform 0.1s ease, background 0.15s ease;
     }
     .chip-btn:active {
-      transform: translateY(2px) scale(0.96);
+      transform: scale(0.95);
     }
     .chip-btn.active {
-      background: linear-gradient(180deg, #fde047 0%, #d97706 100%);
+      background: linear-gradient(135deg, #fde047 0%, #d97706 100%);
       color: #111827;
       border-color: #fef08a;
-      box-shadow: 0 3px 0 #92400e, 0 0 12px rgba(250, 204, 21, 0.45);
     }
     .chip-btn.allin {
       color: #fca5a5;
-      border-color: rgba(239, 68, 68, 0.48);
+      border-color: rgba(239, 68, 68, 0.45);
     }
     .chip-btn.allin.active {
-      background: linear-gradient(180deg, #f87171, #b91c1c);
+      background: linear-gradient(135deg, #ef4444, #b91c1c);
       color: #ffffff;
-      box-shadow: 0 3px 0 #7f1d1d, 0 0 12px rgba(239, 68, 68, 0.5);
     }
     .chip-btn:disabled {
-      opacity: 0.48;
+      opacity: 0.5;
       cursor: not-allowed;
     }
 
@@ -902,14 +594,14 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       margin-top: 8px;
       text-align: center;
       font-size: 12.5px;
-      font-weight: 800;
+      font-weight: 900;
       min-height: 18px;
       color: var(--gold-bright);
     }
     .toast-banner.win { color: #34d399; }
     .toast-banner.lose { color: #f87171; }
 
-    /* BỐ CỤC 70% KHUNG CHAT - 30% TOP THẮNG */
+    /* CHAT LIVE 70% - TOP THẮNG 30% */
     .social-split-grid {
       margin-top: 8px;
       display: grid;
@@ -918,7 +610,7 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       align-items: stretch;
     }
     .chat-card, .top-win-card {
-      background: rgba(18, 21, 30, 0.95);
+      background: rgba(18, 21, 31, 0.95);
       border: 1px solid rgba(246, 196, 83, 0.35);
       border-radius: 14px;
       padding: 7px;
@@ -940,68 +632,40 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       font-size: 10.5px;
       font-weight: 900;
       color: var(--gold-bright);
-      letter-spacing: 0.2px;
       white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
     }
     .section-head-sub {
       font-size: 9.5px;
       font-weight: 700;
       color: #6ee7b7;
-      white-space: nowrap;
     }
     .chat-feed {
-      height: 158px;
+      height: 148px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
       gap: 4px;
       padding-right: 2px;
-      scroll-behavior: smooth;
-    }
-    .chat-feed::-webkit-scrollbar {
-      width: 2.5px;
-    }
-    .chat-feed::-webkit-scrollbar-thumb {
-      background: rgba(246, 196, 83, 0.35);
-      border-radius: 99px;
     }
     .chat-msg {
       font-size: 11px;
       line-height: 1.32;
-      background: rgba(255, 255, 255, 0.035);
+      background: rgba(255, 255, 255, 0.04);
       border-radius: 7px;
       padding: 3.5px 6px;
       word-break: break-word;
-      user-select: text;
     }
     .chat-msg.me {
-      background: rgba(246, 196, 83, 0.14);
-      border: 1px solid rgba(246, 196, 83, 0.3);
-    }
-    .chat-vip {
-      display: inline-block;
-      font-size: 8.5px;
-      font-weight: 900;
-      padding: 0 4px;
-      border-radius: 4px;
-      margin-right: 3px;
-      background: linear-gradient(135deg, #fde047, #d97706);
-      color: #111827;
-      vertical-align: middle;
+      background: rgba(246, 196, 83, 0.15);
+      border: 1px solid rgba(246, 196, 83, 0.32);
     }
     .chat-user {
       font-weight: 800;
       color: #fde047;
       margin-right: 4px;
     }
-    .chat-msg.me .chat-user {
-      color: #6ee7b7;
-    }
-    .chat-text {
-      color: #f3f4f6;
-    }
+    .chat-msg.me .chat-user { color: #6ee7b7; }
+    .chat-text { color: #f3f4f6; }
     .chat-input-row {
       margin-top: 6px;
       display: flex;
@@ -1017,10 +681,6 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       color: #f9fafb;
       font-size: 11px;
       outline: none;
-      user-select: text;
-    }
-    .chat-input:focus {
-      border-color: rgba(246, 196, 83, 0.7);
     }
     .chat-send-btn {
       background: linear-gradient(135deg, #fde047 0%, #d97706 100%);
@@ -1031,13 +691,8 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       font-weight: 900;
       padding: 0 10px;
       cursor: pointer;
-      flex-shrink: 0;
-    }
-    .chat-send-btn:active {
-      transform: scale(0.95);
     }
 
-    /* CỘT TOP THẮNG 30% BÊN PHẢI */
     .top-win-list {
       display: flex;
       flex-direction: column;
@@ -1055,7 +710,7 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       font-size: 10px;
     }
     .top-win-item.rank-1 {
-      background: linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(255, 255, 255, 0.04));
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.24), rgba(255, 255, 255, 0.04));
       border: 1px solid rgba(246, 196, 83, 0.45);
     }
     .top-win-top {
@@ -1081,14 +736,6 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       background: linear-gradient(135deg, #fde047, #d97706);
       color: #111827;
     }
-    .rank-2 .rank-badge {
-      background: linear-gradient(135deg, #e5e7eb, #9ca3af);
-      color: #111827;
-    }
-    .rank-3 .rank-badge {
-      background: linear-gradient(135deg, #fdba74, #c2410c);
-      color: #111827;
-    }
     .top-win-name {
       font-weight: 800;
       color: #f3f4f6;
@@ -1100,57 +747,32 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
     .top-win-amount {
       font-weight: 900;
       color: #34d399;
-      font-variant-numeric: tabular-nums;
       font-size: 9.5px;
       padding-left: 19px;
       white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
     }
 
-    /* HIỆU ỨNG SỐ TIỀN THẮNG BAY NỔI 3D */
-    .floating-win-pop {
+    /* HẠT HIỆU ỨNG PHÁO HOA / XU BAY KHI THẮNG */
+    .fx-particle {
       position: fixed;
-      z-index: 1000;
-      font-size: 15px;
-      font-weight: 950;
-      color: #6ee7b7;
-      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95), 0 0 12px rgba(16, 185, 129, 0.85);
       pointer-events: none;
-      animation: floatWinUp 1.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      z-index: 99;
+      font-size: 18px;
+      animation: flyCoin 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
-    @keyframes floatWinUp {
-      0%   { opacity: 0; transform: translate(-50%, 8px) scale(0.7); }
-      20%  { opacity: 1; transform: translate(-50%, -6px) scale(1.15); }
-      100% { opacity: 0; transform: translate(-50%, -44px) scale(1); }
+    @keyframes flyCoin {
+      0% { transform: translate(0, 0) scale(0.6) rotate(0deg); opacity: 1; }
+      100% { transform: translate(var(--dx), var(--dy)) scale(1.25) rotate(360deg); opacity: 0; }
     }
-    /* ĐỔ BÓNG ĐỘNG DƯỚI BÁT KHI NẶN BÁT 3D */
-    .bowl-lift-shadow {
-      position: absolute;
-      inset: 6px;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(0,0,0,0.68) 25%, rgba(0,0,0,0) 75%);
-      filter: blur(6px);
-      z-index: 14;
-      pointer-events: none;
-      opacity: 0;
-      transition: opacity 0.25s ease, transform 0.25s ease;
-    }
-    .ceramic-bowl.dragging ~ .bowl-lift-shadow,
-    .ceramic-bowl.can-peek ~ .bowl-lift-shadow {
-      opacity: 0.72;
-      transform: translate(6px, 10px) scale(0.95);
-    }
-
   </style>
 </head>
 <body>
   <div class="top-bar">
     <div class="brand-title">
-      <span>⚪ XÓC ĐĨA HUB</span>
+      <span>🐉 LONG HỔ 3D 🐯</span>
     </div>
     <div class="top-actions">
-      <button type="button" class="sound-btn" id="soundToggleBtn" onclick="toggleSoundFX()" title="Bật/Tắt âm thanh">🔊</button>
+      <button type="button" class="sound-btn" id="soundToggleBtn" onclick="toggleAudio()">🔊</button>
       <div class="balance-chip">
         <span>💰</span>
         <span id="balanceDisplay">...</span>
@@ -1165,135 +787,90 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
     </div>
 
     <div class="banner-header">
-      <div class="hero-taixiu">XÓC ĐĨA</div>
+      <div class="hero-longho">LONG HỔ</div>
       <div class="session-meta">
-        <span id="roundCode">#7000001</span>
-        <span class="live-pill">🟢 SERVER CHUNG LIVE</span>
+        <span id="roundCode">#1950001</span>
+        <span class="live-pill">🟢 BÀN 3D LIVE</span>
       </div>
+      <div class="combo-pill" id="comboStreakBadge">🔥 CHUỖI THẮNG x1.0</div>
     </div>
 
-    <!-- BẢNG CẦU XÓC ĐĨA NHỎ NẰM NGOÀI CHIẾU -->
-    <div class="xd-cau-panel">
-      <div class="xd-cau-grid-wrap" id="xdCauWrap">
-        <div class="xd-cau-grid" id="beadTrack"></div>
-      </div>
-      <div class="xd-cau-stats">
-        <div class="xd-cau-labels">
-          <span class="lbl-chan">CHẴN</span>
-          <span class="lbl-le">LẺ</span>
-        </div>
-        <div class="xd-cau-bar">
-          <div class="xd-cau-bar-chan" id="xdChanPct" style="width: 50%;">50%</div>
-          <div class="xd-cau-bar-le" id="xdLePct" style="width: 50%;">50%</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- KHUNG BÀN CƯỢC 3D -->
     <div class="table-board" id="tableBoard">
-      <canvas id="fxCanvas"></canvas>
-
-      <div class="status-strip" id="statusStrip" style="margin-bottom: 4px;">BẮT ĐẦU CƯỢC</div>
+      <div class="board-top-row">
+        <button type="button" class="mini-icon-btn" onclick="showRulesToast()" title="Luật chơi">?</button>
+        <div class="status-strip" id="statusStrip">ĐANG NHẬN CƯỢC</div>
+        <button type="button" class="mini-icon-btn" onclick="syncServerState(true)" title="Làm mới">↻</button>
+      </div>
 
       <div class="arena-row">
-        <!-- CỘT CHẴN -->
-        <div class="side-col tai" id="colTAI" onclick="placeDirectBet('TAI', event)">
-          <div class="side-name">CHẴN</div>
-          <div class="side-pool" id="poolTAI">0</div>
-          <div class="side-my-bet" id="myBetTAI"></div>
-          <div class="side-players">👤 <span id="cntTAI">0</span></div>
+        <!-- CỬA LONG -->
+        <div class="side-col dragon" id="colDRAGON" onclick="placeDirectBet('DRAGON')">
+          <div class="side-name">LONG</div>
+          <div class="side-pool" id="poolDRAGON">0</div>
+          <div class="side-my-bet" id="myBetDRAGON"></div>
+          <div class="side-cuoc-pill">CƯỢC</div>
         </div>
 
-        <!-- TRUNG TÂM: ĐĨA 3D + 4 QUÂN VỊ 3D + BÁT KÉO NẶN TƯƠNG TÁC -->
-        <div class="center-col">
-          <div class="plate-arena bowl-covered" id="plateArena">
-            <div class="ceramic-plate" id="ceramicPlate">
-              <div class="ceramic-plate-inner">
-                <div class="coin-slot coin-slot-1">
-                  <div class="coin-shadow"></div>
-                  <div class="coin-3d" id="coin1"></div>
-                </div>
-                <div class="coin-slot coin-slot-2">
-                  <div class="coin-shadow"></div>
-                  <div class="coin-3d" id="coin2"></div>
-                </div>
-                <div class="coin-slot coin-slot-3">
-                  <div class="coin-shadow"></div>
-                  <div class="coin-3d" id="coin3"></div>
-                </div>
-                <div class="coin-slot coin-slot-4">
-                  <div class="coin-shadow"></div>
-                  <div class="coin-3d" id="coin4"></div>
-                </div>
-              </div>
-            </div>
-
-            <div class="score-badge-circle" id="scoreCircleBadge">2Đ</div>
-
-            <div class="ceramic-bowl" id="ceramicBowl">
-              <div class="bowl-base-ring">GAME BÀI<br>HUB</div>
-              </div>
-            <div class="bowl-lift-shadow" id="bowlLiftShadow"></div>
+        <!-- TRUNG TÂM: 2 LÁ BÀI 3D + ĐIỂM + CỬA HÒA -->
+        <div class="cards-center-col">
+          <div class="scores-pair-row">
+            <span class="card-score-pill" id="scoreDragon">0</span>
+            <span class="card-score-pill" id="scoreTiger">0</span>
           </div>
-          <div class="hub-timer-pill" id="hubTimerBadge">30s</div>
+
+          <div class="cards-stage-3d">
+            <div class="card-3d-wrap" id="cardDragonWrap">
+              <div class="card-face-3d card-back-3d"></div>
+              <div class="card-face-3d card-front-3d" id="cardDragonFront"></div>
+            </div>
+            <div class="card-3d-wrap" id="cardTigerWrap">
+              <div class="card-face-3d card-back-3d"></div>
+              <div class="card-face-3d card-front-3d" id="cardTigerFront"></div>
+            </div>
+          </div>
+
+          <div class="tie-center-box" id="colTIE" onclick="placeDirectBet('TIE')">
+            <div class="tie-title">HÒA (1:8)</div>
+            <div class="tie-pool" id="poolTIE">0</div>
+            <div class="side-my-bet" id="myBetTIE" style="min-height:0;font-size:8.5px;"></div>
+          </div>
         </div>
 
-        <!-- CỘT LẺ -->
-        <div class="side-col xiu" id="colXIU" onclick="placeDirectBet('XIU', event)">
-          <div class="side-name">LẺ</div>
-          <div class="side-pool" id="poolXIU">0</div>
-          <div class="side-my-bet" id="myBetXIU"></div>
-          <div class="side-players"><span id="cntXIU">0</span> 👤</div>
+        <!-- CỬA HỔ -->
+        <div class="side-col tiger" id="colTIGER" onclick="placeDirectBet('TIGER')">
+          <div class="side-name">HỔ</div>
+          <div class="side-pool" id="poolTIGER">0</div>
+          <div class="side-my-bet" id="myBetTIGER"></div>
+          <div class="side-cuoc-pill">CƯỢC</div>
         </div>
       </div>
 
-      <!-- HÀNG 5 Ô CƯỢC VỊ 3D -->
-      <div class="xd-sub-grid">
-        <button type="button" class="xd-sub-btn" id="colW4" onclick="placeDirectBet('W4', event)">
-          <div class="xd-sub-icons">⚪️⚪️⚪️⚪️</div>
-          <div class="xd-sub-rate">1:14.5</div>
-          <div class="xd-sub-mybet" id="myBetW4"></div>
-        </button>
-        <button type="button" class="xd-sub-btn" id="colR4" onclick="placeDirectBet('R4', event)">
-          <div class="xd-sub-icons">🔴🔴🔴🔴</div>
-          <div class="xd-sub-rate">1:14.5</div>
-          <div class="xd-sub-mybet" id="myBetR4"></div>
-        </button>
-        <button type="button" class="xd-sub-btn center-mid" id="colR2W2" onclick="placeDirectBet('R2W2', event)">
-          <div class="xd-sub-icons">🔴🔴⚪️⚪️</div>
-          <div class="xd-sub-rate">1:2.5</div>
-          <div class="xd-sub-mybet" id="myBetR2W2"></div>
-        </button>
-        <button type="button" class="xd-sub-btn" id="colR3W1" onclick="placeDirectBet('R3W1', event)">
-          <div class="xd-sub-icons">🔴🔴🔴⚪️</div>
-          <div class="xd-sub-rate">1:3.95</div>
-          <div class="xd-sub-mybet" id="myBetR3W1"></div>
-        </button>
-        <button type="button" class="xd-sub-btn" id="colW3R1" onclick="placeDirectBet('W3R1', event)">
-          <div class="xd-sub-icons">⚪️⚪️⚪️🔴</div>
-          <div class="xd-sub-rate">1:3.95</div>
-          <div class="xd-sub-mybet" id="myBetW3R1"></div>
-        </button>
+      <div class="bottom-players-bar">
+        <span><span id="cntDRAGON">62</span> 👤</span>
+        <span class="timer-pill-3d" id="hubTimerBadge">00:25</span>
+        <span>👤 <span id="cntTIGER">62</span></span>
       </div>
+
+      <div class="bead-track" id="beadTrack"></div>
     </div>
 
-    <!-- DÃY CHIP TIỀN 3D -->
-    <div class="controls-card" id="betDrawer">
+    <!-- DÃY CHIP TIỀN -->
+    <div class="controls-card">
       <div class="chip-row" id="chipRow"></div>
     </div>
 
     <div class="toast-banner" id="toastBanner"></div>
 
-    <!-- KHU VỰC DƯỚI: 70% KHUNG CHAT LIVE - 30% TOP THẮNG -->
+    <!-- CHAT LIVE + TOP THẮNG -->
     <div class="social-split-grid">
       <div class="chat-card">
         <div class="section-head-row">
           <div class="section-head-title">💬 CHAT LIVE</div>
-          <div class="section-head-sub" id="onlineChatCount">🟢 128</div>
+          <div class="section-head-sub" id="onlineChatCount">🟢 142</div>
         </div>
         <div class="chat-feed" id="chatFeed"></div>
         <form class="chat-input-row" onsubmit="sendPlayerChat(event)">
-          <input type="text" class="chat-input" id="chatInput" maxlength="90" enterkeyhint="done" placeholder="Nhập nội dung chat..." autocomplete="off" />
+          <input type="text" class="chat-input" id="chatInput" maxlength="90" placeholder="Chém gió cầu Long Hổ..." autocomplete="off" />
           <button type="submit" class="chat-send-btn">Gửi</button>
         </form>
       </div>
@@ -1355,383 +932,12 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
     })();
 
 
-    // =====================================================================
-    // BỘ TẠO ÂM THANH 3D WEB AUDIO API (CHIP, XÓC QUÂN VỊ, MỞ BÁT, THẮNG LỚN)
-    // =====================================================================
-    let soundEnabled = true;
-    let audioCtx = null;
-
-    function ensureAudioCtx() {
-      if (!soundEnabled) return null;
-      if (!audioCtx) {
-        const Ctx = window.AudioContext || window.webkitAudioContext;
-        if (Ctx) audioCtx = new Ctx();
-      }
-      if (audioCtx && audioCtx.state === "suspended") {
-        audioCtx.resume().catch(() => {});
-      }
-      return audioCtx;
-    }
-
-    function toggleSoundFX() {
-      soundEnabled = !soundEnabled;
-      const btn = document.getElementById("soundToggleBtn");
-      if (btn) btn.textContent = soundEnabled ? "🔊" : "🔇";
-      if (soundEnabled) {
-        ensureAudioCtx();
-        playChipSound();
-      }
-    }
-
-    function playChipSound() {
-      const ctx = ensureAudioCtx();
-      if (!ctx) return;
-      const now = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(1480, now);
-      osc.frequency.exponentialRampToValueAtTime(640, now + 0.065);
-      gain.gain.setValueAtTime(0.16, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.075);
-    }
-
-    function playCoinsShakeSound() {
-      const ctx = ensureAudioCtx();
-      if (!ctx) return;
-      const clicks = [0, 0.08, 0.17, 0.27, 0.38, 0.5];
-      clicks.forEach((offset, i) => {
-        const t = ctx.currentTime + offset;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(680 + (i % 3) * 180, t);
-        osc.frequency.exponentialRampToValueAtTime(240, t + 0.04);
-        gain.gain.setValueAtTime(0.13, t);
-        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.045);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(t);
-        osc.stop(t + 0.05);
-      });
-    }
-
-    function playBowlOpenSound() {
-      const ctx = ensureAudioCtx();
-      if (!ctx) return;
-      const now = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(360, now);
-      osc.frequency.exponentialRampToValueAtTime(920, now + 0.18);
-      gain.gain.setValueAtTime(0.15, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.21);
-    }
-
-    function playWinFanfareSound() {
-      const ctx = ensureAudioCtx();
-      if (!ctx) return;
-      const notes = [523.25, 659.25, 783.99, 1046.5];
-      notes.forEach((freq, idx) => {
-        const t = ctx.currentTime + idx * 0.075;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(freq, t);
-        gain.gain.setValueAtTime(0.16, t);
-        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(t);
-        osc.stop(t + 0.25);
-      });
-    }
-
-    // =====================================================================
-    // HỆ THỐNG HẠT 3D PARTICLE & PHÁO HOA TRÊN BÀN CƯỢC (CANVAS FX)
-    // =====================================================================
-    const fxParticles = [];
-    let fxAnimRunning = false;
-
-    function resizeFxCanvas() {
-      const canvas = document.getElementById("fxCanvas");
-      const board = document.getElementById("tableBoard");
-      if (!canvas || !board) return;
-      const rect = board.getBoundingClientRect();
-      canvas.width = Math.max(1, Math.floor(rect.width * (window.devicePixelRatio || 1)));
-      canvas.height = Math.max(1, Math.floor(rect.height * (window.devicePixelRatio || 1)));
-    }
-
-    function spawnBurstParticles(normX, normY, count = 28, palette = ["#fde047", "#f59e0b", "#34d399", "#ef4444", "#ffffff"]) {
-      const canvas = document.getElementById("fxCanvas");
-      if (!canvas) return;
-      resizeFxCanvas();
-      const cx = canvas.width * normX;
-      const cy = canvas.height * normY;
-      const dpr = window.devicePixelRatio || 1;
-
-      for (let i = 0; i < count; i++) {
-        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
-        const speed = (1.8 + Math.random() * 4.5) * dpr;
-        fxParticles.push({
-          x: cx,
-          y: cy,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed - 1.2 * dpr,
-          gravity: 0.12 * dpr,
-          size: (2.2 + Math.random() * 3.2) * dpr,
-          color: palette[i % palette.length],
-          alpha: 1,
-          decay: 0.018 + Math.random() * 0.014,
-          spin: Math.random() * Math.PI * 2,
-          vSpin: (Math.random() - 0.5) * 0.25
-        });
-      }
-      if (!fxAnimRunning) {
-        fxAnimRunning = true;
-        requestAnimationFrame(stepFxCanvas);
-      }
-    }
-
-    function stepFxCanvas() {
-      const canvas = document.getElementById("fxCanvas");
-      if (!canvas) {
-        fxAnimRunning = false;
-        return;
-      }
-      const ctx = canvas.getContext("2d");
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      for (let i = fxParticles.length - 1; i >= 0; i--) {
-        const p = fxParticles[i];
-        p.x += p.vx;
-        p.y += p.vy;
-        p.vy += p.gravity;
-        p.spin += p.vSpin;
-        p.alpha -= p.decay;
-
-        if (p.alpha <= 0) {
-          fxParticles.splice(i, 1);
-          continue;
-        }
-        ctx.save();
-        ctx.globalAlpha = Math.max(0, p.alpha);
-        ctx.translate(p.x, p.y);
-        ctx.rotate(p.spin);
-        ctx.fillStyle = p.color;
-        ctx.shadowColor = p.color;
-        ctx.shadowBlur = 8;
-        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.72);
-        ctx.restore();
-      }
-
-      if (fxParticles.length > 0) {
-        requestAnimationFrame(stepFxCanvas);
-      } else {
-        fxAnimRunning = false;
-      }
-    }
-
-    function animateFlyingChip(side, chipLabel, clickEvent) {
-      const targetEl = document.getElementById("col" + side);
-      const activeChipEl = document.querySelector(".chip-btn.active") || document.getElementById("chipRow");
-      if (!targetEl || !activeChipEl) return;
-
-      const startRect = activeChipEl.getBoundingClientRect();
-      const endRect = targetEl.getBoundingClientRect();
-
-      const startX = startRect.left + startRect.width / 2;
-      const startY = startRect.top + startRect.height / 2;
-      const endX = (clickEvent && clickEvent.clientX) ? clickEvent.clientX : (endRect.left + endRect.width / 2);
-      const endY = (clickEvent && clickEvent.clientY) ? clickEvent.clientY : (endRect.top + endRect.height / 2);
-
-      const chip = document.createElement("div");
-      chip.className = "flying-chip";
-      chip.textContent = chipLabel;
-      chip.style.left = startX + "px";
-      chip.style.top = startY + "px";
-      chip.style.transform = "translate(-50%, -50%) scale(0.85)";
-      document.body.appendChild(chip);
-
-      requestAnimationFrame(() => {
-        const dx = endX - startX;
-        const dy = endY - startY;
-        chip.style.transform = \`translate(calc(-50% + \${dx}px), calc(-50% + \${dy}px)) scale(1.08) rotate(22deg)\`;
-        chip.style.opacity = "0.15";
-      });
-
-      setTimeout(() => {
-        if (chip.parentNode) chip.parentNode.removeChild(chip);
-      }, 440);
-    }
-
-    // =====================================================================
-    // DỰNG 4 QUÂN VỊ 3D 2 MẶT (ĐỎ / TRẮNG) & LẬT ĐÚNG MẶT KẾT QUẢ
-    // =====================================================================
-    function init3DCoins() {
-      ["coin1", "coin2", "coin3", "coin4"].forEach((id, idx) => {
-        const el = document.getElementById(id);
-        if (el) {
-          el.innerHTML = \`<div class="coin-face front-red"></div><div class="coin-face back-white"></div>\`;
-          setCoinValue(id, [1, 0, 1, 0][idx], idx);
-        }
-      });
-    }
-
-    function setCoinValue(id, val, indexOffset = 0, roundSeed = 0) {
-      const el = document.getElementById(id);
-      if (!el) return;
-      el.classList.remove("flipping");
-      // val === 1 => mặt đỏ (rotateY = 0deg), val === 0 => mặt trắng (rotateY = 180deg)
-      const baseRy = val === 1 ? 0 : 180;
-      const hash = ((roundSeed * 31 + indexOffset * 17) % 29) - 14;
-      const zAngles = [-14 + hash, 16 - hash, 12 + hash, -18 - hash];
-      const rz = zAngles[indexOffset % zAngles.length];
-      const tiltX = indexOffset % 2 === 0 ? 18 : -16;
-      const jitterX = ((roundSeed + indexOffset * 7) % 5) - 2;
-      const jitterY = ((roundSeed * 3 + indexOffset * 5) % 5) - 2;
-      el.style.transform = \`translate3d(\${jitterX}px, \${jitterY}px, 2px) rotateZ(\${rz}deg) rotateX(\${tiltX}deg) rotateY(\${baseRy}deg)\`;
-    }
-
-    function setAllCoinsFlipping(isFlipping) {
-      ["coin1", "coin2", "coin3", "coin4"].forEach((id) => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        if (isFlipping) el.classList.add("flipping");
-        else el.classList.remove("flipping");
-      });
-    }
-
-    // =====================================================================
-    // TƯƠNG TÁC MỞ BÁT TỰ ĐỘNG & CHẠM MỞ NHANH (KHÔNG KÉO NẶN BÁT)
-    // =====================================================================
-    let bowlManuallyOpened = false;
-    let resultRevealTimer = null;
-
-    function initBowlDragInteraction() {
-      const bowl = document.getElementById("ceramicBowl");
-      if (!bowl) return;
-      bowl.addEventListener("click", () => {
-        if (!serverState || serverState.phase !== "RESULT") return;
-        if (!lockedResultByRound.has(serverState.roundId)) return;
-        if (bowlManuallyOpened || bowl.classList.contains("opened")) return;
-        if (resultRevealTimer) {
-          clearTimeout(resultRevealTimer);
-          resultRevealTimer = null;
-        }
-        revealBowlNow(true);
-      });
-    }
-
-    function clearWinnerHighlights() {
-      ["TAI", "XIU", "W4", "R4", "R3W1", "W3R1", "R2W2"].forEach((k) => {
-        const el = document.getElementById("col" + k);
-        if (el) el.classList.remove("winner-flash");
-      });
-    }
-
-    function applyWinnerHighlights(coins) {
-      clearWinnerHighlights();
-      if (!Array.isArray(coins) || coins.length !== 4) return;
-      const redCnt = coins.reduce((s, v) => s + v, 0);
-      const isEven = redCnt % 2 === 0;
-      const mainEl = document.getElementById(isEven ? "colTAI" : "colXIU");
-      if (mainEl) mainEl.classList.add("winner-flash");
-
-      let subKey = "R2W2";
-      if (redCnt === 0) subKey = "W4";
-      else if (redCnt === 4) subKey = "R4";
-      else if (redCnt === 3) subKey = "R3W1";
-      else if (redCnt === 1) subKey = "W3R1";
-      const subEl = document.getElementById("col" + subKey);
-      if (subEl) subEl.classList.add("winner-flash");
-    }
-
-    function spawnFloatingWinPop(text) {
-      const arena = document.getElementById("plateArena");
-      if (!arena) return;
-      const rect = arena.getBoundingClientRect();
-      const el = document.createElement("div");
-      el.className = "floating-win-pop";
-      el.textContent = text;
-      el.style.left = (rect.left + rect.width / 2) + "px";
-      el.style.top = (rect.top + rect.height / 2) + "px";
-      document.body.appendChild(el);
-      setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 1400);
-    }
-
-    function revealBowlNow(fromUserAction = false) {
-      const bowl = document.getElementById("ceramicBowl");
-      const arena = document.getElementById("plateArena");
-      const scoreCircle = document.getElementById("scoreCircleBadge");
-      const plate = document.getElementById("ceramicPlate");
-      if (!bowl) return;
-
-      const verifiedCoins = serverState ? lockedResultByRound.get(serverState.roundId) : null;
-      if (!verifiedCoins || verifiedCoins.length !== 4) return;
-
-      const wasClosed = !bowl.classList.contains("opened");
-      bowlManuallyOpened = true;
-      if (arena) arena.classList.remove("bowl-covered");
-      bowl.style.transform = "";
-      bowl.classList.add("opened");
-      scoreCircle.classList.add("visible");
-
-      if (wasClosed) {
-        playBowlOpenSound();
-        if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred("medium");
-        applyWinnerHighlights(verifiedCoins);
-        const redCnt = verifiedCoins.reduce((s, v) => s + v, 0);
-        const isEven = redCnt % 2 === 0;
-        if (plate) plate.classList.add("win-glow");
-        spawnBurstParticles(isEven ? 0.2 : 0.8, 0.38, 26, isEven ? ["#ef4444", "#fde047", "#ffffff"] : ["#fde047", "#38bdf8", "#ffffff"]);
-        if (redCnt === 4 || redCnt === 0) {
-          spawnBurstParticles(0.5, 0.34, 42, ["#fde047", "#f59e0b", "#ef4444", "#ffffff"]);
-        }
-      }
-
-      if (serverState && serverState.settlement && lastSettledRound !== serverState.roundId) {
-        lastSettledRound = serverState.roundId;
-        const st = serverState.settlement;
-        if (st.payout > 0) {
-          setToast(\`🎉 CHÚC MỪNG BẠN THẮNG +\${fmtMoney(st.payout)}!\`, "win");
-          spawnFloatingWinPop("+" + fmtMoney(st.payout));
-          playWinFanfareSound();
-          spawnBurstParticles(0.5, 0.42, 46, ["#34d399", "#fde047", "#f59e0b", "#ffffff"]);
-          if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
-        } else if (st.totalBet > 0) {
-          setToast(\`😢 Chưa may mắn phiên này (-\${fmtMoney(st.totalBet)})\`, "lose");
-        }
-        bumpLeaderboardOnRoundResult();
-      }
-    }
-
     const urlParams = new URLSearchParams(window.location.search);
     function resolveTelegramUserId() {
       if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id) {
         const id = String(tg.initDataUnsafe.user.id);
         try { localStorage.setItem("gbh_tg_uid", id); } catch (e) {}
         return id;
-      }
-      if (tg && tg.initData) {
-        try {
-          const p = new URLSearchParams(tg.initData);
-          const u = JSON.parse(p.get("user") || "{}");
-          if (u && u.id) {
-            const id = String(u.id);
-            try { localStorage.setItem("gbh_tg_uid", id); } catch (e) {}
-            return id;
-          }
-        } catch (e) {}
       }
       const q = urlParams.get("uid") || "";
       if (q && q !== "undefined" && q !== "null" && q !== "guest_demo") {
@@ -1748,22 +954,50 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       return (tg && tg.initData) ? tg.initData : "";
     }
 
+    // Âm thanh Web Audio API tổng hợp (tiếng chip, lật bài, thắng lớn)
+    let soundEnabled = true;
+    let audioCtx = null;
+    function playTone(freq, type = "sine", duration = 0.08, gainVal = 0.08) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+    function toggleAudio() {
+      soundEnabled = !soundEnabled;
+      document.getElementById("soundToggleBtn").textContent = soundEnabled ? "🔊" : "🔇";
+      if (soundEnabled) playTone(660, "triangle", 0.09, 0.08);
+    }
+
     let selectedChip = 10000;
     let lastRenderedRound = -1;
     let lastSettledRound = -1;
-    let lockedResultByRound = new Map();
     let serverState = null;
     let isSubmitting = false;
+    let pendingBetsCount = 0;
+    let serverTimeOffsetMs = 0;
+    let isSyncingNow = false;
 
     const CHIPS = [
-      { value: 10000, label: "10K", short: "10K" },
-      { value: 20000, label: "20K", short: "20K" },
-      { value: 50000, label: "50K", short: "50K" },
-      { value: 100000, label: "100K", short: "100K" },
-      { value: 200000, label: "200K", short: "200K" },
-      { value: 500000, label: "500K", short: "500K" },
-      { value: 1000000, label: "1M", short: "1M" },
-      { value: "ALL", label: "🔥 ALL IN", short: "ALL IN", allin: true }
+      { value: 10000, label: "10K" },
+      { value: 20000, label: "20K" },
+      { value: 50000, label: "50K" },
+      { value: 100000, label: "100K" },
+      { value: 200000, label: "200K" },
+      { value: 500000, label: "500K" },
+      { value: 1000000, label: "1M" },
+      { value: "ALL", label: "🔥 ALL IN", allin: true }
     ];
 
     function fmtNum(n) {
@@ -1772,115 +1006,28 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
     function fmtMoney(n) {
       return fmtNum(n) + "đ";
     }
-    function getChipShortLabel(val) {
-      const found = CHIPS.find(c => c.value === val);
-      return found ? found.short : fmtNum(val);
-    }
 
-    function getXocDiaSymbolInfo(item) {
-      let redCount = 2;
-      if (typeof item === "object" && item !== null && typeof item.redCount === "number") {
-        redCount = item.redCount;
-      } else if (typeof item === "number") {
-        redCount = item;
-      }
-      if (redCount === 4) return { label: "4", isChan: true };
-      if (redCount === 0) return { label: "0", isChan: true };
-      if (redCount === 2) return { label: "2", isChan: true };
-      if (redCount === 3) return { label: "1", isChan: false };
-      return { label: "3", isChan: false };
+    function renderCardFace(elId, card) {
+      const el = document.getElementById(elId);
+      if (!el || !card) return;
+      const isRed = card.suit === "♥" || card.suit === "♦";
+      el.className = "card-face-3d card-front-3d " + (isRed ? "red" : "black");
+      el.innerHTML = \`
+        <div class="c-corner"><span>\${card.label}</span><span>\${card.suit}</span></div>
+        <div class="c-suit-mid">\${card.suit}</div>
+        <div class="c-corner bot"><span>\${card.label}</span><span>\${card.suit}</span></div>
+      \`;
     }
 
     function renderBeads(history) {
       const track = document.getElementById("beadTrack");
-      if (!track) return;
-      const fallback = [2,3,3,3,2,2,3,2,3,3,3,1,4,2,1,4,2,1,2,3,3,3,2,2,2,0,2,0,3,1,2,2,2,4,0,2,2,1,3,1,1,1,3,0];
-      const rawList = Array.isArray(history) && history.length ? history : fallback;
-      const items = rawList.map(getXocDiaSymbolInfo);
-
-      const chanTotal = items.filter(x => x.isChan).length;
-      const total = items.length || 1;
-      const chanPct = Math.round((chanTotal / total) * 100);
-      const lePct = 100 - chanPct;
-      const chanEl = document.getElementById("xdChanPct");
-      const leEl = document.getElementById("xdLePct");
-      if (chanEl) {
-        chanEl.style.width = chanPct + "%";
-        chanEl.textContent = chanPct + "%";
-      }
-      if (leEl) {
-        leEl.style.width = lePct + "%";
-        leEl.textContent = lePct + "%";
-      }
-
-      const ROWS = 6;
-      const grid = [];
-      const ensureCol = (c) => {
-        while (grid.length <= c) grid.push(new Array(ROWS).fill(null));
-      };
-
-      let curCol = 0;
-      let curRow = 0;
-      let lastSide = null;
-      let streakStartCol = 0;
-
-      items.forEach((info, idx) => {
-        const isLast = idx === items.length - 1;
-        if (lastSide === null) {
-          curCol = 0;
-          curRow = 0;
-          streakStartCol = 0;
-        } else if (info.isChan === lastSide) {
-          if (curRow + 1 < ROWS) {
-            ensureCol(curCol);
-            if (!grid[curCol][curRow + 1]) {
-              curRow += 1;
-            } else {
-              curCol += 1;
-            }
-          } else {
-            curCol += 1;
-          }
-        } else {
-          streakStartCol += 1;
-          curCol = streakStartCol;
-          curRow = 0;
-          ensureCol(curCol);
-          while (grid[curCol][0]) {
-            streakStartCol += 1;
-            curCol = streakStartCol;
-            ensureCol(curCol);
-          }
-        }
-        ensureCol(curCol);
-        grid[curCol][curRow] = { ...info, isLast };
-        lastSide = info.isChan;
-      });
-
-      const minCols = 18;
-      while (grid.length < minCols) {
-        grid.push(new Array(ROWS).fill(null));
-      }
-
-      let html = "";
-      for (let c = 0; c < grid.length; c++) {
-        for (let r = 0; r < ROWS; r++) {
-          const cell = grid[c][r];
-          if (cell) {
-            const cls = cell.isChan ? "chan" : "le";
-            const lastCls = cell.isLast ? " latest" : "";
-            html += \`<div class="xd-cau-cell"><span class="xd-cau-bead \${cls}\${lastCls}">\${cell.label}</span></div>\`;
-          } else {
-            html += \`<div class="xd-cau-cell"></div>\`;
-          }
-        }
-      }
-      track.innerHTML = html;
-      const wrap = document.getElementById("xdCauWrap");
-      if (wrap) wrap.scrollLeft = wrap.scrollWidth;
+      const list = Array.isArray(history) && history.length ? history : ["D","T","D","D","T","E","D","T","T","D","D","T","D","T","D","T"];
+      track.innerHTML = list.slice(-16).map((v, idx, arr) => {
+        const cls = v === "D" ? "dragon" : (v === "T" ? "tiger" : "tie");
+        const isLast = idx === arr.length - 1 ? "latest" : "";
+        return \`<span class="bead-dot \${cls} \${isLast}"></span>\`;
+      }).join("");
     }
-
-    let pendingBetsCount = 0;
 
     function renderChips() {
       const row = document.getElementById("chipRow");
@@ -1895,23 +1042,37 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       \`).join("");
     }
 
-    function selectChipAmount(chipVal) {
-      selectedChip = chipVal;
-      playChipSound();
+    function selectChipAmount(val) {
+      selectedChip = val;
+      playTone(520, "triangle", 0.06, 0.07);
       if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
       renderChips();
     }
 
-    async function placeDirectBet(side, clickEvent) {
-      if (!serverState || !serverState.canBet) {
-        setToast("⛔ Đã hết thời gian đặt cược phiên này!", "lose");
-        return;
+    function spawnWinParticles() {
+      const icons = ["🪙", "✨", "💰", "🔥"];
+      for (let i = 0; i < 16; i++) {
+        const p = document.createElement("div");
+        p.className = "fx-particle";
+        p.textContent = icons[i % icons.length];
+        p.style.left = (35 + Math.random() * 30) + "vw";
+        p.style.top = (32 + Math.random() * 14) + "vh";
+        p.style.setProperty("--dx", ((Math.random() - 0.5) * 220) + "px");
+        p.style.setProperty("--dy", (-80 - Math.random() * 160) + "px");
+        document.body.appendChild(p);
+        setTimeout(() => p.remove(), 1200);
       }
-      if (!selectedChip) {
-        setToast("⚠️ Vui lòng chọn chip tiền bên dưới trước!", "lose");
-        return;
-      }
+    }
 
+    function showRulesToast() {
+      setToast("📖 Luật: A=1 ... K=13. Long/Hổ 1 ăn 1.95 | Hòa 1 ăn 8 (hoàn 50% Long/Hổ)", "");
+    }
+
+    async function placeDirectBet(side) {
+      if (!serverState || !serverState.canBet) {
+        setToast("⛔ Đã khóa sổ cược phiên này!", "lose");
+        return;
+      }
       const chosenChip = selectedChip;
       const curBal = Number(serverState.balance || 0);
       const estAmount = chosenChip === "ALL" ? curBal : Number(chosenChip || 0);
@@ -1920,59 +1081,42 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
         return;
       }
 
-      const XD_SIDE_NAMES = {
-        TAI: "CHẴN",
-        XIU: "LẺ",
-        W4: "4 TRẮNG ⚪️⚪️⚪️⚪️",
-        R4: "4 ĐỎ 🔴🔴🔴🔴",
-        R3W1: "3 ĐỎ 1 TRẮNG 🔴🔴🔴⚪️",
-        W3R1: "3 TRẮNG 1 ĐỎ ⚪️⚪️⚪️🔴",
-        R2W2: "2 ĐỎ 2 TRẮNG 🔴🔴⚪️⚪️"
-      };
-
       const prevSnapshot = {
         balance: curBal,
-        myBetTAI: Number(serverState.myBetTAI || 0),
-        myBetXIU: Number(serverState.myBetXIU || 0),
-        myBetW4: Number(serverState.myBetW4 || 0),
-        myBetR4: Number(serverState.myBetR4 || 0),
-        myBetR3W1: Number(serverState.myBetR3W1 || 0),
-        myBetW3R1: Number(serverState.myBetW3R1 || 0),
-        myBetR2W2: Number(serverState.myBetR2W2 || 0),
-        poolTAI: Number(serverState.poolTAI || 0),
-        poolXIU: Number(serverState.poolXIU || 0),
-        cntTAI: Number(serverState.cntTAI || 0),
-        cntXIU: Number(serverState.cntXIU || 0),
+        myBetDRAGON: Number(serverState.myBetDRAGON || 0),
+        myBetTIGER: Number(serverState.myBetTIGER || 0),
+        myBetTIE: Number(serverState.myBetTIE || 0),
+        poolDRAGON: Number(serverState.poolDRAGON || 0),
+        poolTIGER: Number(serverState.poolTIGER || 0),
+        poolTIE: Number(serverState.poolTIE || 0),
+        cntDRAGON: Number(serverState.cntDRAGON || 0),
+        cntTIGER: Number(serverState.cntTIGER || 0),
       };
 
       serverState.balance = Math.max(0, curBal - estAmount);
-      if (side === "TAI") {
-        if (serverState.myBetTAI === 0) serverState.cntTAI += 1;
-        serverState.myBetTAI += estAmount;
-        serverState.poolTAI += estAmount;
-      } else if (side === "XIU") {
-        if (serverState.myBetXIU === 0) serverState.cntXIU += 1;
-        serverState.myBetXIU += estAmount;
-        serverState.poolXIU += estAmount;
+      if (side === "DRAGON") {
+        if (serverState.myBetDRAGON === 0) serverState.cntDRAGON += 1;
+        serverState.myBetDRAGON += estAmount;
+        serverState.poolDRAGON += estAmount;
+      } else if (side === "TIGER") {
+        if (serverState.myBetTIGER === 0) serverState.cntTIGER += 1;
+        serverState.myBetTIGER += estAmount;
+        serverState.poolTIGER += estAmount;
       } else {
-        serverState["myBet" + side] = Number(serverState["myBet" + side] || 0) + estAmount;
-        if (side === "W4" || side === "R4" || side === "R2W2") {
-          serverState.poolTAI += estAmount;
-        } else {
-          serverState.poolXIU += estAmount;
-        }
+        serverState.myBetTIE += estAmount;
+        serverState.poolTIE += estAmount;
       }
 
-      playChipSound();
-      animateFlyingChip(side, getChipShortLabel(chosenChip), clickEvent);
+      playTone(780, "sine", 0.07, 0.09);
       if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred("light");
-      setToast(\`✅ Cược \${XD_SIDE_NAMES[side] || side} -\${fmtMoney(estAmount)} thành công!\`, "win");
+      const labelMap = { DRAGON: "LONG", TIGER: "HỔ", TIE: "HÒA" };
+      setToast(\`✅ Cược \${labelMap[side]} -\${fmtMoney(estAmount)} thành công!\`, "win");
       updateUI();
 
       pendingBetsCount += 1;
       isSubmitting = true;
       try {
-        const res = await fetch("/api/xocdia/bet", {
+        const res = await fetch("/api/longho/bet", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -1987,15 +1131,10 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
           Object.assign(serverState, prevSnapshot);
           setToast(data.error || "Không thể đặt cược!", "lose");
         } else if (pendingBetsCount <= 1) {
-          if (data.state) {
-            const clk = computeMonotonicClock();
-            data.state.roundId = clk.roundId;
-            data.state.elapsedInRound = clk.elapsed;
-            data.state.phase = clk.phase;
-            data.state.timeLeft = clk.timeLeft;
-            data.state.canBet = clk.canBet;
-            applyServerStateSafely(data.state);
+          if (data.state && typeof data.state.serverNow === "number") {
+            serverTimeOffsetMs = data.state.serverNow - Date.now();
           }
+          serverState = data.state;
           if (typeof data.newBalance === "number") {
             serverState.balance = data.newBalance;
           }
@@ -2010,208 +1149,142 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       }
     }
 
-    function applyServerStateSafely(nextState) {
-      if (!nextState) return;
-      const rId = nextState.roundId;
-      if (
-        nextState.phase === "RESULT" &&
-        Array.isArray(nextState.coins) &&
-        nextState.coins.length === 4 &&
-        (nextState.coinsRoundId === undefined || nextState.coinsRoundId === rId)
-      ) {
-        if (!lockedResultByRound.has(rId)) {
-          lockedResultByRound.set(rId, [...nextState.coins]);
-          if (lockedResultByRound.size > 20) {
-            const oldestKey = lockedResultByRound.keys().next().value;
-            lockedResultByRound.delete(oldestKey);
-          }
-        }
-      }
-      serverState = nextState;
-      if (lockedResultByRound.has(rId)) {
-        serverState.coins = lockedResultByRound.get(rId);
-        serverState.coinsRoundId = rId;
-      } else if (serverState.phase === "BETTING") {
-        serverState.coins = null;
-        serverState.coinsRoundId = null;
-      }
-    }
-
     function setToast(msg, tone = "") {
       const el = document.getElementById("toastBanner");
       el.className = "toast-banner" + (tone ? " " + tone : "");
       el.textContent = msg;
     }
 
-    function triggerSingleBowlShake() {
-      const arena = document.getElementById("plateArena");
-      arena.classList.remove("shake-once");
-      void arena.offsetWidth;
-      arena.classList.add("shake-once");
-      setAllCoinsFlipping(true);
-      playCoinsShakeSound();
-      setTimeout(() => setAllCoinsFlipping(false), 680);
-    }
-
-    function applyLockedCoinsToPlate(coins) {
-      if (!Array.isArray(coins) || coins.length !== 4) return;
-      coins.forEach((v, i) => {
-        setCoinValue("coin" + (i + 1), v, i, serverState ? serverState.roundId : i);
-      });
-      const redCnt = coins.reduce((s, x) => s + x, 0);
-      const scoreCircle = document.getElementById("scoreCircleBadge");
-      if (scoreCircle) {
-        scoreCircle.textContent = redCnt === 0 ? "4T" : (redCnt + "Đ");
-      }
-    }
-
     function updateUI() {
       if (!serverState) return;
 
       document.getElementById("roundCode").textContent = \`#\${serverState.roundId}\`;
-      document.getElementById("poolTAI").textContent = fmtNum(serverState.poolTAI);
-      document.getElementById("poolXIU").textContent = fmtNum(serverState.poolXIU);
-      document.getElementById("cntTAI").textContent = serverState.cntTAI;
-      document.getElementById("cntXIU").textContent = serverState.cntXIU;
+      document.getElementById("poolDRAGON").textContent = fmtNum(serverState.poolDRAGON);
+      document.getElementById("poolTIGER").textContent = fmtNum(serverState.poolTIGER);
+      document.getElementById("poolTIE").textContent = fmtNum(serverState.poolTIE);
+      document.getElementById("cntDRAGON").textContent = serverState.cntDRAGON;
+      document.getElementById("cntTIGER").textContent = serverState.cntTIGER;
 
-      const myTAI = serverState.myBetTAI || 0;
-      const myXIU = serverState.myBetXIU || 0;
-      document.getElementById("myBetTAI").textContent = myTAI > 0 ? \`\${fmtNum(myTAI)}đ\` : "";
-      document.getElementById("myBetXIU").textContent = myXIU > 0 ? \`\${fmtNum(myXIU)}đ\` : "";
+      const myD = serverState.myBetDRAGON || 0;
+      const myT = serverState.myBetTIGER || 0;
+      const myE = serverState.myBetTIE || 0;
+      document.getElementById("myBetDRAGON").textContent = myD > 0 ? \`Cược: \${fmtNum(myD)}đ\` : "";
+      document.getElementById("myBetTIGER").textContent = myT > 0 ? \`Cược: \${fmtNum(myT)}đ\` : "";
+      document.getElementById("myBetTIE").textContent = myE > 0 ? \`Cược: \${fmtNum(myE)}đ\` : "";
 
-      document.getElementById("colTAI").classList.toggle("selected", myTAI > 0);
-      document.getElementById("colXIU").classList.toggle("selected", myXIU > 0);
+      const colD = document.getElementById("colDRAGON");
+      const colT = document.getElementById("colTIGER");
+      const colE = document.getElementById("colTIE");
+      colD.classList.toggle("selected", myD > 0);
+      colT.classList.toggle("selected", myT > 0);
+      colE.classList.toggle("selected", myE > 0);
 
-      const subKeys = ["W4", "R4", "R3W1", "W3R1", "R2W2"];
-      subKeys.forEach((k) => {
-        const betVal = Number(serverState["myBet" + k] || 0);
-        const colEl = document.getElementById("col" + k);
-        const myEl = document.getElementById("myBet" + k);
-        if (myEl) myEl.textContent = betVal > 0 ? fmtNum(betVal) + "đ" : "";
-        if (colEl) colEl.classList.toggle("selected", betVal > 0);
-      });
-
-      const badge = document.getElementById("hubTimerBadge");
+      const dWrap = document.getElementById("cardDragonWrap");
+      const tWrap = document.getElementById("cardTigerWrap");
+      const sDragon = document.getElementById("scoreDragon");
+      const sTiger = document.getElementById("scoreTiger");
       const statusEl = document.getElementById("statusStrip");
-      const bowl = document.getElementById("ceramicBowl");
-      const arena = document.getElementById("plateArena");
-      const plate = document.getElementById("ceramicPlate");
-      const scoreCircle = document.getElementById("scoreCircleBadge");
+      const badge = document.getElementById("hubTimerBadge");
 
       if (lastRenderedRound !== serverState.roundId) {
         lastRenderedRound = serverState.roundId;
-        bowlManuallyOpened = false;
-        if (resultRevealTimer) {
-          clearTimeout(resultRevealTimer);
-          resultRevealTimer = null;
-        }
-        bowl.classList.remove("opened", "can-peek");
-        bowl.style.transform = "";
-        if (arena) arena.classList.add("bowl-covered");
-        if (plate) plate.classList.remove("win-glow");
-        scoreCircle.classList.remove("visible");
-        clearWinnerHighlights();
+        dWrap.classList.remove("flipped");
+        tWrap.classList.remove("flipped");
+        dWrap.classList.remove("dealing-anim");
+        tWrap.classList.remove("dealing-anim");
+        void dWrap.offsetWidth;
+        dWrap.classList.add("dealing-anim");
+        tWrap.classList.add("dealing-anim");
+        sDragon.classList.remove("visible");
+        sTiger.classList.remove("visible");
+        colD.classList.remove("winner-glow");
+        colT.classList.remove("winner-glow");
+        colE.classList.remove("winner-glow");
         setToast("");
-        if (serverState.phase === "BETTING") {
-          triggerSingleBowlShake();
-        }
+        playTone(440, "triangle", 0.1, 0.06);
       }
 
+      const secFmt = String(serverState.timeLeft).padStart(2, "0");
+      badge.textContent = \`00:\${secFmt}\`;
+
       if (serverState.phase === "BETTING") {
-        bowlManuallyOpened = false;
-        bowl.classList.remove("opened", "can-peek");
-        bowl.style.transform = "";
-        if (arena) arena.classList.add("bowl-covered");
-        if (plate) plate.classList.remove("win-glow");
-        scoreCircle.classList.remove("visible");
-        clearWinnerHighlights();
-
-        if (serverState.elapsedInRound < 6) {
-          statusEl.classList.remove("hidden", "urgent");
-          statusEl.textContent = "BẮT ĐẦU CƯỢC";
-        } else if (!serverState.canBet) {
-          statusEl.classList.remove("hidden");
-          statusEl.classList.add("urgent");
-          statusEl.textContent = "NGỪNG NHẬN CƯỢC";
-        } else {
-          statusEl.classList.add("hidden");
-          statusEl.classList.remove("urgent");
-        }
-
-        badge.textContent = \`\${serverState.timeLeft}s\`;
+        dWrap.classList.remove("flipped");
+        tWrap.classList.remove("flipped");
+        sDragon.classList.remove("visible");
+        sTiger.classList.remove("visible");
+        colD.classList.remove("winner-glow");
+        colT.classList.remove("winner-glow");
+        colE.classList.remove("winner-glow");
+        statusEl.textContent = serverState.canBet ? "ĐANG NHẬN CƯỢC" : "KHÓA SỔ CƯỢC";
       } else {
-        const verifiedCoins = lockedResultByRound.get(serverState.roundId);
-        if (verifiedCoins && verifiedCoins.length === 4) {
-          applyLockedCoinsToPlate(verifiedCoins);
+        statusEl.textContent = "MỞ BÀI KẾT QUẢ";
+        if (serverState.cards && serverState.cards.dragon && serverState.cards.tiger) {
+          const dc = serverState.cards.dragon;
+          const tc = serverState.cards.tiger;
+          renderCardFace("cardDragonFront", dc);
+          renderCardFace("cardTigerFront", tc);
 
-          if (!bowlManuallyOpened) {
-            statusEl.classList.remove("hidden", "urgent");
-            statusEl.textContent = "MỞ BÁT KẾT QUẢ";
-            if (!resultRevealTimer) {
-              resultRevealTimer = setTimeout(() => {
-                if (!bowlManuallyOpened) revealBowlNow(false);
-              }, 1100);
-            }
-          } else {
-            statusEl.classList.add("hidden");
-            revealBowlNow(false);
+          if (!dWrap.classList.contains("flipped")) {
+            playTone(620, "sine", 0.12, 0.08);
           }
-        } else {
-          statusEl.classList.remove("hidden", "urgent");
-          statusEl.textContent = "CHUẨN BỊ MỞ BÁT...";
-          bowl.classList.remove("opened", "can-peek");
-          if (arena) arena.classList.add("bowl-covered");
-          scoreCircle.classList.remove("visible");
+          dWrap.classList.add("flipped");
+          sDragon.textContent = String(dc.value);
+          sDragon.classList.add("visible");
+
+          setTimeout(() => {
+            if (serverState && serverState.phase === "RESULT") {
+              if (!tWrap.classList.contains("flipped")) {
+                playTone(740, "sine", 0.14, 0.09);
+              }
+              tWrap.classList.add("flipped");
+              sTiger.textContent = String(tc.value);
+              sTiger.classList.add("visible");
+            }
+          }, 280);
+
+          if (dc.value > tc.value) colD.classList.add("winner-glow");
+          else if (tc.value > dc.value) colT.classList.add("winner-glow");
+          else colE.classList.add("winner-glow");
         }
 
-        badge.textContent = \`\${serverState.timeLeft}s\`;
+        if (serverState.settlement && lastSettledRound !== serverState.roundId) {
+          lastSettledRound = serverState.roundId;
+          const st = serverState.settlement;
+          if (st.payout > 0) {
+            const comboTag = st.comboMult && st.comboMult > 1 ? \` (Combo x\${st.comboMult})\` : "";
+            setToast(\`🎉 THẮNG +\${fmtMoney(st.payout)}\${comboTag}!\`, "win");
+            spawnWinParticles();
+            playTone(880, "triangle", 0.25, 0.12);
+            if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+          } else if (st.nearMissMsg) {
+            setToast(st.nearMissMsg, "lose");
+            if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred("medium");
+          }
+        }
+
+        const comboEl = document.getElementById("comboStreakBadge");
+        if (comboEl) {
+          const streak = Number(serverState.winStreak || 0);
+          const mult = Number(serverState.comboMult || 1);
+          if (streak >= 2) {
+            comboEl.textContent = \`🔥 CHUỖI THẮNG \${streak} TAY — THƯỞNG x\${mult}\`;
+            comboEl.classList.add("active");
+          } else {
+            comboEl.classList.remove("active");
+          }
+        }
       }
 
       renderChips();
-
       if (typeof serverState.balance === "number") {
         document.getElementById("balanceDisplay").textContent = fmtMoney(serverState.balance);
       }
-      if (serverState.history && (serverState.phase === "BETTING" || bowlManuallyOpened)) {
+      if (serverState.history) {
         renderBeads(serverState.history);
       }
     }
 
-    // =====================================================================
-    // ĐỒNG HỒ ĐƠN ĐIỆU CHỐNG NHẢY LUNG TUNG (MONOTONIC SYNCED CLOCK)
-    // =====================================================================
     let syncSeq = 0;
-    let serverTimeOffsetMs = 0;
-    let hasCalibratedClock = false;
-    let isSyncingNow = false;
-    let lastMonotonicRound = -1;
-    let lastMonotonicPhase = "";
-    let lastMonotonicTimeLeft = 999;
-
-    function computeMonotonicClock() {
-      const estServerMs = Date.now() + serverTimeOffsetMs;
-      const estServerSec = Math.floor(estServerMs / 1000);
-      const roundId = 7000000 + Math.floor(estServerSec / 40);
-      const elapsed = estServerSec % 40;
-      const isBetting = elapsed < 30;
-      const phase = isBetting ? "BETTING" : "RESULT";
-      let timeLeft = isBetting ? (30 - elapsed) : (40 - elapsed);
-
-      // Chống nhảy ngược số giây trong cùng 1 phiên & 1 pha
-      if (roundId === lastMonotonicRound && phase === lastMonotonicPhase) {
-        if (timeLeft > lastMonotonicTimeLeft) {
-          timeLeft = lastMonotonicTimeLeft;
-        }
-      } else {
-        lastMonotonicRound = roundId;
-        lastMonotonicPhase = phase;
-      }
-      lastMonotonicTimeLeft = timeLeft;
-
-      const canBet = isBetting && timeLeft > 5;
-      return { roundId, elapsed, phase, timeLeft, canBet };
-    }
-
     async function syncServerState(force = false) {
       if (isSubmitting && !force) return;
       if (isSyncingNow && !force) return;
@@ -2219,7 +1292,7 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       const mySeq = ++syncSeq;
       const reqStart = Date.now();
       try {
-        const res = await fetch("/api/xocdia/state", {
+        const res = await fetch("/api/longho/state", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ userId: resolveTelegramUserId(), initData: getInitDataRaw() })
@@ -2227,29 +1300,11 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
         const data = await res.json();
         if (mySeq !== syncSeq || (isSubmitting && !force)) return;
         if (data.ok && data.state) {
-          const reqEnd = Date.now();
-          const rtt = reqEnd - reqStart;
-          if (typeof data.state.serverNow === "number" && rtt < 2500) {
-            const measuredOffset = (data.state.serverNow + Math.floor(rtt / 2)) - reqEnd;
-            if (!hasCalibratedClock) {
-              serverTimeOffsetMs = measuredOffset;
-              hasCalibratedClock = true;
-            } else {
-              const drift = measuredOffset - serverTimeOffsetMs;
-              // Chỉ hiệu chỉnh nhẹ nếu lệch lớn hơn 900ms để số giây đếm đều 1s/nhịp, không nhảy giật
-              if (Math.abs(drift) > 900) {
-                serverTimeOffsetMs += Math.round(drift * 0.35);
-              }
-            }
+          if (typeof data.state.serverNow === "number") {
+            const rttHalf = Math.floor((Date.now() - reqStart) / 2);
+            serverTimeOffsetMs = (data.state.serverNow + rttHalf) - Date.now();
           }
-          const incoming = data.state;
-          const clk = computeMonotonicClock();
-          incoming.roundId = clk.roundId;
-          incoming.elapsedInRound = clk.elapsed;
-          incoming.phase = clk.phase;
-          incoming.timeLeft = clk.timeLeft;
-          incoming.canBet = clk.canBet;
-          applyServerStateSafely(incoming);
+          serverState = data.state;
           updateUI();
         }
       } catch (e) {} finally {
@@ -2259,34 +1314,29 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
 
     function tickLocalClockFast() {
       if (!serverState) return;
-      const clk = computeMonotonicClock();
+      const estServerSec = Math.floor((Date.now() + serverTimeOffsetMs) / 1000);
+      const roundId = 1950000 + Math.floor(estServerSec / 35);
+      const elapsed = estServerSec % 35;
+      const isBetting = elapsed < 25;
+      const timeLeft = isBetting ? (25 - elapsed) : (35 - elapsed);
+      const canBet = isBetting && timeLeft > 4;
 
       if (
-        serverState.roundId !== clk.roundId ||
-        serverState.phase !== clk.phase ||
-        serverState.timeLeft !== clk.timeLeft ||
-        serverState.canBet !== clk.canBet
+        serverState.roundId !== roundId ||
+        serverState.phase !== (isBetting ? "BETTING" : "RESULT") ||
+        serverState.timeLeft !== timeLeft ||
+        serverState.canBet !== canBet
       ) {
-        const roundChanged = serverState.roundId !== clk.roundId;
-        serverState.roundId = clk.roundId;
-        serverState.elapsedInRound = clk.elapsed;
-        serverState.phase = clk.phase;
-        serverState.timeLeft = clk.timeLeft;
-        serverState.canBet = clk.canBet;
-        if (roundChanged) {
-          serverState.coins = null;
-          serverState.coinsRoundId = null;
-          serverState.settlement = null;
-        }
-        if (lockedResultByRound.has(clk.roundId)) {
-          serverState.coins = lockedResultByRound.get(clk.roundId);
-          serverState.coinsRoundId = clk.roundId;
-        }
+        serverState.roundId = roundId;
+        serverState.elapsedInRound = elapsed;
+        serverState.phase = isBetting ? "BETTING" : "RESULT";
+        serverState.timeLeft = timeLeft;
+        serverState.canBet = canBet;
         updateUI();
       }
     }
 
-    const BOT_USERNAMES = [
+    const BOT_USERS = [
       "Tay666668", "tayphu500k", "lungmat5885", "hoai0171286", "haixin2chuc",
       "Anhminhbao1", "traihn1991", "baolamMamam", "choxincaitetton", "the-ky",
       "linhgl021", "vtdaivip", "Bomalkam", "KhongMinh369", "ggggghhvgvvv",
@@ -2308,25 +1358,27 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       "saigon_night", "hanoi_pho", "danang_boy", "haiphong_vip", "cantho68",
       "binhduong99", "dongnai79", "vungtau88", "nhatrang68", "dalat_chill"
     ];
-
-    const usedRecentChats = new Set();
+    // Khởi tạo bảng xếp hạng từ danh sách 100 con bot ảo
+    let topWinners = BOT_USERS.slice(0, 15).map((name, idx) => ({
+      name,
+      amount: Math.max(4500000, 52400000 - idx * 3100000)
+    }));
     let lastChatRoundAnnounced = -1;
-    let myTotalWonAmount = 0;
-    let debateState = null;
+    let lastAnnouncedTopSessionRound = -1;
+    let activeRoundBotBets = { roundId: -1, bets: [] };
 
     function getTopWinnerNamesSet() {
       const sorted = [...topWinners].sort((a, b) => b.amount - a.amount).slice(0, 5);
       return new Set(sorted.map(w => w.name));
     }
 
-    function pickRandomUser(excludeName = "") {
+    function pickRandomChatBot(excludeName = "") {
       const topSet = getTopWinnerNamesSet();
-      const pool = BOT_USERNAMES.filter(u => u !== excludeName && !topSet.has(u));
-      const finalPool = pool.length ? pool : BOT_USERNAMES.filter(u => u !== excludeName);
+      const pool = BOT_USERS.filter(u => u !== excludeName && !topSet.has(u));
+      const finalPool = pool.length ? pool : BOT_USERS.filter(u => u !== excludeName);
       return finalPool[Math.floor(Math.random() * finalPool.length)];
     }
 
-    let lastAnnouncedTopSessionRound = -1;
     function announceSessionTopWinner(roundId, name, sideText, amountVal, extraTag = "") {
       if (lastAnnouncedTopSessionRound === roundId) return;
       lastAnnouncedTopSessionRound = roundId;
@@ -2343,285 +1395,6 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       }
     }
 
-    function analyzeBeadPattern(history) {
-      const raw = Array.isArray(history) && history.length ? history : [2,3,2,3,2,3,4,1,4,1,2,3,2,3,2,1];
-      const h = raw.map(v => (typeof v === "number" ? (v % 2 === 0 ? 1 : 0) : 1));
-      const last = h[h.length - 1];
-      let streak = 1;
-      for (let i = h.length - 2; i >= 0; i--) {
-        if (h[i] === last) streak++;
-        else break;
-      }
-      const tail4 = h.slice(-4).join("");
-      const tail6 = h.slice(-6).join("");
-      if (streak >= 4) {
-        return {
-          type: "BET",
-          side: last === 1 ? "T" : "X",
-          streak,
-          desc: \`bệt \${last === 1 ? "chẵn" : "lẻ"} \${streak} tay\`
-        };
-      }
-      if (tail4 === "1010" || tail4 === "0101") {
-        return {
-          type: "1-1",
-          side: last === 1 ? "X" : "T",
-          streak: 1,
-          desc: "cầu 1-1"
-        };
-      }
-      if (tail6 === "100111" || tail6 === "011000") {
-        return {
-          type: "1-2-3",
-          side: last === 1 ? "T" : "X",
-          streak: 3,
-          desc: "cầu 1-2-3"
-        };
-      }
-      if (tail4 === "1100" || tail4 === "0011") {
-        return {
-          type: "2-2",
-          side: last === 1 ? "T" : "X",
-          streak: 2,
-          desc: "cầu 2-2"
-        };
-      }
-      return {
-        type: "MIX",
-        side: Math.random() < 0.5 ? "T" : "X",
-        streak,
-        desc: "cầu 1-2-1"
-      };
-    }
-
-    const CHAT_HISTORY_QUEUE = [];
-
-    function isTooSimilarToRecent(text) {
-      const norm = text.toLowerCase().trim();
-      if (CHAT_HISTORY_QUEUE.includes(norm)) return true;
-      const prefix = norm.slice(0, 12);
-      return CHAT_HISTORY_QUEUE.some(old => old.slice(0, 12) === prefix);
-    }
-
-    function recordChatHistory(text) {
-      const norm = text.toLowerCase().trim();
-      CHAT_HISTORY_QUEUE.push(norm);
-      if (CHAT_HISTORY_QUEUE.length > 80) {
-        CHAT_HISTORY_QUEUE.shift();
-      }
-    }
-
-    function pickOne(arr) {
-      return arr[Math.floor(Math.random() * arr.length)];
-    }
-
-    function buildDynamicNaturalChat() {
-      const h = serverState && serverState.history ? serverState.history : [1,0,1,1,0,0,1,0,1,1,1,0,1,0,1,1];
-      const pat = analyzeBeadPattern(h);
-      const verifiedCoins = serverState ? lockedResultByRound.get(serverState.roundId) : null;
-      const isResultPhase = serverState && serverState.phase === "RESULT" && Array.isArray(verifiedCoins) && bowlManuallyOpened;
-
-      const s = Math.random() < 0.56 ? (pat.side === "T" ? "c" : "l") : pickOne(["c", "l"]);
-      const opp = s === "c" ? "l" : "c";
-      const sWord = s === "c" ? pickOne(["c", "chẵn"]) : pickOne(["l", "lẻ"]);
-      const amt = pickOne(["10k", "20k", "50k", "100k", "200k", "300k", "500k", "1m", "allin"]);
-      const verbBet = pickOne(["vã", "múc", "theo", "vào", "đập", "chốt", "quất", "nhồi", "lót"]);
-      const tailTag = pickOne(["", " ae", " ae ơi", " r", " nhé", " xem sao", " thử vận", " cho ấm", " nhẹ nhàng"]);
-      const emotion = pickOne(["vl", "vcl", "kìa", "thật sự", "ngọt", "căng đét", "nét", "phê"]);
-
-      if (isResultPhase) {
-        const redCnt = verifiedCoins.reduce((a, b) => a + b, 0);
-        const isEven = redCnt % 2 === 0;
-        const winS = isEven ? "c" : "l";
-        const loseS = isEven ? "l" : "c";
-        const winWord = isEven ? pickOne(["c", "chẵn"]) : pickOne(["l", "lẻ"]);
-        const desc = redCnt === 4 ? "4 đỏ" : redCnt === 0 ? "4 trắng" : \`\${redCnt} đỏ \${4 - redCnt} trắng\`;
-
-        if (redCnt === 4 || redCnt === 0) {
-          return pickOne([
-            \`nổ tứ tử \${desc} x14.5 \${emotion}\`,
-            \`húp tứ \${desc} ấm \${amt}\`,
-            \`ra \${desc} thật kìa ăn đậm luôn\`
-          ]);
-        }
-
-        const resultMakers = [
-          () => \`húp \${winWord} \${desc} \${emotion}\`,
-          () => \`ăn \${winS} \${amt} ngọt nước\`,
-          () => \`\${desc} \${winWord} nét\`,
-          () => \`ra \${desc} \${winWord} r\`,
-          () => \`gãy \${loseS} \${amt} cay vl\`,
-          () => \`vừa bẻ sang \${winS} kịp lúc\`,
-          () => \`thông \${winS} r ae ơi\`,
-          () => \`gỡ dc tay \${winWord} mừng rớt nc mắt\`,
-          () => \`đúng nhịp cầu \${winWord} luôn\`
-        ];
-        return pickOne(resultMakers)();
-      }
-
-      const bettingMakers = [
-        () => \`\${verbBet} \${s} \${amt}\${tailTag}\`,
-        () => \`tay này \${sWord} sáng cửa\${tailTag}\`,
-        () => \`đang \${pat.desc} cứ \${s} mà đi\`,
-        () => \`cầu 123 rõ thế này \${verbBet} \${s}\`,
-        () => \`gãy tay trước r tay này gỡ \${s} \${amt}\`,
-        () => \`\${s} \${amt} r chờ nặn bát thôi\`,
-        () => \`ae thấy cầu này \${sWord} ổn ko\`,
-        () => \`bẻ \${opp} sang \${s} phát xem sao\`,
-        () => \`xin vía húp tay \${s} này\`,
-        () => \`nay ăn non dc \${pickOne(["500k", "1m", "2m"])} r đánh nhỏ thôi\`,
-        () => \`cầu đang đẹp ae đừng bẻ vội\`,
-        () => \`vừa vào bàn thấy \${pat.desc} luôn\`,
-        () => \`tay này đánh thăm dò \${s} \${pickOne(["10k", "20k", "50k"])}\`,
-        () => \`chốt \${sWord} r run tay quá ae\`,
-        () => \`nãy h toàn về \${sWord} luôn ấy\`,
-        () => \`ai đang dây đỏ cho xin 1 cửa chuẩn\`,
-        () => \`nhịp \${pat.type} chạy mượt phết\`,
-        () => \`thôi tay này ngồi soi cầu đã\`
-      ];
-      return pickOne(bettingMakers)();
-    }
-
-    function generateContextualChat() {
-      const userA = pickRandomUser();
-
-      if (debateState && debateState.step === 1) {
-        const { userA: prevUser, sideA } = debateState;
-        debateState = null;
-        const userB = pickRandomUser(prevUser);
-        const oppS = sideA === "C" ? "l" : "c";
-        const reply = pickOne([
-          \`@\${prevUser} t lại nghiêng về \${oppS} hơn\`,
-          \`thử theo \${prevUser} tay này xem\`,
-          \`@\${prevUser} cầu này \${oppS} cũng đẹp mà\`
-        ]);
-        recordChatHistory(reply);
-        return { user: userB, text: reply };
-      }
-      debateState = null;
-
-      let chosen = "";
-      for (let i = 0; i < 15; i++) {
-        const cand = buildDynamicNaturalChat();
-        if (!isTooSimilarToRecent(cand)) {
-          chosen = cand;
-          break;
-        }
-      }
-      if (!chosen) {
-        chosen = buildDynamicNaturalChat();
-      }
-      recordChatHistory(chosen);
-
-      if (Math.random() < 0.12 && serverState && serverState.phase === "BETTING") {
-        debateState = {
-          userA,
-          sideA: chosen.includes("l") && !chosen.includes("c") ? "L" : "C",
-          step: 1
-        };
-      }
-
-      return { user: userA, text: chosen };
-    }
-
-    function getMyDisplayName() {
-      if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) {
-        const u = tg.initDataUnsafe.user;
-        if (u.username) return u.username;
-        const full = [u.first_name, u.last_name].filter(Boolean).join(" ").trim();
-        if (full) return full;
-      }
-      return "Bạn";
-    }
-
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
-    function appendChatMessage(user, text, vip = "", isMe = false) {
-      const feed = document.getElementById("chatFeed");
-      if (!feed) return;
-      const item = document.createElement("div");
-      item.className = "chat-msg" + (isMe ? " me" : "");
-      const vipHtml = vip ? \`<span class="chat-vip">\${escapeHtml(vip)}</span>\` : "";
-      item.innerHTML = \`\${vipHtml}<span class="chat-user">\${escapeHtml(user)}:</span><span class="chat-text">\${escapeHtml(text)}</span>\`;
-      feed.appendChild(item);
-      while (feed.children.length > 35) {
-        feed.removeChild(feed.firstChild);
-      }
-      feed.scrollTop = feed.scrollHeight;
-    }
-
-    function dismissKeyboard() {
-      const input = document.getElementById("chatInput");
-      if (input) {
-        input.blur();
-        input.setAttribute("readonly", "readonly");
-        setTimeout(() => {
-          input.removeAttribute("readonly");
-        }, 60);
-      }
-      if (document.activeElement && typeof document.activeElement.blur === "function") {
-        document.activeElement.blur();
-      }
-      window.scrollTo(0, 0);
-    }
-
-    function sendPlayerChat(e) {
-      if (e) e.preventDefault();
-      const input = document.getElementById("chatInput");
-      const val = (input.value || "").trim();
-      if (!val) {
-        dismissKeyboard();
-        return;
-      }
-      const myVipBadge = myTotalWonAmount >= 5000000 ? "VIP" : "";
-      const myName = getMyDisplayName();
-      appendChatMessage(myName, val, myVipBadge, true);
-      input.value = "";
-      dismissKeyboard();
-      if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred("light");
-
-      const lower = val.toLowerCase();
-      if (lower.includes("chẵn") || lower.includes("lẻ") || lower.startsWith("c") || lower.startsWith("l") || lower.includes("cầu")) {
-        setTimeout(() => {
-          const responder = pickRandomUser(myName);
-          const isMentionChan = lower.includes("chẵn") || /^c(\s|\d|$)/.test(lower);
-          const replyText = isMentionChan
-            ? \`@\${myName} chuẩn luôn, t cũng đang kết chẵn tay này\`
-            : \`@\${myName} ngược máu r, t đang vã ngược lại xem ai húp\`;
-          appendChatMessage(responder, replyText, "", false);
-        }, 1200);
-      }
-    }
-
-    function spawnVirtualChat() {
-      const msg = generateContextualChat();
-      appendChatMessage(msg.user, msg.text, "", false);
-
-      const onlineEl = document.getElementById("onlineChatCount");
-      if (onlineEl) {
-        const cnt = 115 + Math.floor(Math.random() * 48);
-        onlineEl.textContent = \`🟢 \${cnt}\`;
-      }
-    }
-
-    // Khởi tạo bảng xếp hạng từ danh sách 100 con bot ảo
-    let topWinners = BOT_USERNAMES.slice(0, 15).map((name, idx) => ({
-      name,
-      amount: Math.max(4500000, 48500000 - idx * 2900000)
-    }));
-
-    // Bot tự động đặt cược mỗi phiên (từ 100 bot ảo) và leo Top Thắng khi trúng cửa
-    let activeRoundBotBets = {
-      roundId: -1,
-      bets: [] // { name, side, amount }
-    };
-
     function simulateBotPlayTick() {
       if (!serverState || serverState.phase !== "BETTING" || !serverState.canBet) return;
       if (activeRoundBotBets.roundId !== serverState.roundId) {
@@ -2630,80 +1403,92 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       // Mỗi nhịp có 3-6 bot trong 100 con bot ảo vào tiền ngẫu nhiên
       const count = 3 + Math.floor(Math.random() * 4);
       const chipChoices = [50000, 100000, 200000, 300000, 500000, 1000000, 1500000, 2000000, 3000000];
-      const sideChoices = ["TAI", "XIU", "TAI", "XIU", "TAI", "XIU", "R2W2", "R3W1", "W3R1", "R4", "W4"];
+      const sideChoices = ["DRAGON", "TIGER", "DRAGON", "TIGER", "DRAGON", "TIGER", "TIE"];
       for (let i = 0; i < count; i++) {
-        const botName = BOT_USERNAMES[Math.floor(Math.random() * BOT_USERNAMES.length)];
+        const botName = BOT_USERS[Math.floor(Math.random() * BOT_USERS.length)];
         const side = sideChoices[Math.floor(Math.random() * sideChoices.length)];
-        const betAmt = (side === "R4" || side === "W4")
-          ? pickOne([50000, 100000, 200000, 300000])
+        const betAmt = side === "TIE"
+          ? [50000, 100000, 200000, 300000][Math.floor(Math.random() * 4)]
           : chipChoices[Math.floor(Math.random() * chipChoices.length)];
         activeRoundBotBets.bets.push({ name: botName, side, amount: betAmt });
 
-        if (side === "TAI" || side === "W4" || side === "R4" || side === "R2W2") {
-          serverState.poolTAI = Number(serverState.poolTAI || 0) + betAmt;
-          if (side === "TAI") serverState.cntTAI = Number(serverState.cntTAI || 0) + 1;
+        if (side === "DRAGON") {
+          serverState.poolDRAGON = Number(serverState.poolDRAGON || 0) + betAmt;
+          serverState.cntDRAGON = Number(serverState.cntDRAGON || 0) + 1;
+        } else if (side === "TIGER") {
+          serverState.poolTIGER = Number(serverState.poolTIGER || 0) + betAmt;
+          serverState.cntTIGER = Number(serverState.cntTIGER || 0) + 1;
         } else {
-          serverState.poolXIU = Number(serverState.poolXIU || 0) + betAmt;
-          if (side === "XIU") serverState.cntXIU = Number(serverState.cntXIU || 0) + 1;
+          serverState.poolTIE = Number(serverState.poolTIE || 0) + betAmt;
         }
       }
-      const pTaiEl = document.getElementById("poolTAI");
-      const pXiuEl = document.getElementById("poolXIU");
-      const cTaiEl = document.getElementById("cntTAI");
-      const cXiuEl = document.getElementById("cntXIU");
-      if (pTaiEl) pTaiEl.textContent = fmtNum(serverState.poolTAI);
-      if (pXiuEl) pXiuEl.textContent = fmtNum(serverState.poolXIU);
-      if (cTaiEl) cTaiEl.textContent = serverState.cntTAI;
-      if (cXiuEl) cXiuEl.textContent = serverState.cntXIU;
+      const pD = document.getElementById("poolDRAGON");
+      const pT = document.getElementById("poolTIGER");
+      const pE = document.getElementById("poolTIE");
+      const cD = document.getElementById("cntDRAGON");
+      const cT = document.getElementById("cntTIGER");
+      if (pD) pD.textContent = fmtNum(serverState.poolDRAGON);
+      if (pT) pT.textContent = fmtNum(serverState.poolTIGER);
+      if (pE) pE.textContent = fmtNum(serverState.poolTIE);
+      if (cD) cD.textContent = serverState.cntDRAGON;
+      if (cT) cT.textContent = serverState.cntTIGER;
     }
 
-    function fmtCompactWin(n) {
-      const num = Number(n || 0);
-      if (num >= 1000000) {
-        return (num / 1000000).toFixed(1).replace(".0", "") + "M";
-      }
-      if (num >= 1000) {
-        return Math.round(num / 1000) + "K";
-      }
-      return fmtNum(num);
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     }
-
+    function appendChat(user, text, isMe = false) {
+      const feed = document.getElementById("chatFeed");
+      if (!feed) return;
+      const div = document.createElement("div");
+      div.className = "chat-msg" + (isMe ? " me" : "");
+      div.innerHTML = \`<span class="chat-user">\${escapeHtml(user)}:</span><span class="chat-text">\${escapeHtml(text)}</span>\`;
+      feed.appendChild(div);
+      while (feed.children.length > 30) feed.removeChild(feed.firstChild);
+      feed.scrollTop = feed.scrollHeight;
+    }
+    function sendPlayerChat(e) {
+      if (e) e.preventDefault();
+      const inp = document.getElementById("chatInput");
+      const val = (inp.value || "").trim();
+      if (!val) return;
+      const myName = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && (tg.initDataUnsafe.user.username || tg.initDataUnsafe.user.first_name)) || "Bạn";
+      appendChat(myName, val, true);
+      inp.value = "";
+      inp.blur();
+    }
     function renderTopWinners() {
-      const listEl = document.getElementById("topWinList");
-      if (!listEl) return;
+      const el = document.getElementById("topWinList");
+      if (!el) return;
       const sorted = [...topWinners].sort((a, b) => b.amount - a.amount).slice(0, 5);
-      listEl.innerHTML = sorted.map((item, idx) => {
-        const rank = idx + 1;
-        const medal = rank === 1 ? "👑" : rank;
-        return \`
-          <div class="top-win-item rank-\${rank}">
-            <div class="top-win-top">
-              <span class="rank-badge">\${medal}</span>
-              <span class="top-win-name">\${escapeHtml(item.name)}</span>
-            </div>
-            <div class="top-win-amount">+\${fmtCompactWin(item.amount)}</div>
+      el.innerHTML = sorted.map((w, i) => \`
+        <div class="top-win-item rank-\${i + 1}">
+          <div class="top-win-top">
+            <span class="rank-badge">\${i === 0 ? "👑" : i + 1}</span>
+            <span class="top-win-name">\${escapeHtml(w.name)}</span>
           </div>
-        \`;
-      }).join("");
+          <div class="top-win-amount">+\${(w.amount / 1000000).toFixed(1).replace(".0", "")}M</div>
+        </div>
+      \`).join("");
     }
-
     function bumpLeaderboardOnRoundResult() {
       if (!serverState || serverState.phase !== "RESULT") return;
-      const verifiedCoins = lockedResultByRound.get(serverState.roundId);
-      if (!verifiedCoins || verifiedCoins.length !== 4) return;
+      if (!serverState.cards || !serverState.cards.dragon || !serverState.cards.tiger) return;
       if (lastChatRoundAnnounced === serverState.roundId) return;
       lastChatRoundAnnounced = serverState.roundId;
 
-      const redCnt = verifiedCoins.reduce((s, v) => s + v, 0);
-      const isEven = redCnt % 2 === 0;
-      const winMainSide = isEven ? "TAI" : "XIU";
+      const dVal = serverState.cards.dragon.value;
+      const tVal = serverState.cards.tiger.value;
+      const winSide = dVal > tVal ? "DRAGON" : (tVal > dVal ? "TIGER" : "TIE");
+      const winLabel = winSide === "DRAGON" ? "LONG" : (winSide === "TIGER" ? "HỔ" : "HÒA");
 
       if (activeRoundBotBets.roundId !== serverState.roundId || activeRoundBotBets.bets.length === 0) {
         const fallbackBets = [];
+        const amtChoices = [200000, 500000, 1000000, 1500000, 2000000];
         for (let k = 0; k < 12; k++) {
-          const bName = BOT_USERNAMES[Math.floor(Math.random() * BOT_USERNAMES.length)];
-          const bSide = Math.random() < 0.5 ? "TAI" : "XIU";
-          const bAmt = pickOne([200000, 500000, 1000000, 1500000, 2000000]);
+          const bName = BOT_USERS[Math.floor(Math.random() * BOT_USERS.length)];
+          const bSide = Math.random() < 0.5 ? "DRAGON" : "TIGER";
+          const bAmt = amtChoices[Math.floor(Math.random() * amtChoices.length)];
           fallbackBets.push({ name: bName, side: bSide, amount: bAmt });
         }
         activeRoundBotBets = { roundId: serverState.roundId, bets: fallbackBets };
@@ -2712,14 +1497,12 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       const botProfitMap = new Map();
       activeRoundBotBets.bets.forEach((b) => {
         let won = 0;
-        if (b.side === "TAI" && isEven) won = Math.floor(b.amount * 1.95);
-        else if (b.side === "XIU" && !isEven) won = Math.floor(b.amount * 1.95);
-        else if (b.side === "W4" && redCnt === 0) won = Math.floor(b.amount * 14.5);
-        else if (b.side === "R4" && redCnt === 4) won = Math.floor(b.amount * 14.5);
-        else if (b.side === "R3W1" && redCnt === 3) won = Math.floor(b.amount * 3.95);
-        else if (b.side === "W3R1" && redCnt === 1) won = Math.floor(b.amount * 3.95);
-        else if (b.side === "R2W2" && redCnt === 2) won = Math.floor(b.amount * 2.5);
-
+        if (winSide === "TIE") {
+          if (b.side === "TIE") won = Math.floor(b.amount * 9.0);
+          else won = Math.floor(b.amount * 0.5);
+        } else if (b.side === winSide) {
+          won = Math.floor(b.amount * 1.95);
+        }
         if (won > 0) {
           botProfitMap.set(b.name, (botProfitMap.get(b.name) || 0) + won);
         }
@@ -2741,10 +1524,8 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
         }
       });
 
-      const winLabel = redCnt === 4 ? "4 ĐỎ" : redCnt === 0 ? "4 TRẮNG" : (isEven ? "CHẴN" : "LẺ");
+      const myName = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && (tg.initDataUnsafe.user.username || tg.initDataUnsafe.user.first_name)) || "Bạn";
       if (serverState.settlement && serverState.settlement.payout > 0) {
-        myTotalWonAmount += serverState.settlement.payout;
-        const myName = getMyDisplayName();
         const existing = topWinners.find(w => w.name === myName);
         if (existing) {
           existing.amount += serverState.settlement.payout;
@@ -2765,65 +1546,43 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       }
       spawnVirtualChat();
     }
+    function spawnVirtualChat() {
+      const lines = [
+        "vã Long 200k tay này sáng cửa",
+        "bệt Long 3 tay rồi theo tiếp ae",
+        "lót nhẹ Hòa 20k kiếm x8 nào",
+        "Hổ vừa ra K át vía thật sự",
+        "cầu 1-1 đẹp quá chốt Hổ 100k",
+        "húp ngọt tay trước rồi ae ơi",
+        "cầu đẹp ae cứ đều tay mà đi",
+        "tay này nghiêng Hổ hơn ae ơi"
+      ];
+      const u = pickRandomChatBot();
+      const t = lines[Math.floor(Math.random() * lines.length)];
+      appendChat(u, t, false);
+    }
 
     function initGame() {
-      if (tg) {
-        tg.ready();
-        tg.expand();
-      }
-      resizeFxCanvas();
-      window.addEventListener("resize", resizeFxCanvas);
-      init3DCoins();
-      initBowlDragInteraction();
       renderChips();
       renderBeads();
       renderTopWinners();
-
-      for (let i = 0; i < 5; i++) {
-        const initMsg = generateContextualChat();
-        appendChatMessage(initMsg.user, initMsg.text, "", false);
-      }
-
-      const chatInputEl = document.getElementById("chatInput");
-      if (chatInputEl) {
-        chatInputEl.addEventListener("keydown", (ev) => {
-          if (ev.key === "Enter" || ev.keyCode === 13) {
-            ev.preventDefault();
-            sendPlayerChat(ev);
-          }
-        });
-      }
-      ["touchstart", "pointerdown", "mousedown"].forEach((evtName) => {
-        document.addEventListener(evtName, (ev) => {
-          const active = document.activeElement;
-          const inputEl = document.getElementById("chatInput");
-          const isInputFocused = (active && active.id === "chatInput") || (inputEl && document.activeElement === inputEl);
-          if (isInputFocused && ev.target !== inputEl && !ev.target.closest(".chat-input-row")) {
-            dismissKeyboard();
-          }
-        }, { capture: true, passive: true });
-      });
-
+      spawnVirtualChat();
+      spawnVirtualChat();
       syncServerState(true);
-      let lastTriggeredBoundarySec = -1;
+
+      let lastBoundarySec = -1;
       setInterval(() => {
         tickLocalClockFast();
         const estServerSec = Math.floor((Date.now() + serverTimeOffsetMs) / 1000);
-        const mod = estServerSec % 40;
-        if ((mod === 30 || mod === 0) && lastTriggeredBoundarySec !== estServerSec) {
-          lastTriggeredBoundarySec = estServerSec;
-          syncServerState(true).then(() => {
-            if (mod === 30 && serverState && !serverState.settlement) {
-              setTimeout(() => syncServerState(true), 350);
-            }
-          });
+        const mod = estServerSec % 35;
+        if ((mod === 25 || mod === 0) && lastBoundarySec !== estServerSec) {
+          lastBoundarySec = estServerSec;
+          syncServerState(true).then(() => bumpLeaderboardOnRoundResult());
         }
-      }, 150);
-      setInterval(() => {
-        syncServerState();
-      }, 1000);
-      setInterval(simulateBotPlayTick, 1800);
-      setInterval(spawnVirtualChat, 3600);
+      }, 120);
+      setInterval(() => syncServerState().then(() => bumpLeaderboardOnRoundResult()), 650);
+      setInterval(simulateBotPlayTick, 1700);
+      setInterval(spawnVirtualChat, 3800);
     }
 
     initGame();
@@ -2831,19 +1590,37 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
 </body>
 </html>`;
 
-const SHARED_ROUND_CYCLE = 40;
-const SHARED_BET_WINDOW = 30;
-const SHARED_LOCK_LAST = 5;
+// =========================================================================
+// LOGIC SERVER ĐỒNG BỘ CHO GAME LONG HỔ 3D
+// =========================================================================
+const LH_ROUND_CYCLE = 35; // 25s đặt cược + 10s mở bài & trả thưởng
+const LH_BET_WINDOW = 25;
+const LH_LOCK_LAST = 4;
 
-function getSharedRoundClock() {
+const SUITS = ["♠", "♣", "♥", "♦"];
+const RANKS = [
+  { label: "A", value: 1 },
+  { label: "2", value: 2 },
+  { label: "3", value: 3 },
+  { label: "4", value: 4 },
+  { label: "5", value: 5 },
+  { label: "6", value: 6 },
+  { label: "7", value: 7 },
+  { label: "8", value: 8 },
+  { label: "9", value: 9 },
+  { label: "10", value: 10 },
+  { label: "J", value: 11 },
+  { label: "Q", value: 12 },
+  { label: "K", value: 13 },
+];
+
+function getLongHoClock() {
   const nowSec = Math.floor(Date.now() / 1000);
-  const roundId = 7000000 + Math.floor(nowSec / SHARED_ROUND_CYCLE);
-  const elapsedInRound = nowSec % SHARED_ROUND_CYCLE;
-  const isBetting = elapsedInRound < SHARED_BET_WINDOW;
-  const timeLeft = isBetting
-    ? SHARED_BET_WINDOW - elapsedInRound
-    : SHARED_ROUND_CYCLE - elapsedInRound;
-  const canBet = isBetting && timeLeft > SHARED_LOCK_LAST;
+  const roundId = 1950000 + Math.floor(nowSec / LH_ROUND_CYCLE);
+  const elapsedInRound = nowSec % LH_ROUND_CYCLE;
+  const isBetting = elapsedInRound < LH_BET_WINDOW;
+  const timeLeft = isBetting ? LH_BET_WINDOW - elapsedInRound : LH_ROUND_CYCLE - elapsedInRound;
+  const canBet = isBetting && timeLeft > LH_LOCK_LAST;
   return {
     roundId,
     elapsedInRound,
@@ -2853,165 +1630,160 @@ function getSharedRoundClock() {
   };
 }
 
-const MEMORY_XOCDIA_ROUND_STORE = new Map();
-
-// =========================================================================
-// SERVER CHUNG XÓC ĐĨA ĐỒNG BỘ REAL-TIME CHO TOÀN BỘ NGƯỜI CHƠI
-// =========================================================================
-async function getDeterministicXocDiaCoins(roundId, env) {
-  const seedStr = `XOCDIA:${roundId}:${env.ADMIN_SECRET || "GAME_BAI_HUB_2026"}`;
+async function getDeterministicLongHoCards(roundId, env) {
+  const seedStr = `LH:${roundId}:${env.ADMIN_SECRET || "GAME_BAI_HUB_2026"}`;
   const data = new TextEncoder().encode(seedStr);
   const hashBuf = await crypto.subtle.digest("SHA-256", data);
-  const bytes = new Uint8Array(hashBuf);
-  return [
-    bytes[0] % 2,
-    bytes[1] % 2,
-    bytes[2] % 2,
-    bytes[3] % 2,
-  ];
+  const b = new Uint8Array(hashBuf);
+
+  const dIdx = b[0] % 52;
+  let tIdx = b[1] % 52;
+  if (tIdx === dIdx) tIdx = (dIdx + 17) % 52;
+
+  const dRank = RANKS[dIdx % 13];
+  const dSuit = SUITS[Math.floor(dIdx / 13)];
+  const tRank = RANKS[tIdx % 13];
+  const tSuit = SUITS[Math.floor(tIdx / 13)];
+
+  return {
+    dragon: { label: dRank.label, value: dRank.value, suit: dSuit },
+    tiger: { label: tRank.label, value: tRank.value, suit: tSuit },
+  };
 }
 
-async function getSharedXocDiaRecentHistory(currentRoundId, includeCurrent, env) {
+async function getLongHoRecentHistory(currentRoundId, includeCurrent, env) {
   const endRound = includeCurrent ? currentRoundId : currentRoundId - 1;
   const list = [];
-  for (let r = endRound - 44; r <= endRound; r++) {
-    const coins = await getDeterministicXocDiaCoins(r, env);
-    const redCnt = coins.reduce((s, v) => s + v, 0);
-    list.push(redCnt); // 0: 4 trắng (0), 1: 3 trắng 1 đỏ (3), 2: 2 đỏ 2 trắng (2), 3: 1 trắng 3 đỏ (1), 4: 4 đỏ (4)
+  for (let r = endRound - 15; r <= endRound; r++) {
+    const { dragon, tiger } = await getDeterministicLongHoCards(r, env);
+    if (dragon.value > tiger.value) list.push("D");
+    else if (tiger.value > dragon.value) list.push("T");
+    else list.push("E");
   }
   return list;
 }
 
-function getAmbientXocDiaPoolStats(roundId, elapsedInRound) {
-  const effectiveSec = Math.min(elapsedInRound, SHARED_BET_WINDOW - SHARED_LOCK_LAST);
-  const baseChan = ((roundId * 8317) % 4500000) + 1200000;
-  const baseLe = ((roundId * 6947) % 4500000) + 1200000;
-  const stepChan = ((roundId * 149) % 220000) + 140000;
-  const stepLe = ((roundId * 181) % 220000) + 140000;
+function getLongHoAmbientPools(roundId, elapsedInRound) {
+  const sec = Math.min(elapsedInRound, LH_BET_WINDOW - LH_LOCK_LAST);
+  const baseD = ((roundId * 8191) % 6000000) + 4500000;
+  const baseT = ((roundId * 6733) % 6000000) + 4500000;
+  const baseE = ((roundId * 2311) % 900000) + 450000;
   return {
-    ambientChan: baseChan + effectiveSec * stepChan,
-    ambientLe: baseLe + effectiveSec * stepLe,
-    ambientCntChan: 14 + ((roundId * 5) % 25) + Math.floor(effectiveSec * 0.9),
-    ambientCntLe: 14 + ((roundId * 13) % 25) + Math.floor(effectiveSec * 0.9),
+    poolDRAGON: baseD + sec * (((roundId * 149) % 280000) + 180000),
+    poolTIGER: baseT + sec * (((roundId * 181) % 280000) + 180000),
+    poolTIE: baseE + sec * (((roundId * 73) % 45000) + 25000),
+    cntDRAGON: 38 + ((roundId * 7) % 25) + Math.floor(sec * 0.9),
+    cntTIGER: 38 + ((roundId * 11) % 25) + Math.floor(sec * 0.9),
   };
 }
 
-async function getSharedXocDiaLedger(roundId, env) {
-  const key = `XD_ROUND_${roundId}`;
-  if (MEMORY_XOCDIA_ROUND_STORE.has(key)) {
-    return MEMORY_XOCDIA_ROUND_STORE.get(key);
-  }
+const MEMORY_LH_ROUNDS = new Map();
+
+async function getLongHoLedger(roundId, env) {
+  const key = `LH_ROUND_${roundId}`;
+  if (MEMORY_LH_ROUNDS.has(key)) return MEMORY_LH_ROUNDS.get(key);
   if (env.BOT_KV) {
     try {
       const raw = await env.BOT_KV.get(key, { type: "json" });
       if (raw && typeof raw === "object") {
         const parsed = {
-          totalTai: Number(raw.totalTai || 0),
-          totalXiu: Number(raw.totalXiu || 0),
-          cntTai: Number(raw.cntTai || 0),
-          cntXiu: Number(raw.cntXiu || 0),
+          totalDragon: Number(raw.totalDragon || 0),
+          totalTiger: Number(raw.totalTiger || 0),
+          totalTie: Number(raw.totalTie || 0),
+          cntDragon: Number(raw.cntDragon || 0),
+          cntTiger: Number(raw.cntTiger || 0),
           users: raw.users || {},
         };
-        MEMORY_XOCDIA_ROUND_STORE.set(key, parsed);
+        MEMORY_LH_ROUNDS.set(key, parsed);
         return parsed;
       }
     } catch (e) {}
   }
-  return { totalTai: 0, totalXiu: 0, cntTai: 0, cntXiu: 0, users: {} };
+  return { totalDragon: 0, totalTiger: 0, totalTie: 0, cntDragon: 0, cntTiger: 0, users: {} };
 }
 
-async function saveSharedXocDiaLedger(roundId, ledger, env) {
-  const key = `XD_ROUND_${roundId}`;
-  MEMORY_XOCDIA_ROUND_STORE.set(key, ledger);
-  if (MEMORY_XOCDIA_ROUND_STORE.size > 40) {
-    const firstKey = MEMORY_XOCDIA_ROUND_STORE.keys().next().value;
-    MEMORY_XOCDIA_ROUND_STORE.delete(firstKey);
+async function saveLongHoLedger(roundId, ledger, env) {
+  const key = `LH_ROUND_${roundId}`;
+  MEMORY_LH_ROUNDS.set(key, ledger);
+  if (MEMORY_LH_ROUNDS.size > 20) {
+    const first = MEMORY_LH_ROUNDS.keys().next().value;
+    MEMORY_LH_ROUNDS.delete(first);
   }
   if (!env.BOT_KV) return;
   try {
-    await env.BOT_KV.put(key, JSON.stringify(ledger), {
-      expirationTtl: 600,
-    });
+    await env.BOT_KV.put(key, JSON.stringify(ledger), { expirationTtl: 600 });
   } catch (e) {}
 }
 
-async function settleUserForXocDiaRoundIfNeeded(roundId, userId, ledger, config, env, getUserBalance, setUserBalance) {
-  const userEntry = ledger.users[userId];
-  if (!userEntry) return null;
-  const betChan = Number(userEntry.tai || 0);
-  const betLe = Number(userEntry.xiu || 0);
-  const betW4 = Number(userEntry.W4 || 0);
-  const betR4 = Number(userEntry.R4 || 0);
-  const betR3W1 = Number(userEntry.R3W1 || 0);
-  const betW3R1 = Number(userEntry.W3R1 || 0);
-  const betR2W2 = Number(userEntry.R2W2 || 0);
-  const totalBet = betChan + betLe + betW4 + betR4 + betR3W1 + betW3R1 + betR2W2;
+async function settleLongHoUserIfNeeded(roundId, userId, ledger, config, env, deps) {
+  const entry = ledger.users[userId];
+  if (!entry) return null;
+  const betD = Number(entry.dragon || 0);
+  const betT = Number(entry.tiger || 0);
+  const betE = Number(entry.tie || 0);
+  const totalBet = betD + betT + betE;
   if (totalBet <= 0) return null;
 
-  const coins = await getDeterministicXocDiaCoins(roundId, env);
-  const redCnt = coins.reduce((s, v) => s + v, 0);
-  const isEven = redCnt % 2 === 0;
-  const rate = config.xocdia_payout_rate || 1.95;
-  const tuRate = config.xocdia_tu_rate || 14.5;
-  const baRate = config.xocdia_ba_rate || 3.95;
-  const haiRate = config.xocdia_hai_rate || 2.5;
+  const { dragon, tiger } = await getDeterministicLongHoCards(roundId, env);
+  const mainRate = config.longho_payout_rate || 1.95;
+  const tieRate = config.longho_tie_rate || 9.0; // 1 ăn 8 (nhận cả gốc x9)
 
   let payout = 0;
-  if (isEven && betChan > 0) payout += Math.floor(betChan * rate);
-  if (!isEven && betLe > 0) payout += Math.floor(betLe * rate);
-  if (redCnt === 0 && betW4 > 0) payout += Math.floor(betW4 * tuRate);       // 4 Trắng 1:14.5
-  if (redCnt === 4 && betR4 > 0) payout += Math.floor(betR4 * tuRate);       // 4 Đỏ 1:14.5
-  if (redCnt === 3 && betR3W1 > 0) payout += Math.floor(betR3W1 * baRate);   // 3 Đỏ 1 Trắng 1:3.95
-  if (redCnt === 1 && betW3R1 > 0) payout += Math.floor(betW3R1 * baRate);   // 3 Trắng 1 Đỏ 1:3.95
-  if (redCnt === 2 && betR2W2 > 0) payout += Math.floor(betR2W2 * haiRate);  // 2 Đỏ 2 Trắng 1:2.5
+  let nearMissMsg = "";
+  if (dragon.value > tiger.value) {
+    payout = betD > 0 ? Math.floor(betD * mainRate) : 0;
+    if (payout === 0 && betT > 0 && dragon.value - tiger.value === 1) {
+      nearMissMsg = `⚡ SUÝT THẮNG! Long (${dragon.label}) chỉ hơn Hổ (${tiger.label}) đúng 1 nút!`;
+    }
+  } else if (tiger.value > dragon.value) {
+    payout = betT > 0 ? Math.floor(betT * mainRate) : 0;
+    if (payout === 0 && betD > 0 && tiger.value - dragon.value === 1) {
+      nearMissMsg = `⚡ SUÝT THẮNG! Hổ (${tiger.label}) chỉ hơn Long (${dragon.label}) đúng 1 nút!`;
+    }
+  } else {
+    // Hòa: Cửa Hòa ăn x9 (1:8), cửa Long/Hổ hoàn 50% tiền cược
+    payout = Math.floor(betE * tieRate) + Math.floor(betD * 0.5) + Math.floor(betT * 0.5);
+  }
 
-  const net = payout - totalBet;
+  if (!entry.settled) {
+    entry.settled = true;
+    entry.payout = payout;
+    entry.net = payout - totalBet;
+    entry.nearMissMsg = nearMissMsg;
+    await saveLongHoLedger(roundId, ledger, env);
 
-  if (!userEntry.settled) {
-    userEntry.settled = true;
-    userEntry.payout = payout;
-    userEntry.net = net;
-    await saveSharedXocDiaLedger(roundId, ledger, env);
-    if (payout > 0 && typeof getUserBalance === "function" && typeof setUserBalance === "function") {
-      const curBal = await getUserBalance(userId, config, env);
-      await setUserBalance(userId, curBal + payout, env);
+    if (payout > 0) {
+      const curBal = await deps.getUserBalance(userId, config, env);
+      await deps.setUserBalance(userId, curBal + payout, env);
     }
   }
 
   return {
     totalBet,
-    payout: userEntry.payout ?? payout,
-    net: userEntry.net ?? net,
+    payout: entry.payout ?? payout,
+    net: entry.net ?? (payout - totalBet),
+    comboMult: 1.0,
+    nearMissMsg: entry.nearMissMsg || nearMissMsg,
   };
 }
 
-async function buildSharedXocDiaClientState(userId, config, env, getUserBalance, setUserBalance, preloaded = {}) {
-  const clock = preloaded.clock || getSharedRoundClock();
+async function buildLongHoClientState(userId, config, env, deps, preloaded = {}) {
+  const clock = preloaded.clock || getLongHoClock();
   const [ledger, history, balance] = await Promise.all([
-    preloaded.ledger ? Promise.resolve(preloaded.ledger) : getSharedXocDiaLedger(clock.roundId, env),
-    getSharedXocDiaRecentHistory(clock.roundId, clock.phase === "RESULT", env),
-    typeof preloaded.balance === "number" ? Promise.resolve(preloaded.balance) : getUserBalance(userId, config, env),
+    preloaded.ledger ? Promise.resolve(preloaded.ledger) : getLongHoLedger(clock.roundId, env),
+    getLongHoRecentHistory(clock.roundId, clock.phase === "RESULT", env),
+    typeof preloaded.balance === "number" ? Promise.resolve(preloaded.balance) : deps.getUserBalance(userId, config, env),
   ]);
-  const ambient = getAmbientXocDiaPoolStats(clock.roundId, clock.elapsedInRound);
-  const userEntry = ledger.users[userId] || {};
+  const amb = getLongHoAmbientPools(clock.roundId, clock.elapsedInRound);
+  const uEntry = ledger.users[userId] || { dragon: 0, tiger: 0, tie: 0 };
 
-  let coins = null;
-  let coinsRoundId = null;
+  let cards = null;
   let settlement = null;
   let finalBalance = balance;
   if (clock.phase === "RESULT") {
-    coins = await getDeterministicXocDiaCoins(clock.roundId, env);
-    coinsRoundId = clock.roundId;
-    const wasSettled = Boolean(userEntry.settled);
-    settlement = await settleUserForXocDiaRoundIfNeeded(
-      clock.roundId,
-      userId,
-      ledger,
-      config,
-      env,
-      getUserBalance,
-      setUserBalance
-    );
+    cards = await getDeterministicLongHoCards(clock.roundId, env);
+    const wasSettled = Boolean(uEntry.settled);
+    settlement = await settleLongHoUserIfNeeded(clock.roundId, userId, ledger, config, env, deps);
     if (!wasSettled && settlement && settlement.payout > 0) {
       finalBalance = balance + settlement.payout;
     }
@@ -3024,67 +1796,60 @@ async function buildSharedXocDiaClientState(userId, config, env, getUserBalance,
     phase: clock.phase,
     timeLeft: clock.timeLeft,
     canBet: clock.canBet,
-    poolTAI: ambient.ambientChan + ledger.totalTai,
-    poolXIU: ambient.ambientLe + ledger.totalXiu,
-    cntTAI: ambient.ambientCntChan + ledger.cntTai,
-    cntXIU: ambient.ambientCntLe + ledger.cntXiu,
-    myBetTAI: Number(userEntry.tai || 0),
-    myBetXIU: Number(userEntry.xiu || 0),
-    myBetW4: Number(userEntry.W4 || 0),
-    myBetR4: Number(userEntry.R4 || 0),
-    myBetR3W1: Number(userEntry.R3W1 || 0),
-    myBetW3R1: Number(userEntry.W3R1 || 0),
-    myBetR2W2: Number(userEntry.R2W2 || 0),
-    coins,
-    coinsRoundId,
+    poolDRAGON: amb.poolDRAGON + ledger.totalDragon,
+    poolTIGER: amb.poolTIGER + ledger.totalTiger,
+    poolTIE: amb.poolTIE + ledger.totalTie,
+    cntDRAGON: amb.cntDRAGON + ledger.cntDragon,
+    cntTIGER: amb.cntTIGER + ledger.cntTiger,
+    myBetDRAGON: Number(uEntry.dragon || 0),
+    myBetTIGER: Number(uEntry.tiger || 0),
+    myBetTIE: Number(uEntry.tie || 0),
+    cards,
     settlement,
     history,
     balance: finalBalance,
   };
 }
 
-export async function handleSharedXocDiaState(request, env, deps) {
-  const { loadBotConfig, getUserBalance, setUserBalance, extractVerifiedTelegramUserId } = deps;
+export async function handleSharedLongHoState(request, env, deps) {
   const [config, body] = await Promise.all([
-    loadBotConfig(env),
+    deps.loadBotConfig(env),
     request.json().catch(() => ({})),
   ]);
-  const userId = extractVerifiedTelegramUserId(body);
-  const state = await buildSharedXocDiaClientState(userId, config, env, getUserBalance, setUserBalance);
+  const userId = deps.extractVerifiedTelegramUserId(body);
+  const state = await buildLongHoClientState(userId, config, env, deps);
   return new Response(JSON.stringify({ ok: true, state }), {
     status: 200,
     headers: { "Content-Type": "application/json" },
   });
 }
 
-export async function handleSharedXocDiaBet(request, env, deps) {
-  const { loadBotConfig, getUserBalance, setUserBalance, extractVerifiedTelegramUserId, isAdmin } = deps;
+export async function handleSharedLongHoBet(request, env, deps) {
   const [config, body] = await Promise.all([
-    loadBotConfig(env),
+    deps.loadBotConfig(env),
     request.json().catch(() => ({})),
   ]);
-  const userId = extractVerifiedTelegramUserId(body);
-  const allowedSides = ["TAI", "XIU", "W4", "R4", "R3W1", "W3R1", "R2W2"];
-  const side = allowedSides.includes(body.side) ? body.side : "TAI";
+  const userId = deps.extractVerifiedTelegramUserId(body);
+  const side = ["DRAGON", "TIGER", "TIE"].includes(body.side) ? body.side : "DRAGON";
 
-  if (config.maintenance_mode && !isAdmin(userId, env)) {
+  if (config.maintenance_mode && !deps.isAdmin(userId, env)) {
     return new Response(JSON.stringify({ ok: false, error: config.maintenance_msg }), {
       status: 200,
       headers: { "Content-Type": "application/json" },
     });
   }
 
-  const clock = getSharedRoundClock();
+  const clock = getLongHoClock();
   if (!clock.canBet) {
     return new Response(
-      JSON.stringify({ ok: false, error: "⛔ Đã hết thời gian đặt cược cho phiên này!" }),
+      JSON.stringify({ ok: false, error: "⛔ Đã khóa sổ đặt cược phiên này!" }),
       { status: 200, headers: { "Content-Type": "application/json" } }
     );
   }
 
   const [currentBalance, ledger] = await Promise.all([
-    getUserBalance(userId, config, env),
-    getSharedXocDiaLedger(clock.roundId, env),
+    deps.getUserBalance(userId, config, env),
+    getLongHoLedger(clock.roundId, env),
   ]);
 
   let betAmount = 0;
@@ -3100,41 +1865,34 @@ export async function handleSharedXocDiaBet(request, env, deps) {
     betAmount = parseInt(body.bet, 10) || 10000;
     if (betAmount <= 0 || currentBalance < betAmount) {
       return new Response(
-        JSON.stringify({
-          ok: false,
-          error: `Số dư không đủ (${currentBalance.toLocaleString("vi-VN")}đ)!`,
-        }),
+        JSON.stringify({ ok: false, error: `Số dư không đủ (${currentBalance.toLocaleString("vi-VN")}đ)!` }),
         { status: 200, headers: { "Content-Type": "application/json" } }
       );
     }
   }
 
   const newBalance = Math.max(0, currentBalance - betAmount);
-
   if (!ledger.users[userId]) {
-    ledger.users[userId] = { tai: 0, xiu: 0, W4: 0, R4: 0, R3W1: 0, W3R1: 0, R2W2: 0, settled: false };
+    ledger.users[userId] = { dragon: 0, tiger: 0, tie: 0, settled: false };
   }
-  if (side === "TAI") {
-    if (!ledger.users[userId].tai) ledger.cntTai += 1;
-    ledger.users[userId].tai = (ledger.users[userId].tai || 0) + betAmount;
-    ledger.totalTai += betAmount;
-  } else if (side === "XIU") {
-    if (!ledger.users[userId].xiu) ledger.cntXiu += 1;
-    ledger.users[userId].xiu = (ledger.users[userId].xiu || 0) + betAmount;
-    ledger.totalXiu += betAmount;
+
+  if (side === "DRAGON") {
+    if (ledger.users[userId].dragon === 0) ledger.cntDragon += 1;
+    ledger.users[userId].dragon += betAmount;
+    ledger.totalDragon += betAmount;
+  } else if (side === "TIGER") {
+    if (ledger.users[userId].tiger === 0) ledger.cntTiger += 1;
+    ledger.users[userId].tiger += betAmount;
+    ledger.totalTiger += betAmount;
   } else {
-    ledger.users[userId][side] = (ledger.users[userId][side] || 0) + betAmount;
-    if (side === "W4" || side === "R4" || side === "R2W2") {
-      ledger.totalTai += betAmount;
-    } else {
-      ledger.totalXiu += betAmount;
-    }
+    ledger.users[userId].tie += betAmount;
+    ledger.totalTie += betAmount;
   }
 
   const [, , state] = await Promise.all([
-    setUserBalance(userId, newBalance, env),
-    saveSharedXocDiaLedger(clock.roundId, ledger, env),
-    buildSharedXocDiaClientState(userId, config, env, getUserBalance, setUserBalance, { clock, ledger, balance: newBalance }),
+    deps.setUserBalance(userId, newBalance, env),
+    saveLongHoLedger(clock.roundId, ledger, env),
+    buildLongHoClientState(userId, config, env, deps, { clock, ledger, balance: newBalance }),
   ]);
 
   return new Response(
@@ -3146,279 +1904,4 @@ export async function handleSharedXocDiaBet(request, env, deps) {
     }),
     { status: 200, headers: { "Content-Type": "application/json" } }
   );
-}
-
-
-export async function handleXocDiaCallback(data, chatId, messageId, userId, config, env, botToken, deps) {
-  const { getUserBalance, setUserBalance, resolveBetAmount, buildBetAmountKeyboard, callTelegram } = deps;
-
-  // =========================================================================
-  // GAME 2: XÓC ĐĨA ⚪ (CHẴN / LẺ + 5 CỬA VỊ - 4 ĐỒNG XU 🔴⚪️)
-  // =========================================================================
-  if (data === "game_xocdia") {
-    const rate = config.xocdia_payout_rate || 1.95;
-    const tuRate = config.xocdia_tu_rate || 14.5;
-    const baRate = config.xocdia_ba_rate || 3.95;
-    const haiRate = config.xocdia_hai_rate || 2.5;
-    const guideText = [
-      "⚪ <b>GAME XÓC ĐĨA - XÓC 4 ĐỒNG XU 🔴⚪️</b> ⚪",
-      "",
-      "📖 <b>Tỷ lệ trả thưởng:</b>",
-      `• <b>CHẴN / LẺ:</b> <b>1:${rate}</b>`,
-      `• <b>⚪️⚪️⚪️⚪️ (4 Trắng) / 🔴🔴🔴🔴 (4 Đỏ):</b> <b>1:${tuRate}</b>`,
-      `• <b>🔴🔴🔴⚪️ (3 Đỏ) / ⚪️⚪️⚪️🔴 (3 Trắng):</b> <b>1:${baRate}</b>`,
-      `• <b>🔴🔴⚪️⚪️ (2 Đỏ 2 Trắng):</b> <b>1:${haiRate}</b>`,
-      "",
-      "👇 <b>Mời bạn chọn cửa đặt cược bên dưới:</b>",
-    ].join("\n");
-
-    await callTelegram(
-      "editMessageText",
-      {
-        chat_id: chatId,
-        message_id: messageId,
-        text: guideText,
-        parse_mode: "HTML",
-        reply_markup: {
-          inline_keyboard: [
-            [
-              { text: "🔴 CHẴN", callback_data: "xd_side_CHAN" },
-              { text: "⚪️ LẺ", callback_data: "xd_side_LE" },
-            ],
-            [
-              { text: `⚪️⚪️⚪️⚪️ (1:${tuRate})`, callback_data: "xd_side_W4" },
-              { text: `🔴🔴🔴🔴 (1:${tuRate})`, callback_data: "xd_side_R4" },
-            ],
-            [
-              { text: `🔴🔴🔴⚪️ (1:${baRate})`, callback_data: "xd_side_R3W1" },
-              { text: `⚪️⚪️⚪️🔴 (1:${baRate})`, callback_data: "xd_side_W3R1" },
-            ],
-            [
-              { text: `🔴🔴⚪️⚪️ (1:${haiRate})`, callback_data: "xd_side_R2W2" },
-            ],
-            [{ text: "🎮 Chọn game khác", callback_data: "back_to_games" }],
-          ],
-        },
-      },
-      botToken
-    );
-    return;
-  }
-
-  if (data.startsWith("xd_side_")) {
-    const side = data.replace("xd_side_", "");
-    const xdLabels = {
-      CHAN: "🔴 CHẴN",
-      LE: "⚪️ LẺ",
-      W4: "⚪️⚪️⚪️⚪️ (4 Trắng)",
-      R4: "🔴🔴🔴🔴 (4 Đỏ)",
-      R3W1: "🔴🔴🔴⚪️ (3 Đỏ 1 Trắng)",
-      W3R1: "⚪️⚪️⚪️🔴 (3 Trắng 1 Đỏ)",
-      R2W2: "🔴🔴⚪️⚪️ (2 Đỏ 2 Trắng)",
-    };
-    const sideLabel = xdLabels[side] || side;
-    const balance = await getUserBalance(userId, config, env);
-
-    const betText = [
-      "⚪ <b>XÓC ĐĨA - CHỌN MỨC CƯỢC</b> ⚪",
-      "",
-      `🎯 Cửa bạn chọn: <b>${sideLabel}</b>`,
-      `💰 Số dư khả dụng: <b>${balance.toLocaleString("vi-VN")}đ</b>`,
-      "👇 Chọn mệnh giá cược bên dưới để hệ thống xóc đĩa:",
-    ].join("\n");
-
-    await callTelegram(
-      "editMessageText",
-      {
-        chat_id: chatId,
-        message_id: messageId,
-        text: betText,
-        parse_mode: "HTML",
-        reply_markup: {
-          inline_keyboard: buildBetAmountKeyboard("xd_bet", side, "game_xocdia"),
-        },
-      },
-      botToken
-    );
-    return;
-  }
-
-  if (data.startsWith("xd_bet_")) {
-    const parts = data.split("_");
-    const side = parts[2];
-    const amount = await resolveBetAmount(parts[3], userId, chatId, config, env, botToken);
-    if (!amount) return;
-    await playXocDiaRound(chatId, messageId, userId, side, amount, parts[3] === "ALL", config, env, botToken, getUserBalance, setUserBalance, callTelegram);
-    return;
-  }
-
-  return false;
-}
-
-// =========================================================================
-// 2. LOGIC XÓC ĐĨA 🔴⚪️
-// =========================================================================
-async function playXocDiaRound(chatId, messageId, userId, side, amount, isAllIn, config, env, botToken, getUserBalance, setUserBalance, callTelegram) {
-  const xdLabels = {
-    CHAN: "🔴 CHẴN",
-    LE: "⚪️ LẺ",
-    W4: "⚪️⚪️⚪️⚪️ (4 Trắng)",
-    R4: "🔴🔴🔴🔴 (4 Đỏ)",
-    R3W1: "🔴🔴🔴⚪️ (3 Đỏ 1 Trắng)",
-    W3R1: "⚪️⚪️⚪️🔴 (3 Trắng 1 Đỏ)",
-    R2W2: "🔴🔴⚪️⚪️ (2 Đỏ 2 Trắng)",
-  };
-  const sideLabel = xdLabels[side] || side;
-  const betTag = isAllIn ? `🔥 TẤT TAY (${amount.toLocaleString("vi-VN")}đ)` : `${amount.toLocaleString("vi-VN")}đ`;
-  const rate = config.xocdia_payout_rate || 1.95;
-  const tuRate = config.xocdia_tu_rate || 14.5;
-  const baRate = config.xocdia_ba_rate || 3.95;
-  const haiRate = config.xocdia_hai_rate || 2.5;
-  const currentBalance = await getUserBalance(userId, config, env);
-
-  await callTelegram(
-    "editMessageText",
-    {
-      chat_id: chatId,
-      message_id: messageId,
-      text: [
-        "⚪ <b>ĐANG XÓC ĐĨA...</b> ⚪",
-        "",
-        `• Cửa đặt: <b>${sideLabel}</b>`,
-        `• Tiền cược: <b>${betTag}</b>`,
-      ].join("\n"),
-      parse_mode: "HTML",
-    },
-    botToken
-  );
-
-  const animMsg = await callTelegram(
-    "sendMessage",
-    {
-      chat_id: chatId,
-      text: "🥣 <b>[ 🔴 ⚪️ 🔴 ⚪️ ]</b> — <i>Đang xóc...</i>",
-      parse_mode: "HTML",
-    },
-    botToken
-  );
-
-  const animMsgId = animMsg?.result?.message_id;
-  const frames = [
-    "🥣 <b>[ ⚪️ 🔴 ⚪️ 🔴 ]</b> — <i>Lắc bát...</i>",
-    "🥣 <b>[ 🔴 🔴 ⚪️ ⚪️ ]</b> — <i>Chuẩn bị mở bát...</i>",
-  ];
-
-  for (const frame of frames) {
-    await sleep(350);
-    if (animMsgId) {
-      await callTelegram(
-        "editMessageText",
-        {
-          chat_id: chatId,
-          message_id: animMsgId,
-          text: frame,
-          parse_mode: "HTML",
-        },
-        botToken
-      );
-    }
-  }
-
-  await sleep(350);
-
-  const coins = [
-    Math.random() < 0.5 ? 1 : 0,
-    Math.random() < 0.5 ? 1 : 0,
-    Math.random() < 0.5 ? 1 : 0,
-    Math.random() < 0.5 ? 1 : 0,
-  ];
-  const redCount = coins.reduce((sum, c) => sum + c, 0);
-  const whiteCount = 4 - redCount;
-  const coinIcons = coins.map((c) => (c === 1 ? "🔴" : "⚪️")).join(" ");
-
-  if (animMsgId) {
-    await callTelegram(
-      "editMessageText",
-      {
-        chat_id: chatId,
-        message_id: animMsgId,
-        text: `🍽️ <b>MỞ BÁT: [ ${coinIcons} ]</b>`,
-        parse_mode: "HTML",
-      },
-      botToken
-    );
-  }
-
-  const isEven = redCount % 2 === 0;
-  let resultText = isEven
-    ? `🔴 CHẴN (${redCount} Đỏ - ${whiteCount} Trắng)`
-    : `⚪️ LẺ (${redCount} Đỏ - ${whiteCount} Trắng)`;
-  let isWin = false;
-  let winAmount = 0;
-
-  if (side === "CHAN" && isEven) {
-    isWin = true;
-    winAmount = Math.floor(amount * rate);
-  } else if (side === "LE" && !isEven) {
-    isWin = true;
-    winAmount = Math.floor(amount * rate);
-  } else if (side === "W4" && redCount === 0) {
-    isWin = true;
-    winAmount = Math.floor(amount * tuRate);
-  } else if (side === "R4" && redCount === 4) {
-    isWin = true;
-    winAmount = Math.floor(amount * tuRate);
-  } else if (side === "R3W1" && redCount === 3) {
-    isWin = true;
-    winAmount = Math.floor(amount * baRate);
-  } else if (side === "W3R1" && redCount === 1) {
-    isWin = true;
-    winAmount = Math.floor(amount * baRate);
-  } else if (side === "R2W2" && redCount === 2) {
-    isWin = true;
-    winAmount = Math.floor(amount * haiRate);
-  }
-
-  const netProfit = isWin ? winAmount - amount : -amount;
-  const newBalance = Math.max(0, currentBalance + netProfit);
-  await setUserBalance(userId, newBalance, env);
-
-  const summaryLines = [
-    "⚪ <b>KẾT QUẢ PHIÊN XÓC ĐĨA</b> ⚪",
-    "━━━━━━━━━━━━━━━━━━",
-    `🪙 Kết quả xu: <b>[ ${coinIcons} ]</b>`,
-    `📊 Chi tiết: <b>${resultText}</b>`,
-    "━━━━━━━━━━━━━━━━━━",
-    `🎯 Bạn chọn: <b>${sideLabel}</b> (${betTag})`,
-    isWin
-      ? (side === "W4" || side === "R4")
-        ? `💥 <b>NỔ TỨ TỬ! CHÚC MỪNG BẠN THẮNG X${tuRate}!</b> (+${winAmount.toLocaleString("vi-VN")}đ)`
-        : `🎉 <b>CHÚC MỪNG BẠN THẮNG!</b> (+${winAmount.toLocaleString("vi-VN")}đ)`
-      : `😢 <b>CHƯA MAY MẮN RỒI!</b> (-${amount.toLocaleString("vi-VN")}đ)`,
-    `💰 Số dư mới: <b>${newBalance.toLocaleString("vi-VN")}đ</b>`,
-  ];
-
-  await callTelegram(
-    "sendMessage",
-    {
-      chat_id: chatId,
-      text: summaryLines.join("\n"),
-      parse_mode: "HTML",
-      reply_markup: {
-        inline_keyboard: [
-          [
-            { text: "🔴 CHẴN", callback_data: "xd_side_CHAN" },
-            { text: "⚪️ LẺ", callback_data: "xd_side_LE" },
-          ],
-          [{ text: "🎮 Chọn game khác", callback_data: "back_to_games" }],
-        ],
-      },
-    },
-    botToken
-  );
-}
-
-
-function sleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
 }
