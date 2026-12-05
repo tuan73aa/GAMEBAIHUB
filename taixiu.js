@@ -2047,6 +2047,22 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
     function updateUI() {
       if (!serverState) return;
 
+      if (Array.isArray(serverState.serverTopWinners) && serverState.serverTopWinners.length) {
+        const myName = getMyDisplayName();
+        const mergedMap = new Map();
+        serverState.serverTopWinners.forEach(item => {
+          if (item && item.name) mergedMap.set(item.name, Number(item.amount || 0));
+        });
+        if (myTotalWonAmount > 0) {
+          mergedMap.set(myName, (mergedMap.get(myName) || 0) + myTotalWonAmount);
+        }
+        topWinners = Array.from(mergedMap.entries()).map(([name, amount]) => ({ name, amount }));
+        renderTopWinners();
+      }
+      if (Array.isArray(serverState.globalBigWins) && serverState.globalBigWins.length) {
+        syncCrossGameBigWinsFromServer(serverState.globalBigWins);
+      }
+
       document.getElementById("roundCode").textContent = \`#\${serverState.roundId}\`;
       document.getElementById("poolTAI").textContent = fmtNum(serverState.poolTAI);
       document.getElementById("poolXIU").textContent = fmtNum(serverState.poolXIU);
@@ -2393,19 +2409,55 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
     }
 
     let lastAnnouncedTopSessionRound = -1;
+    let crossGameTickerQueue = [];
+    let crossGameTickerCursor = 0;
+    let crossGameTickerTimer = null;
+
+    function renderCrossGameTickerItem(item) {
+      if (!item || !item.name || !item.amount) return;
+      const el = document.getElementById("fomoTickerText");
+      if (!el) return;
+      const amtStr = Number(item.amount || 0).toLocaleString("vi-VN") + "đ";
+      const gTag = item.gameLabel ? \`[\${item.gameLabel}] \` : "";
+      const line = \`\${gTag}\${item.name} thắng +\${amtStr}\`;
+      if (el.textContent === line) return;
+      el.style.opacity = "0.35";
+      setTimeout(() => {
+        el.textContent = line;
+        el.style.opacity = "1";
+      }, 150);
+    }
+
+    function syncCrossGameBigWinsFromServer(list) {
+      if (!Array.isArray(list) || !list.length) return;
+      crossGameTickerQueue = list.slice(0, 10);
+      if (!crossGameTickerTimer) {
+        renderCrossGameTickerItem(crossGameTickerQueue[0]);
+        crossGameTickerTimer = setInterval(() => {
+          if (!crossGameTickerQueue.length) return;
+          crossGameTickerCursor = (crossGameTickerCursor + 1) % crossGameTickerQueue.length;
+          renderCrossGameTickerItem(crossGameTickerQueue[crossGameTickerCursor]);
+        }, 3500);
+      }
+    }
+
     function announceSessionTopWinner(roundId, name, sideText, amountVal, extraTag = "") {
       if (lastAnnouncedTopSessionRound === roundId) return;
       lastAnnouncedTopSessionRound = roundId;
-      const amtStr = Number(amountVal || 0).toLocaleString("vi-VN") + "đ";
-      const line = \`\${name} thắng +\${amtStr}\`;
-      const el = document.getElementById("fomoTickerText");
-      if (el) {
-        el.style.opacity = "0.35";
-        setTimeout(() => {
-          el.textContent = line;
-          el.style.opacity = "1";
-        }, 160);
-      }
+      const newItem = {
+        game: "TAIXIU",
+        gameLabel: "Tài Xỉu",
+        roundId,
+        name,
+        amount: Number(amountVal || 0),
+        ts: Date.now()
+      };
+      crossGameTickerQueue = [
+        newItem,
+        ...crossGameTickerQueue.filter(x => !(x.game === "TAIXIU" && x.roundId === roundId))
+      ].slice(0, 10);
+      crossGameTickerCursor = 0;
+      renderCrossGameTickerItem(newItem);
     }
 
     function analyzeBeadPattern(history) {
@@ -2931,6 +2983,391 @@ async function getSharedRecentHistory(currentRoundId, includeCurrent, env) {
 }
 
 // Quỹ bàn chung cơ sở tăng dần tự nhiên theo thời gian phiên + cộng dồn cược thật của người chơi
+
+// =========================================================================
+// HỆ THỐNG BOT CHƠI 24/24 TỰ ĐỘNG THEO THỜI GIAN THỰC & THÔNG BÁO THẮNG LỚN CHUNG 3 GAME
+// =========================================================================
+const SERVER_BOT_PROFILES = [
+  { name: "Tay666668", bank: 48500000, style: "high" },
+  { name: "tayphu500k", bank: 45600000, style: "high" },
+  { name: "lungmat5885", bank: 42700000, style: "mid" },
+  { name: "hoai0171286", bank: 39800000, style: "high" },
+  { name: "haixin2chuc", bank: 36900000, style: "mid" },
+  { name: "Anhminhbao1", bank: 34000000, style: "high" },
+  { name: "traihn1991", bank: 31100000, style: "mid" },
+  { name: "baolamMamam", bank: 28200000, style: "low" },
+  { name: "choxincaitetton", bank: 25300000, style: "mid" },
+  { name: "the-ky", bank: 22400000, style: "high" },
+  { name: "linhgl021", bank: 19500000, style: "mid" },
+  { name: "vtdaivip", bank: 18200000, style: "high" },
+  { name: "Bomalkam", bank: 16800000, style: "mid" },
+  { name: "KhongMinh369", bank: 15400000, style: "high" },
+  { name: "ggggghhvgvvv", bank: 14100000, style: "low" },
+  { name: "Bulonnghena", bank: 13200000, style: "mid" },
+  { name: "chinecon1234999", bank: 12500000, style: "mid" },
+  { name: "thichconcugicu", bank: 11800000, style: "low" },
+  { name: "gamelol2024", bank: 11100000, style: "mid" },
+  { name: "cmbohup", bank: 10500000, style: "high" },
+  { name: "6368locss", bank: 9900000, style: "mid" },
+  { name: "minhquan88", bank: 9400000, style: "mid" },
+  { name: "datvip99", bank: 8900000, style: "high" },
+  { name: "tuanae123", bank: 8400000, style: "low" },
+  { name: "hungpro79", bank: 8000000, style: "mid" },
+  { name: "namtayto", bank: 7600000, style: "high" },
+  { name: "kietsoicau", bank: 7200000, style: "mid" },
+  { name: "longbep68", bank: 6850000, style: "mid" },
+  { name: "phongallin", bank: 6500000, style: "high" },
+  { name: "duy9x_hn", bank: 6200000, style: "low" },
+  { name: "hoangtucaukeo", bank: 5900000, style: "mid" },
+  { name: "thangbacty", bank: 5600000, style: "high" },
+  { name: "thanhvinh88", bank: 5350000, style: "mid" },
+  { name: "quocbao79", bank: 5100000, style: "mid" },
+  { name: "trungkiencau", bank: 4850000, style: "low" },
+  { name: "hieudepzai99", bank: 4600000, style: "mid" },
+  { name: "cuongvip68", bank: 4400000, style: "high" },
+  { name: "phucan86", bank: 4200000, style: "mid" },
+  { name: "sonlam92", bank: 4000000, style: "low" },
+  { name: "tuananh_sg", bank: 3850000, style: "mid" },
+  { name: "minhduc_hn", bank: 3700000, style: "mid" },
+  { name: "haiyen95", bank: 3550000, style: "low" },
+  { name: "ngocanh_vip", bank: 3400000, style: "high" },
+  { name: "khangpro88", bank: 3250000, style: "mid" },
+  { name: "datpham79", bank: 3100000, style: "mid" },
+  { name: "vuonggia68", bank: 2980000, style: "high" },
+  { name: "binhgold99", bank: 2850000, style: "mid" },
+  { name: "tinhtam86", bank: 2720000, style: "low" },
+  { name: "locphat6868", bank: 2600000, style: "mid" },
+  { name: "thanhtung90", bank: 2480000, style: "mid" },
+  { name: "hoangnam_dn", bank: 2360000, style: "low" },
+  { name: "quanghuy89", bank: 2250000, style: "mid" },
+  { name: "minhtri_vip", bank: 2150000, style: "high" },
+  { name: "ducthanh77", bank: 2050000, style: "mid" },
+  { name: "baolong999", bank: 1960000, style: "high" },
+  { name: "anhkhoa88", bank: 1870000, style: "mid" },
+  { name: "tuanminh68", bank: 1780000, style: "low" },
+  { name: "huyhoang79", bank: 1700000, style: "mid" },
+  { name: "namkhanh95", bank: 1620000, style: "low" },
+  { name: "giahan_xinh", bank: 1550000, style: "low" },
+  { name: "linhchi98", bank: 1480000, style: "mid" },
+  { name: "thuyduong96", bank: 1410000, style: "low" },
+  { name: "phuongthao_vip", bank: 1350000, style: "mid" },
+  { name: "minhngoc88", bank: 1290000, style: "mid" },
+  { name: "trucquynh94", bank: 1230000, style: "low" },
+  { name: "hoanganh_pro", bank: 1180000, style: "high" },
+  { name: "kiencang99", bank: 1130000, style: "mid" },
+  { name: "dungbui86", bank: 1080000, style: "low" },
+  { name: "lamtruong79", bank: 1030000, style: "mid" },
+  { name: "vietanh91", bank: 980000, style: "mid" },
+  { name: "thienan68", bank: 940000, style: "low" },
+  { name: "phatloc888", bank: 900000, style: "high" },
+  { name: "daigiabaclieu", bank: 860000, style: "high" },
+  { name: "thantai7979", bank: 820000, style: "high" },
+  { name: "onghoangcau", bank: 780000, style: "mid" },
+  { name: "sieuquay99", bank: 750000, style: "mid" },
+  { name: "bacthaysoicau", bank: 720000, style: "mid" },
+  { name: "vuaallin88", bank: 690000, style: "high" },
+  { name: "chienthan68", bank: 660000, style: "mid" },
+  { name: "caothu9x", bank: 630000, style: "low" },
+  { name: "sattrung88", bank: 600000, style: "mid" },
+  { name: "hoangkim99", bank: 575000, style: "high" },
+  { name: "kimcuong68", bank: 550000, style: "mid" },
+  { name: "bachkim79", bank: 525000, style: "mid" },
+  { name: "ngocrong88", bank: 500000, style: "low" },
+  { name: "rongvang999", bank: 480000, style: "high" },
+  { name: "hoduong68", bank: 460000, style: "mid" },
+  { name: "macao_vip", bank: 440000, style: "high" },
+  { name: "lasvegas88", bank: 420000, style: "high" },
+  { name: "hongkong79", bank: 400000, style: "mid" },
+  { name: "saigon_night", bank: 380000, style: "low" },
+  { name: "hanoi_pho", bank: 365000, style: "low" },
+  { name: "danang_boy", bank: 350000, style: "mid" },
+  { name: "haiphong_vip", bank: 335000, style: "high" },
+  { name: "cantho68", bank: 320000, style: "low" },
+  { name: "binhduong99", bank: 305000, style: "mid" },
+  { name: "dongnai79", bank: 290000, style: "low" },
+  { name: "vungtau88", bank: 275000, style: "mid" },
+  { name: "nhatrang68", bank: 260000, style: "low" },
+  { name: "dalat_chill", bank: 250000, style: "low" }
+];
+
+function _simHash(num) {
+  let x = (Math.imul(num ^ 0x9e3779b9, 0x85ebca6b) >>> 0);
+  x = (Math.imul(x ^ (x >>> 13), 0xc2b2ae35) >>> 0);
+  return ((x ^ (x >>> 16)) >>> 0);
+}
+
+function compute247BotSimulation(gameType, roundId, elapsedInRound, winOutcome, extraWinners = []) {
+  const isTaiXiuOrXocDia = gameType === "TAIXIU" || gameType === "XOCDIA";
+  const maxBetSec = isTaiXiuOrXocDia ? 25 : 21;
+  const effectiveSec = Math.max(0, Math.min(elapsedInRound, maxBetSec));
+  const seedBase = gameType === "TAIXIU" ? 101 : (gameType === "XOCDIA" ? 202 : 303);
+
+  const totalBotsInRound = Math.min(34, 8 + Math.floor(effectiveSec * 1.1));
+  const usedIdx = new Set();
+  const bets = [];
+
+  for (let i = 0; i < totalBotsInRound; i++) {
+    const h = _simHash(roundId * 97 + seedBase * 31 + i * 17);
+    let bIdx = h % SERVER_BOT_PROFILES.length;
+    while (usedIdx.has(bIdx)) {
+      bIdx = (bIdx + 1) % SERVER_BOT_PROFILES.length;
+    }
+    usedIdx.add(bIdx);
+    const bot = SERVER_BOT_PROFILES[bIdx];
+
+    const hSide = _simHash(roundId * 131 + i * 29 + seedBase);
+    let side = "";
+    if (gameType === "TAIXIU") {
+      side = (hSide % 2 === 0) ? "TAI" : "XIU";
+    } else if (gameType === "XOCDIA") {
+      const xdSides = ["TAI", "XIU", "TAI", "XIU", "TAI", "XIU", "R2W2", "R3W1", "W3R1", "R4", "W4"];
+      side = xdSides[hSide % xdSides.length];
+    } else {
+      const lhSides = ["DRAGON", "TIGER", "DRAGON", "TIGER", "DRAGON", "TIGER", "TIE"];
+      side = lhSides[hSide % lhSides.length];
+    }
+
+    const hAmt = _simHash(roundId * 173 + i * 43 + seedBase);
+    let pool = [100000, 200000, 300000, 500000];
+    if (bot.style === "high") pool = [2000000, 3500000, 5000000, 8000000, 12000000];
+    else if (bot.style === "mid") pool = [500000, 1000000, 1500000, 2500000];
+
+    let amount = pool[hAmt % pool.length];
+    if (side === "R4" || side === "W4" || side === "TIE") {
+      amount = [100000, 200000, 300000, 500000][hAmt % 4];
+    }
+    bets.push({ name: bot.name, side, amount });
+  }
+
+  const dayBucket = Math.floor(Date.now() / 86400000);
+  const rankWindowRounds = 18;
+  const settledUpTo = winOutcome ? roundId : (roundId - 1);
+  const balances = SERVER_BOT_PROFILES.map((b, idx) => {
+    const drift = ((_simHash(dayBucket * 53 + idx * 19 + seedBase) % 9000000) - 4500000);
+    return { name: b.name, amount: Math.max(350000, b.bank + drift) };
+  });
+
+  for (let r = settledUpTo - rankWindowRounds + 1; r <= settledUpTo; r++) {
+    const rOutcome = (r === roundId && winOutcome) ? winOutcome : (() => {
+      const hr = _simHash(r * 211 + seedBase);
+      if (gameType === "TAIXIU") {
+        return { winSide: (hr % 2 === 0) ? "TAI" : "XIU", mult: (hr % 29 === 0) ? 3.0 : 1.95 };
+      }
+      if (gameType === "XOCDIA") {
+        const redCnt = hr % 5;
+        return { redCnt, isEven: redCnt % 2 === 0 };
+      }
+      const m = hr % 15;
+      return { winSide: m === 0 ? "TIE" : (m % 2 === 1 ? "DRAGON" : "TIGER") };
+    })();
+
+    for (let i = 0; i < 24; i++) {
+      const h = _simHash(r * 97 + seedBase * 31 + i * 17);
+      const bIdx = (h + i) % SERVER_BOT_PROFILES.length;
+      const hSide = _simHash(r * 131 + i * 29 + seedBase);
+      const hAmt = _simHash(r * 173 + i * 43 + seedBase);
+      const style = SERVER_BOT_PROFILES[bIdx].style;
+      const amt = style === "high"
+        ? [2000000, 3500000, 5000000, 8000000][hAmt % 4]
+        : (style === "mid" ? [500000, 1000000, 2000000][hAmt % 3] : [100000, 200000, 500000][hAmt % 3]);
+
+      let won = 0;
+      if (gameType === "TAIXIU") {
+        const s = (hSide % 2 === 0) ? "TAI" : "XIU";
+        if (s === rOutcome.winSide) won = Math.floor(amt * (rOutcome.mult || 1.95));
+      } else if (gameType === "XOCDIA") {
+        const xdSides = ["TAI", "XIU", "TAI", "XIU", "R2W2", "R3W1", "W3R1", "R4", "W4"];
+        const s = xdSides[hSide % xdSides.length];
+        const rc = rOutcome.redCnt;
+        if (s === "TAI" && rOutcome.isEven) won = Math.floor(amt * 1.95);
+        else if (s === "XIU" && !rOutcome.isEven) won = Math.floor(amt * 1.95);
+        else if (s === "W4" && rc === 0) won = Math.floor(amt * 14.5);
+        else if (s === "R4" && rc === 4) won = Math.floor(amt * 14.5);
+        else if (s === "R3W1" && rc === 3) won = Math.floor(amt * 3.95);
+        else if (s === "W3R1" && rc === 1) won = Math.floor(amt * 3.95);
+        else if (s === "R2W2" && rc === 2) won = Math.floor(amt * 2.5);
+      } else {
+        const lhSides = ["DRAGON", "TIGER", "DRAGON", "TIGER", "TIE"];
+        const s = lhSides[hSide % lhSides.length];
+        if (rOutcome.winSide === "TIE") {
+          won = s === "TIE" ? Math.floor(amt * 9.0) : Math.floor(amt * 0.5);
+        } else if (s === rOutcome.winSide) {
+          won = Math.floor(amt * 1.95);
+        }
+      }
+      const delta = won > 0 ? (won - amt) : -amt;
+      balances[bIdx].amount = Math.max(250000, balances[bIdx].amount + delta);
+    }
+  }
+
+  let roundTopWinner = null;
+  if (winOutcome) {
+    let bestName = "";
+    let bestPayout = 0;
+    for (const b of bets) {
+      let won = 0;
+      if (gameType === "TAIXIU") {
+        if (b.side === winOutcome.winSide) won = Math.floor(b.amount * (winOutcome.mult || 1.95));
+      } else if (gameType === "XOCDIA") {
+        const rc = winOutcome.redCnt;
+        if (b.side === "TAI" && winOutcome.isEven) won = Math.floor(b.amount * 1.95);
+        else if (b.side === "XIU" && !winOutcome.isEven) won = Math.floor(b.amount * 1.95);
+        else if (b.side === "W4" && rc === 0) won = Math.floor(b.amount * 14.5);
+        else if (b.side === "R4" && rc === 4) won = Math.floor(b.amount * 14.5);
+        else if (b.side === "R3W1" && rc === 3) won = Math.floor(b.amount * 3.95);
+        else if (b.side === "W3R1" && rc === 1) won = Math.floor(b.amount * 3.95);
+        else if (b.side === "R2W2" && rc === 2) won = Math.floor(b.amount * 2.5);
+      } else {
+        if (winOutcome.winSide === "TIE") {
+          won = b.side === "TIE" ? Math.floor(b.amount * 9.0) : Math.floor(b.amount * 0.5);
+        } else if (b.side === winOutcome.winSide) {
+          won = Math.floor(b.amount * 1.95);
+        }
+      }
+      if (won > bestPayout) {
+        bestPayout = won;
+        bestName = b.name;
+      }
+    }
+    if (Array.isArray(extraWinners)) {
+      for (const ew of extraWinners) {
+        if (ew && ew.amount > bestPayout) {
+          bestPayout = ew.amount;
+          bestName = ew.name;
+        }
+        if (ew && ew.name && ew.amount > 0) {
+          const found = balances.find(x => x.name === ew.name);
+          if (found) found.amount += ew.amount;
+          else balances.push({ name: ew.name, amount: ew.amount });
+        }
+      }
+    }
+    if (bestName && bestPayout > 0) {
+      const gameLabel = gameType === "TAIXIU" ? "Tài Xỉu" : (gameType === "XOCDIA" ? "Xóc Đĩa" : "Long Hổ");
+      roundTopWinner = {
+        game: gameType,
+        gameLabel,
+        roundId,
+        name: bestName,
+        amount: bestPayout,
+        ts: Date.now()
+      };
+    }
+  }
+
+  balances.sort((a, b) => b.amount - a.amount);
+  return {
+    bets,
+    topWinners: balances.slice(0, 5),
+    roundTopWinner
+  };
+}
+
+const MEMORY_GLOBAL_BIG_WINS = [];
+
+function _pushGlobalBigWinMemory(entry) {
+  if (!entry || !entry.name || !entry.amount) return;
+  const uidKey = `${entry.game}:${entry.roundId}`;
+  const idx = MEMORY_GLOBAL_BIG_WINS.findIndex(x => `${x.game}:${x.roundId}` === uidKey);
+  if (idx >= 0) {
+    if (entry.amount > MEMORY_GLOBAL_BIG_WINS[idx].amount) {
+      MEMORY_GLOBAL_BIG_WINS[idx] = entry;
+    }
+  } else {
+    MEMORY_GLOBAL_BIG_WINS.unshift(entry);
+    if (MEMORY_GLOBAL_BIG_WINS.length > 15) MEMORY_GLOBAL_BIG_WINS.pop();
+  }
+}
+
+async function syncGlobalBigWinFeed(env, latestEntry = null) {
+  if (latestEntry) {
+    _pushGlobalBigWinMemory(latestEntry);
+  }
+  const kvKey = "GLOBAL_HUB_BIG_WINS_V1";
+  let list = [...MEMORY_GLOBAL_BIG_WINS];
+  if (env && env.BOT_KV) {
+    try {
+      const remote = await env.BOT_KV.get(kvKey, { type: "json" });
+      if (Array.isArray(remote)) {
+        for (const item of remote) {
+          if (!item || !item.game || !item.roundId) continue;
+          const uidKey = `${item.game}:${item.roundId}`;
+          const existIdx = list.findIndex(x => `${x.game}:${x.roundId}` === uidKey);
+          if (existIdx < 0) {
+            list.push(item);
+          } else if (Number(item.amount || 0) > Number(list[existIdx].amount || 0)) {
+            list[existIdx] = item;
+          }
+        }
+      }
+      list.sort((a, b) => (Number(b.ts || 0) - Number(a.ts || 0)) || (Number(b.amount || 0) - Number(a.amount || 0)));
+      list = list.slice(0, 12);
+      if (latestEntry) {
+        await env.BOT_KV.put(kvKey, JSON.stringify(list), { expirationTtl: 3600 });
+      }
+    } catch (e) {}
+  } else {
+    list.sort((a, b) => Number(b.ts || 0) - Number(a.ts || 0));
+  }
+  return list;
+}
+
+async function getUnifiedCrossGameBigWins(env, currentGameEntry = null) {
+  const nowSec = Math.floor(Date.now() / 1000);
+
+  // 1. Tài Xỉu (chu kỳ 40s, mở bát ở giây 30..39)
+  const txNowRound = 7000000 + Math.floor(nowSec / 40);
+  const txElapsed = nowSec % 40;
+  const txResultRound = txElapsed >= 30 ? txNowRound : (txNowRound - 1);
+  const txSeed = new TextEncoder().encode(`${txResultRound}:${(env && env.ADMIN_SECRET) || "GAME_BAI_HUB_2026"}`);
+  const txHash = new Uint8Array(await crypto.subtle.digest("SHA-256", txSeed));
+  const d1 = (txHash[0] % 6) + 1, d2 = (txHash[1] % 6) + 1, d3 = (txHash[2] % 6) + 1;
+  const txSum = d1 + d2 + d3;
+  const txBao = (d1 === 1 && d2 === 1 && d3 === 1) || (d1 === 6 && d2 === 6 && d3 === 6);
+  const txSim = compute247BotSimulation("TAIXIU", txResultRound, 30, {
+    winSide: txSum >= 11 ? "TAI" : "XIU",
+    mult: txBao ? 3.0 : 1.95
+  });
+  if (txSim.roundTopWinner) {
+    txSim.roundTopWinner.ts = (txResultRound - 7000000) * 40000 + 30000;
+  }
+
+  // 2. Xóc Đĩa (chu kỳ 40s, mở bát ở giây 30..39)
+  const xdResultRound = txResultRound;
+  const xdSeed = new TextEncoder().encode(`XOCDIA:${xdResultRound}:${(env && env.ADMIN_SECRET) || "GAME_BAI_HUB_2026"}`);
+  const xdHash = new Uint8Array(await crypto.subtle.digest("SHA-256", xdSeed));
+  const redCnt = (xdHash[0] % 2) + (xdHash[1] % 2) + (xdHash[2] % 2) + (xdHash[3] % 2);
+  const xdSim = compute247BotSimulation("XOCDIA", xdResultRound, 30, {
+    redCnt,
+    isEven: redCnt % 2 === 0
+  });
+  if (xdSim.roundTopWinner) {
+    xdSim.roundTopWinner.ts = (xdResultRound - 7000000) * 40000 + 30500;
+  }
+
+  // 3. Long Hổ (chu kỳ 35s, mở bài ở giây 25..34)
+  const lhNowRound = 1950000 + Math.floor(nowSec / 35);
+  const lhElapsed = nowSec % 35;
+  const lhResultRound = lhElapsed >= 25 ? lhNowRound : (lhNowRound - 1);
+  const lhSeed = new TextEncoder().encode(`LH:${lhResultRound}:${(env && env.ADMIN_SECRET) || "GAME_BAI_HUB_2026"}`);
+  const lhHash = new Uint8Array(await crypto.subtle.digest("SHA-256", lhSeed));
+  const dIdx = lhHash[0] % 52;
+  let tIdx = lhHash[1] % 52;
+  if (tIdx === dIdx) tIdx = (dIdx + 17) % 52;
+  const dVal = (dIdx % 13) + 1;
+  const tVal = (tIdx % 13) + 1;
+  const lhWin = dVal > tVal ? "DRAGON" : (tVal > dVal ? "TIGER" : "TIE");
+  const lhSim = compute247BotSimulation("LONGHO", lhResultRound, 25, { winSide: lhWin });
+  if (lhSim.roundTopWinner) {
+    lhSim.roundTopWinner.ts = (lhResultRound - 1950000) * 35000 + 25000;
+  }
+
+  for (const cand of [txSim.roundTopWinner, xdSim.roundTopWinner, lhSim.roundTopWinner]) {
+    if (cand) _pushGlobalBigWinMemory(cand);
+  }
+  return await syncGlobalBigWinFeed(env, currentGameEntry);
+}
+
 function getAmbientPoolStats(roundId, elapsedInRound) {
   const effectiveSec = Math.min(elapsedInRound, SHARED_BET_WINDOW - SHARED_LOCK_LAST);
   const baseTai = ((roundId * 7919) % 4500000) + 1200000;
@@ -3045,14 +3482,27 @@ async function buildSharedClientState(userId, config, env, getUserBalance, setUs
   let dice = null;
   let settlement = null;
   let finalBalance = balance;
+  let winOutcome = null;
+  const extraWinners = [];
   if (clock.phase === "RESULT") {
     dice = await getDeterministicRoundDice(clock.roundId, env);
+    const [d1, d2, d3] = dice;
+    const sum = d1 + d2 + d3;
+    const isBao = (d1 === 1 && d2 === 1 && d3 === 1) || (d1 === 6 && d2 === 6 && d3 === 6);
+    winOutcome = { winSide: sum >= 11 ? "TAI" : "XIU", mult: isBao ? 3.0 : 1.95 };
+
     const wasSettled = Boolean(userEntry.settled);
     settlement = await settleUserForRoundIfNeeded(clock.roundId, userId, ledger, config, env, getUserBalance, setUserBalance);
     if (!wasSettled && settlement && settlement.payout > 0) {
       finalBalance = balance + settlement.payout;
     }
+    if (settlement && settlement.payout > 0) {
+      extraWinners.push({ name: `Player_${String(userId).slice(-4)}`, amount: settlement.payout });
+    }
   }
+
+  const botSim247 = compute247BotSimulation("TAIXIU", clock.roundId, clock.elapsedInRound, winOutcome, extraWinners);
+  const globalBigWins = await getUnifiedCrossGameBigWins(env, botSim247.roundTopWinner);
 
   return {
     serverNow: Date.now(),
@@ -3071,6 +3521,9 @@ async function buildSharedClientState(userId, config, env, getUserBalance, setUs
     settlement,
     history,
     balance: finalBalance,
+    serverTopWinners: botSim247.topWinners,
+    serverRoundBots: botSim247.bets,
+    globalBigWins,
   };
 }
 
