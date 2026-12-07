@@ -1160,8 +1160,8 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
 
   <div class="app-wrap">
     <div class="fomo-ticker-bar">
-      <span class="fomo-badge">🔥 HOT</span>
-      <span class="fomo-text" id="fomoTickerText">Đang chờ kết quả phiên...</span>
+      <span class="fomo-badge" id="fomoGameBadge">🔥 HOT</span>
+      <span class="fomo-text" id="fomoTickerText">Đang đồng bộ bảng vàng 3 game 24/24...</span>
     </div>
 
     <div class="banner-header">
@@ -1456,6 +1456,33 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       });
     }
 
+    let lastSpokenRoundId = -1;
+    function speakXocDiaResult(redCnt, roundId) {
+      if (!soundEnabled) return;
+      if (typeof roundId === "number" && lastSpokenRoundId === roundId) return;
+      if (typeof roundId === "number") lastSpokenRoundId = roundId;
+
+      let phrase = "Chẵn sấp đôi";
+      if (redCnt === 4) phrase = "Tứ tử đỏ, chẵn bốn đỏ";
+      else if (redCnt === 0) phrase = "Tứ tử trắng, chẵn bốn trắng";
+      else if (redCnt === 3) phrase = "Lẻ ba đỏ";
+      else if (redCnt === 1) phrase = "Lẻ ba trắng";
+
+      try {
+        if ("speechSynthesis" in window) {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(phrase);
+          utter.lang = "vi-VN";
+          utter.rate = 1.05;
+          utter.pitch = 1.05;
+          const voices = window.speechSynthesis.getVoices();
+          const viVoice = voices.find((v) => v.lang && v.lang.toLowerCase().includes("vi"));
+          if (viVoice) utter.voice = viVoice;
+          window.speechSynthesis.speak(utter);
+        }
+      } catch (e) {}
+    }
+
     // =====================================================================
     // HỆ THỐNG HẠT 3D PARTICLE & PHÁO HOA TRÊN BÀN CƯỢC (CANVAS FX)
     // =====================================================================
@@ -1691,6 +1718,7 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
         if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred("medium");
         applyWinnerHighlights(verifiedCoins);
         const redCnt = verifiedCoins.reduce((s, v) => s + v, 0);
+        speakXocDiaResult(redCnt, serverState ? serverState.roundId : -1);
         const isEven = redCnt % 2 === 0;
         if (plate) plate.classList.add("win-glow");
         spawnBurstParticles(isEven ? 0.2 : 0.8, 0.38, 26, isEven ? ["#ef4444", "#fde047", "#ffffff"] : ["#fde047", "#38bdf8", "#ffffff"]);
@@ -2407,18 +2435,55 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
     }
 
     let lastAnnouncedTopSessionRound = -1;
+    let globalBigWins = [];
+    let bigWinDisplayIndex = 0;
+    let lastShownBigWinId = "";
+
+    function renderGlobalBigWinTicker() {
+      const textEl = document.getElementById("fomoTickerText");
+      const badgeEl = document.getElementById("fomoGameBadge");
+      if (!textEl) return;
+
+      const list = (serverState && Array.isArray(serverState.globalBigWins) && serverState.globalBigWins.length)
+        ? serverState.globalBigWins
+        : globalBigWins;
+
+      if (!list || !list.length) return;
+      globalBigWins = list;
+
+      let item = list[bigWinDisplayIndex % list.length];
+      if (list[0] && list[0].id && list[0].id !== lastShownBigWinId) {
+        item = list[0];
+        lastShownBigWinId = list[0].id;
+        bigWinDisplayIndex = 1;
+      } else {
+        bigWinDisplayIndex = (bigWinDisplayIndex + 1) % list.length;
+      }
+
+      const gameTag = item.gameLabel || "XÓC ĐĨA";
+      const amtStr = Number(item.amount || 0).toLocaleString("vi-VN") + "đ";
+      if (badgeEl) {
+        badgeEl.textContent = item.game === "TAIXIU" ? "🎲 TÀI XỈU" : (item.game === "LONGHO" ? "🐉 LONG HỔ" : "⚪ XÓC ĐĨA");
+      }
+      textEl.style.opacity = "0.35";
+      setTimeout(() => {
+        textEl.textContent = "[" + gameTag + "] " + item.user + " thắng lớn +" + amtStr;
+        textEl.style.opacity = "1";
+      }, 160);
+    }
+
     function announceSessionTopWinner(roundId, name, sideText, amountVal, extraTag = "") {
       if (lastAnnouncedTopSessionRound === roundId) return;
       lastAnnouncedTopSessionRound = roundId;
       const amtStr = Number(amountVal || 0).toLocaleString("vi-VN") + "đ";
-      const suffix = extraTag ? \` (\${extraTag})\` : "";
-      const line = \`\${name} thắng +\${amtStr}\`;
-      const el = document.getElementById("fomoTickerText");
-      if (el) {
-        el.style.opacity = "0.35";
+      const textEl = document.getElementById("fomoTickerText");
+      const badgeEl = document.getElementById("fomoGameBadge");
+      if (badgeEl) badgeEl.textContent = "⚪ XÓC ĐĨA";
+      if (textEl) {
+        textEl.style.opacity = "0.35";
         setTimeout(() => {
-          el.textContent = line;
-          el.style.opacity = "1";
+          textEl.textContent = "[XÓC ĐĨA] " + name + " thắng lớn +" + amtStr;
+          textEl.style.opacity = "1";
         }, 160);
       }
     }
@@ -2758,6 +2823,9 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
     function renderTopWinners() {
       const listEl = document.getElementById("topWinList");
       if (!listEl) return;
+      if (serverState && Array.isArray(serverState.topWinners) && serverState.topWinners.length) {
+        topWinners = serverState.topWinners.map((x) => ({ name: x.name, amount: Number(x.amount || 0) }));
+      }
       const sorted = [...topWinners].sort((a, b) => b.amount - a.amount).slice(0, 5);
       listEl.innerHTML = sorted.map((item, idx) => {
         const rank = idx + 1;
@@ -2903,7 +2971,10 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
         }, { capture: true, passive: true });
       });
 
-      syncServerState(true);
+      syncServerState(true).then(() => {
+        renderTopWinners();
+        renderGlobalBigWinTicker();
+      });
       let lastTriggeredBoundarySec = -1;
       setInterval(() => {
         tickLocalClockFast();
@@ -2912,6 +2983,8 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
         if ((mod === 30 || mod === 0) && lastTriggeredBoundarySec !== estServerSec) {
           lastTriggeredBoundarySec = estServerSec;
           syncServerState(true).then(() => {
+            renderTopWinners();
+            renderGlobalBigWinTicker();
             bumpLeaderboardOnRoundResult();
             if (mod === 30 && serverState && !serverState.settlement) {
               setTimeout(() => syncServerState(true).then(() => bumpLeaderboardOnRoundResult()), 350);
@@ -2920,8 +2993,12 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
         }
       }, 150);
       setInterval(() => {
-        syncServerState().then(() => bumpLeaderboardOnRoundResult());
+        syncServerState().then(() => {
+          renderTopWinners();
+          bumpLeaderboardOnRoundResult();
+        });
       }, 1000);
+      setInterval(renderGlobalBigWinTicker, 3200);
       setInterval(simulateBotPlayTick, 1500);
       setInterval(spawnVirtualChat, 3600);
     }
@@ -2982,18 +3059,348 @@ async function getSharedXocDiaRecentHistory(currentRoundId, includeCurrent, env)
   return list;
 }
 
+const XD_SERVER_BOT_PROFILES = [
+  { name: "Tay666668", baseBank: 48500000, style: "high" },
+  { name: "tayphu500k", baseBank: 45600000, style: "high" },
+  { name: "lungmat5885", baseBank: 42700000, style: "mid" },
+  { name: "hoai0171286", baseBank: 39800000, style: "high" },
+  { name: "haixin2chuc", baseBank: 36900000, style: "mid" },
+  { name: "Anhminhbao1", baseBank: 34000000, style: "high" },
+  { name: "traihn1991", baseBank: 31100000, style: "mid" },
+  { name: "baolamMamam", baseBank: 28200000, style: "low" },
+  { name: "choxincaitetton", baseBank: 25300000, style: "mid" },
+  { name: "the-ky", baseBank: 22400000, style: "high" },
+  { name: "linhgl021", baseBank: 19500000, style: "mid" },
+  { name: "vtdaivip", baseBank: 18200000, style: "high" },
+  { name: "Bomalkam", baseBank: 16800000, style: "mid" },
+  { name: "KhongMinh369", baseBank: 15400000, style: "high" },
+  { name: "ggggghhvgvvv", baseBank: 14100000, style: "low" },
+  { name: "Bulonnghena", baseBank: 13200000, style: "mid" },
+  { name: "chinecon1234999", baseBank: 12500000, style: "mid" },
+  { name: "thichconcugicu", baseBank: 11800000, style: "low" },
+  { name: "gamelol2024", baseBank: 11100000, style: "mid" },
+  { name: "cmbohup", baseBank: 10500000, style: "high" },
+  { name: "6368locss", baseBank: 9900000, style: "mid" },
+  { name: "minhquan88", baseBank: 9400000, style: "mid" },
+  { name: "datvip99", baseBank: 8900000, style: "high" },
+  { name: "tuanae123", baseBank: 8400000, style: "low" },
+  { name: "hungpro79", baseBank: 8000000, style: "mid" },
+  { name: "namtayto", baseBank: 7600000, style: "high" },
+  { name: "kietsoicau", baseBank: 7200000, style: "mid" },
+  { name: "longbep68", baseBank: 6850000, style: "mid" },
+  { name: "phongallin", baseBank: 6500000, style: "high" },
+  { name: "duy9x_hn", baseBank: 6200000, style: "low" },
+  { name: "hoangtucaukeo", baseBank: 5900000, style: "mid" },
+  { name: "thangbacty", baseBank: 5600000, style: "high" },
+  { name: "thanhvinh88", baseBank: 5350000, style: "mid" },
+  { name: "quocbao79", baseBank: 5100000, style: "mid" },
+  { name: "trungkiencau", baseBank: 4850000, style: "low" },
+  { name: "hieudepzai99", baseBank: 4600000, style: "mid" },
+  { name: "cuongvip68", baseBank: 4400000, style: "high" },
+  { name: "phucan86", baseBank: 4200000, style: "mid" },
+  { name: "sonlam92", baseBank: 4000000, style: "low" },
+  { name: "tuananh_sg", baseBank: 3850000, style: "mid" },
+  { name: "minhduc_hn", baseBank: 3700000, style: "mid" },
+  { name: "haiyen95", baseBank: 3550000, style: "low" },
+  { name: "ngocanh_vip", baseBank: 3400000, style: "high" },
+  { name: "khangpro88", baseBank: 3250000, style: "mid" },
+  { name: "datpham79", baseBank: 3100000, style: "mid" },
+  { name: "vuonggia68", baseBank: 2980000, style: "high" },
+  { name: "binhgold99", baseBank: 2850000, style: "mid" },
+  { name: "tinhtam86", baseBank: 2720000, style: "low" },
+  { name: "locphat6868", baseBank: 2600000, style: "mid" },
+  { name: "thanhtung90", baseBank: 2480000, style: "mid" }
+];
+
+function xdDetHash32(seed) {
+  let h = (seed ^ 0x9e3779b9) >>> 0;
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35) >>> 0;
+  return (h ^ (h >>> 16)) >>> 0;
+}
+
+// Engine bot Xóc Đĩa chạy tự động 24/24 trên server (không phụ thuộc có người mở game hay không)
+function getDeterministicXdRoundBotActivity(roundId, maxElapsedSec = 25) {
+  const effectiveSec = Math.max(0, Math.min(maxElapsedSec, SHARED_BET_WINDOW - SHARED_LOCK_LAST));
+  const totalBots = 26 + (xdDetHash32(roundId * 41 + 9) % 14);
+  const usedIdx = new Set();
+  const bets = [];
+
+  let ambientChan = 0;
+  let ambientLe = 0;
+  let ambientCntChan = 0;
+  let ambientCntLe = 0;
+
+  const sideTable = ["TAI", "XIU", "TAI", "XIU", "R2W2", "R3W1", "W3R1", "R4", "W4"];
+  const highChips = [1500000, 2500000, 4000000, 6000000, 9000000];
+  const midChips = [300000, 500000, 1000000, 2000000];
+  const lowChips = [50000, 100000, 200000, 300000];
+  const specialChips = [50000, 100000, 200000, 500000];
+
+  for (let i = 0; i < totalBots; i++) {
+    const h1 = xdDetHash32(roundId * 1013 + i * 89 + 11);
+    let bIdx = h1 % XD_SERVER_BOT_PROFILES.length;
+    while (usedIdx.has(bIdx)) {
+      bIdx = (bIdx + 1) % XD_SERVER_BOT_PROFILES.length;
+    }
+    usedIdx.add(bIdx);
+
+    const secPlaced = xdDetHash32(roundId * 2029 + i * 59 + 17) % 25;
+    if (secPlaced > effectiveSec) continue;
+
+    const bot = XD_SERVER_BOT_PROFILES[bIdx];
+    const h2 = xdDetHash32(roundId * 3041 + i * 73 + 23);
+    const side = sideTable[h2 % sideTable.length];
+
+    let amount = 100000;
+    if (side === "R4" || side === "W4") {
+      amount = specialChips[(h2 >>> 4) % specialChips.length];
+    } else if (bot.style === "high") {
+      amount = highChips[(h2 >>> 4) % highChips.length];
+    } else if (bot.style === "mid") {
+      amount = midChips[(h2 >>> 4) % midChips.length];
+    } else {
+      amount = lowChips[(h2 >>> 4) % lowChips.length];
+    }
+
+    bets.push({ name: bot.name, side, amount, secPlaced });
+    if (side === "TAI" || side === "W4" || side === "R4" || side === "R2W2") {
+      ambientChan += amount;
+      if (side === "TAI") ambientCntChan += 1;
+    } else {
+      ambientLe += amount;
+      if (side === "XIU") ambientCntLe += 1;
+    }
+  }
+
+  return { ambientChan, ambientLe, ambientCntChan, ambientCntLe, bets };
+}
+
 function getAmbientXocDiaPoolStats(roundId, elapsedInRound) {
-  const effectiveSec = Math.min(elapsedInRound, SHARED_BET_WINDOW - SHARED_LOCK_LAST);
-  const baseChan = ((roundId * 8317) % 4500000) + 1200000;
-  const baseLe = ((roundId * 6947) % 4500000) + 1200000;
-  const stepChan = ((roundId * 149) % 220000) + 140000;
-  const stepLe = ((roundId * 181) % 220000) + 140000;
+  const act = getDeterministicXdRoundBotActivity(roundId, elapsedInRound);
   return {
-    ambientChan: baseChan + effectiveSec * stepChan,
-    ambientLe: baseLe + effectiveSec * stepLe,
-    ambientCntChan: 14 + ((roundId * 5) % 25) + Math.floor(effectiveSec * 0.9),
-    ambientCntLe: 14 + ((roundId * 13) % 25) + Math.floor(effectiveSec * 0.9),
+    ambientChan: act.ambientChan,
+    ambientLe: act.ambientLe,
+    ambientCntChan: act.ambientCntChan,
+    ambientCntLe: act.ambientCntLe,
   };
+}
+
+// Hệ thống thông báo thắng lớn chung cả 3 game (Xóc Đĩa - Tài Xỉu - Long Hổ)
+const XD_GLOBAL_BIG_WIN_KV_KEY = "GLOBAL_BIG_WIN_FEED_V1";
+const XD_BIG_WIN_THRESHOLD = 1000000;
+let MEMORY_XD_GLOBAL_BIG_WINS = [];
+
+export async function publishXocDiaGlobalBigWin(entry, env) {
+  if (!entry || !entry.user || Number(entry.amount || 0) < XD_BIG_WIN_THRESHOLD) return;
+  const gameCode = String(entry.game || "XOCDIA").toUpperCase();
+  const gameLabelMap = {
+    XOCDIA: "XÓC ĐĨA",
+    TAIXIU: "TÀI XỈU",
+    LONGHO: "LONG HỔ",
+  };
+  const normalized = {
+    id: entry.id || `${gameCode}_${entry.roundId || Date.now()}_${entry.user}`,
+    game: gameCode,
+    gameLabel: entry.gameLabel || gameLabelMap[gameCode] || gameCode,
+    user: String(entry.user),
+    amount: Math.floor(Number(entry.amount || 0)),
+    roundId: entry.roundId || 0,
+    ts: entry.ts || Date.now(),
+  };
+
+  let feed = await getSharedGlobalBigWinsForXocDia(env, true);
+  if (feed.some((x) => x.id === normalized.id)) return;
+
+  feed = [normalized, ...feed]
+    .sort((a, b) => (b.ts || 0) - (a.ts || 0))
+    .slice(0, 25);
+
+  MEMORY_XD_GLOBAL_BIG_WINS = feed;
+  if (env && env.BOT_KV) {
+    try {
+      await env.BOT_KV.put(XD_GLOBAL_BIG_WIN_KV_KEY, JSON.stringify(feed), { expirationTtl: 86400 });
+    } catch (e) {}
+  }
+}
+
+async function getSharedGlobalBigWinsForXocDia(env, rawOnly = false) {
+  if (env && env.BOT_KV) {
+    try {
+      const stored = await env.BOT_KV.get(XD_GLOBAL_BIG_WIN_KV_KEY, { type: "json" });
+      if (Array.isArray(stored) && stored.length) {
+        MEMORY_XD_GLOBAL_BIG_WINS = stored;
+      }
+    } catch (e) {}
+  }
+  if (rawOnly) return MEMORY_XD_GLOBAL_BIG_WINS;
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  const syntheticFeed = [];
+
+  // 1. Thắng lớn 24/24 từ các phiên Xóc Đĩa gần nhất
+  const curXdRound = 7000000 + Math.floor(nowSec / SHARED_ROUND_CYCLE);
+  const lastDoneXd = (nowSec % SHARED_ROUND_CYCLE) >= SHARED_BET_WINDOW ? curXdRound : curXdRound - 1;
+  for (let r = lastDoneXd; r >= lastDoneXd - 3; r--) {
+    const coins = await getDeterministicXocDiaCoins(r, env);
+    const redCnt = coins.reduce((s, v) => s + v, 0);
+    const isEven = redCnt % 2 === 0;
+    const act = getDeterministicXdRoundBotActivity(r, SHARED_BET_WINDOW);
+    let topBot = null;
+    let topWon = 0;
+    for (const b of act.bets) {
+      let won = 0;
+      if (b.side === "TAI" && isEven) won = Math.floor(b.amount * 1.95);
+      else if (b.side === "XIU" && !isEven) won = Math.floor(b.amount * 1.95);
+      else if (b.side === "W4" && redCnt === 0) won = Math.floor(b.amount * 14.5);
+      else if (b.side === "R4" && redCnt === 4) won = Math.floor(b.amount * 14.5);
+      else if (b.side === "R3W1" && redCnt === 3) won = Math.floor(b.amount * 3.95);
+      else if (b.side === "W3R1" && redCnt === 1) won = Math.floor(b.amount * 3.95);
+      else if (b.side === "R2W2" && redCnt === 2) won = Math.floor(b.amount * 2.5);
+      if (won > topWon) {
+        topWon = won;
+        topBot = b.name;
+      }
+    }
+    if (topBot && topWon >= XD_BIG_WIN_THRESHOLD) {
+      syntheticFeed.push({
+        id: `XD_${r}_${topBot}`,
+        game: "XOCDIA",
+        gameLabel: "XÓC ĐĨA",
+        user: topBot,
+        amount: topWon,
+        roundId: r,
+        ts: (r - 7000000) * SHARED_ROUND_CYCLE * 1000 + 30000,
+      });
+    }
+  }
+
+  // 2. Thắng lớn liên thông 24/24 từ Tài Xỉu & Long Hổ
+  const otherGames = [
+    { game: "TAIXIU", gameLabel: "TÀI XỈU", salt: 7717 },
+    { game: "LONGHO", gameLabel: "LONG HỔ", salt: 8831 },
+  ];
+  for (const og of otherGames) {
+    for (let k = 0; k < 3; k++) {
+      const r = lastDoneXd - k;
+      const h = xdDetHash32(r * og.salt + 101);
+      const bot = XD_SERVER_BOT_PROFILES[h % 35];
+      const mult = 2 + ((h >>> 8) % 8);
+      const amt = mult * 1000000 + (((h >>> 12) % 9) * 100000);
+      syntheticFeed.push({
+        id: `${og.game}_${r}_${bot.name}`,
+        game: og.game,
+        gameLabel: og.gameLabel,
+        user: bot.name,
+        amount: amt,
+        roundId: r,
+        ts: (r - 7000000) * SHARED_ROUND_CYCLE * 1000 + 29000 - k * 1000,
+      });
+    }
+  }
+
+  const mergedMap = new Map();
+  for (const item of [...MEMORY_XD_GLOBAL_BIG_WINS, ...syntheticFeed]) {
+    if (!mergedMap.has(item.id)) {
+      mergedMap.set(item.id, item);
+    }
+  }
+
+  return Array.from(mergedMap.values())
+    .sort((a, b) => (b.ts || 0) - (a.ts || 0))
+    .slice(0, 15);
+}
+
+// BXH Top Thắng 24/24 cập nhật tự động trên server kể cả khi không ai vào game
+async function get247XocDiaBotLeaderboard(currentRoundId, includeCurrent, env) {
+  const bankMap = new Map();
+  for (const b of XD_SERVER_BOT_PROFILES) {
+    bankMap.set(b.name, b.baseBank);
+  }
+
+  const endRound = includeCurrent ? currentRoundId : currentRoundId - 1;
+  const startRound = endRound - 23;
+  for (let r = startRound; r <= endRound; r++) {
+    const coins = await getDeterministicXocDiaCoins(r, env);
+    const redCnt = coins.reduce((s, v) => s + v, 0);
+    const isEven = redCnt % 2 === 0;
+    const act = getDeterministicXdRoundBotActivity(r, SHARED_BET_WINDOW);
+    for (const bet of act.bets) {
+      let won = 0;
+      if (bet.side === "TAI" && isEven) won = Math.floor(bet.amount * 1.95);
+      else if (bet.side === "XIU" && !isEven) won = Math.floor(bet.amount * 1.95);
+      else if (bet.side === "W4" && redCnt === 0) won = Math.floor(bet.amount * 14.5);
+      else if (bet.side === "R4" && redCnt === 4) won = Math.floor(bet.amount * 14.5);
+      else if (bet.side === "R3W1" && redCnt === 3) won = Math.floor(bet.amount * 3.95);
+      else if (bet.side === "W3R1" && redCnt === 1) won = Math.floor(bet.amount * 3.95);
+      else if (bet.side === "R2W2" && redCnt === 2) won = Math.floor(bet.amount * 2.5);
+      const delta = won > 0 ? (won - bet.amount) : -bet.amount;
+      const prev = bankMap.get(bet.name) || 500000;
+      bankMap.set(bet.name, Math.max(250000, prev + delta));
+    }
+  }
+
+  return Array.from(bankMap.entries())
+    .map(([name, amount]) => ({ name, amount }))
+    .sort((a, b) => b.amount - a.amount)
+    .slice(0, 10);
+}
+
+// Hàm chạy nền 24/24 cho Cloudflare Worker Cron Trigger (`scheduled`)
+export async function runXocDiaBackgroundTick247(env, deps) {
+  const clock = getSharedRoundClock();
+  const prevRoundId = clock.roundId - 1;
+  const targetRound = clock.phase === "RESULT" ? clock.roundId : prevRoundId;
+
+  const coins = await getDeterministicXocDiaCoins(targetRound, env);
+  const redCnt = coins.reduce((s, v) => s + v, 0);
+  const isEven = redCnt % 2 === 0;
+  const act = getDeterministicXdRoundBotActivity(targetRound, SHARED_BET_WINDOW);
+  let maxBot = "";
+  let maxWon = 0;
+  for (const b of act.bets) {
+    let won = 0;
+    if (b.side === "TAI" && isEven) won = Math.floor(b.amount * 1.95);
+    else if (b.side === "XIU" && !isEven) won = Math.floor(b.amount * 1.95);
+    else if (b.side === "W4" && redCnt === 0) won = Math.floor(b.amount * 14.5);
+    else if (b.side === "R4" && redCnt === 4) won = Math.floor(b.amount * 14.5);
+    else if (b.side === "R3W1" && redCnt === 3) won = Math.floor(b.amount * 3.95);
+    else if (b.side === "W3R1" && redCnt === 1) won = Math.floor(b.amount * 3.95);
+    else if (b.side === "R2W2" && redCnt === 2) won = Math.floor(b.amount * 2.5);
+    if (won > maxWon) {
+      maxWon = won;
+      maxBot = b.name;
+    }
+  }
+  if (maxBot && maxWon >= XD_BIG_WIN_THRESHOLD) {
+    await publishXocDiaGlobalBigWin({
+      id: `XD_${targetRound}_${maxBot}`,
+      game: "XOCDIA",
+      gameLabel: "XÓC ĐĨA",
+      user: maxBot,
+      amount: maxWon,
+      roundId: targetRound,
+      ts: Date.now(),
+    }, env);
+  }
+
+  if (deps && typeof deps.loadBotConfig === "function") {
+    const config = await deps.loadBotConfig(env);
+    const ledger = await getSharedXocDiaLedger(prevRoundId, env);
+    for (const uid of Object.keys(ledger.users || {})) {
+      if (!ledger.users[uid].settled) {
+        await settleUserForXocDiaRoundIfNeeded(
+          prevRoundId,
+          uid,
+          ledger,
+          config,
+          env,
+          deps.getUserBalance,
+          deps.setUserBalance
+        );
+      }
+    }
+  }
 }
 
 async function getSharedXocDiaLedger(roundId, env) {
@@ -3075,6 +3482,18 @@ async function settleUserForXocDiaRoundIfNeeded(roundId, userId, ledger, config,
     if (payout > 0 && typeof getUserBalance === "function" && typeof setUserBalance === "function") {
       const curBal = await getUserBalance(userId, config, env);
       await setUserBalance(userId, curBal + payout, env);
+      if (payout >= XD_BIG_WIN_THRESHOLD) {
+        const safeUser = String(userId).startsWith("guest") ? "Khách_VIP" : `Player_${String(userId).slice(-4)}`;
+        await publishXocDiaGlobalBigWin({
+          id: `XD_REAL_${roundId}_${userId}`,
+          game: "XOCDIA",
+          gameLabel: "XÓC ĐĨA",
+          user: safeUser,
+          amount: payout,
+          roundId,
+          ts: Date.now(),
+        }, env);
+      }
     }
   }
 
@@ -3087,10 +3506,16 @@ async function settleUserForXocDiaRoundIfNeeded(roundId, userId, ledger, config,
 
 async function buildSharedXocDiaClientState(userId, config, env, getUserBalance, setUserBalance, preloaded = {}) {
   const clock = preloaded.clock || getSharedRoundClock();
-  const [ledger, history, balance] = await Promise.all([
+  const prevLedger = await getSharedXocDiaLedger(clock.roundId - 1, env);
+  if (prevLedger.users && prevLedger.users[userId] && !prevLedger.users[userId].settled) {
+    await settleUserForXocDiaRoundIfNeeded(clock.roundId - 1, userId, prevLedger, config, env, getUserBalance, setUserBalance);
+  }
+  const [ledger, history, balance, topWinners, globalBigWins] = await Promise.all([
     preloaded.ledger ? Promise.resolve(preloaded.ledger) : getSharedXocDiaLedger(clock.roundId, env),
     getSharedXocDiaRecentHistory(clock.roundId, clock.phase === "RESULT", env),
     typeof preloaded.balance === "number" ? Promise.resolve(preloaded.balance) : getUserBalance(userId, config, env),
+    get247XocDiaBotLeaderboard(clock.roundId, clock.phase === "RESULT", env),
+    getSharedGlobalBigWinsForXocDia(env, false),
   ]);
   const ambient = getAmbientXocDiaPoolStats(clock.roundId, clock.elapsedInRound);
   const userEntry = ledger.users[userId] || {};
@@ -3139,6 +3564,8 @@ async function buildSharedXocDiaClientState(userId, config, env, getUserBalance,
     coinsRoundId,
     settlement,
     history,
+    topWinners,
+    globalBigWins,
     balance: finalBalance,
   };
 }
