@@ -1373,7 +1373,7 @@ export const LONGHO_WEBAPP_HTML = `<!DOCTYPE html>
       }
       textEl.style.opacity = "0.35";
       setTimeout(() => {
-        textEl.textContent = `[${gameTag}] ${item.user} thắng lớn +${amtStr}`;
+        textEl.textContent = `[\${gameTag}] \${item.user} thắng lớn +\${amtStr}`;
         textEl.style.opacity = "1";
       }, 150);
     }
