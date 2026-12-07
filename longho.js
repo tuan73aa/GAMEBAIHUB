@@ -1373,7 +1373,7 @@ export const LONGHO_WEBAPP_HTML = `<!DOCTYPE html>
       }
       textEl.style.opacity = "0.35";
       setTimeout(() => {
-        textEl.textContent = `[\${gameTag}] \${item.user} thắng lớn +\${amtStr}`;
+        textEl.textContent = "[" + gameTag + "] " + item.user + " thắng lớn +" + amtStr;
         textEl.style.opacity = "1";
       }, 150);
     }
@@ -1383,7 +1383,7 @@ export const LONGHO_WEBAPP_HTML = `<!DOCTYPE html>
       if (!feed) return;
       const div = document.createElement("div");
       div.className = "chat-msg" + (isMe ? " me" : "");
-      div.innerHTML = `<span class="chat-user">${escapeHtml(user)}:</span><span class="chat-text">${escapeHtml(text)}</span>`;
+      div.innerHTML = '<span class="chat-user">' + escapeHtml(user) + ':</span><span class="chat-text">' + escapeHtml(text) + '</span>';
       feed.appendChild(div);
       while (feed.children.length > 30) feed.removeChild(feed.firstChild);
       feed.scrollTop = feed.scrollHeight;
@@ -1410,12 +1410,12 @@ export const LONGHO_WEBAPP_HTML = `<!DOCTYPE html>
       topWinners = list;
       const sorted = [...list].sort((a, b) => b.amount - a.amount).slice(0, 5);
       el.innerHTML = sorted.map((w, i) => `
-        <div class="top-win-item rank-${i + 1}">
+        <div class="top-win-item rank-" + (i + 1) + "">
           <div class="top-win-top">
-            <span class="rank-badge">${i === 0 ? "👑" : i + 1}</span>
-            <span class="top-win-name">${escapeHtml(w.name)}</span>
+            <span class="rank-badge">" + (i === 0 ? "👑" : (i + 1)) + "</span>
+            <span class="top-win-name">" + escapeHtml(w.name) + "</span>
           </div>
-          <div class="top-win-amount">+${(w.amount / 1000000).toFixed(1).replace(".0", "")}M</div>
+          <div class="top-win-amount">+" + (w.amount / 1000000).toFixed(1).replace(".0", "") + "M</div>
         </div>
       `).join("");
     }
