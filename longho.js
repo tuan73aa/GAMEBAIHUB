@@ -782,8 +782,8 @@ export const LONGHO_WEBAPP_HTML = `<!DOCTYPE html>
 
   <div class="app-wrap">
     <div class="fomo-ticker-bar">
-      <span class="fomo-badge">🔥 HOT</span>
-      <span class="fomo-text" id="fomoTickerText">Đang chờ kết quả phiên...</span>
+      <span class="fomo-badge" id="fomoGameBadge">🔥 HOT</span>
+      <span class="fomo-text" id="fomoTickerText">Đang đồng bộ bảng vàng 3 game 24/24...</span>
     </div>
 
     <div class="banner-header">
@@ -987,54 +987,7 @@ export const LONGHO_WEBAPP_HTML = `<!DOCTYPE html>
     let isSubmitting = false;
     let pendingBetsCount = 0;
     let serverTimeOffsetMs = 0;
-    let hasClockSync = false;
-    let lastMonotonicTimerKey = "";
-    let lastMonotonicTimeLeft = 999;
     let isSyncingNow = false;
-
-    function calibrateServerClock(serverNowMs, reqStartMs, reqEndMs) {
-      if (typeof serverNowMs !== "number" || !isFinite(serverNowMs)) return;
-      const rtt = Math.max(0, reqEndMs - reqStartMs);
-      const clientMidMs = reqStartMs + Math.floor(rtt / 2);
-      const sampleOffset = serverNowMs - clientMidMs;
-      if (!hasClockSync) {
-        serverTimeOffsetMs = sampleOffset;
-        hasClockSync = true;
-        return;
-      }
-      // Bỏ qua các gói tin bị lag mạng bất thường (> 1.5s) để đồng hồ không bị giật
-      if (rtt > 1500) return;
-      const diff = sampleOffset - serverTimeOffsetMs;
-      if (Math.abs(diff) > 1500) {
-        serverTimeOffsetMs = sampleOffset;
-      } else {
-        // Làm mượt nhẹ độ lệch đồng hồ, tránh nhảy số giây qua lại ở ranh giới giây
-        serverTimeOffsetMs = Math.round(serverTimeOffsetMs + diff * 0.2);
-      }
-    }
-
-    function computeAlignedClockState() {
-      const estServerSec = Math.floor((Date.now() + serverTimeOffsetMs) / 1000);
-      const roundId = 1950000 + Math.floor(estServerSec / 35);
-      const elapsed = ((estServerSec % 35) + 35) % 35;
-      const isBetting = elapsed < 25;
-      const phase = isBetting ? "BETTING" : "RESULT";
-      let timeLeft = isBetting ? (25 - elapsed) : (35 - elapsed);
-
-      // Chống nhảy ngược giây (ví dụ 14 -> 15) trong cùng một pha của phiên
-      const phaseKey = \`\${roundId}:\${phase}\`;
-      if (lastMonotonicTimerKey === phaseKey) {
-        if (timeLeft > lastMonotonicTimeLeft) {
-          timeLeft = lastMonotonicTimeLeft;
-        }
-      } else {
-        lastMonotonicTimerKey = phaseKey;
-      }
-      lastMonotonicTimeLeft = timeLeft;
-
-      const canBet = isBetting && timeLeft > 4;
-      return { roundId, elapsedInRound: elapsed, phase, timeLeft, canBet };
-    }
 
     const CHIPS = [
       { value: 10000, label: "10K" },
@@ -1162,7 +1115,6 @@ export const LONGHO_WEBAPP_HTML = `<!DOCTYPE html>
 
       pendingBetsCount += 1;
       isSubmitting = true;
-      const betReqStart = Date.now();
       try {
         const res = await fetch("/api/longho/bet", {
           method: "POST",
@@ -1170,7 +1122,6 @@ export const LONGHO_WEBAPP_HTML = `<!DOCTYPE html>
           body: JSON.stringify({
             userId: resolveTelegramUserId(),
             initData: getInitDataRaw(),
-            displayName: (tg && tg.initDataUnsafe && tg.initDataUnsafe.user && (tg.initDataUnsafe.user.username || tg.initDataUnsafe.user.first_name)) || "",
             side,
             bet: chosenChip
           })
@@ -1181,12 +1132,9 @@ export const LONGHO_WEBAPP_HTML = `<!DOCTYPE html>
           setToast(data.error || "Không thể đặt cược!", "lose");
         } else if (pendingBetsCount <= 1) {
           if (data.state && typeof data.state.serverNow === "number") {
-            calibrateServerClock(data.state.serverNow, betReqStart, Date.now());
+            serverTimeOffsetMs = data.state.serverNow - Date.now();
           }
           serverState = data.state;
-          if (hasClockSync && serverState) {
-            Object.assign(serverState, computeAlignedClockState());
-          }
           if (typeof data.newBalance === "number") {
             serverState.balance = data.newBalance;
           }
@@ -1353,16 +1301,10 @@ export const LONGHO_WEBAPP_HTML = `<!DOCTYPE html>
         if (mySeq !== syncSeq || (isSubmitting && !force)) return;
         if (data.ok && data.state) {
           if (typeof data.state.serverNow === "number") {
-            calibrateServerClock(data.state.serverNow, reqStart, Date.now());
+            const rttHalf = Math.floor((Date.now() - reqStart) / 2);
+            serverTimeOffsetMs = (data.state.serverNow + rttHalf) - Date.now();
           }
           serverState = data.state;
-          if (hasClockSync) {
-            const aligned = computeAlignedClockState();
-            // Nếu client vừa sang phiên mới nhưng gói tin server trả về còn ở phiên cũ, giữ nguyên đồng hồ mượt của client
-            if (aligned.roundId >= serverState.roundId) {
-              Object.assign(serverState, aligned);
-            }
-          }
           updateUI();
         }
       } catch (e) {} finally {
@@ -1371,170 +1313,82 @@ export const LONGHO_WEBAPP_HTML = `<!DOCTYPE html>
     }
 
     function tickLocalClockFast() {
-      if (!serverState || !hasClockSync) return;
-      const aligned = computeAlignedClockState();
+      if (!serverState) return;
+      const estServerSec = Math.floor((Date.now() + serverTimeOffsetMs) / 1000);
+      const roundId = 1950000 + Math.floor(estServerSec / 35);
+      const elapsed = estServerSec % 35;
+      const isBetting = elapsed < 25;
+      const timeLeft = isBetting ? (25 - elapsed) : (35 - elapsed);
+      const canBet = isBetting && timeLeft > 4;
+
       if (
-        serverState.roundId !== aligned.roundId ||
-        serverState.phase !== aligned.phase ||
-        serverState.timeLeft !== aligned.timeLeft ||
-        serverState.canBet !== aligned.canBet
+        serverState.roundId !== roundId ||
+        serverState.phase !== (isBetting ? "BETTING" : "RESULT") ||
+        serverState.timeLeft !== timeLeft ||
+        serverState.canBet !== canBet
       ) {
-        Object.assign(serverState, aligned);
+        serverState.roundId = roundId;
+        serverState.elapsedInRound = elapsed;
+        serverState.phase = isBetting ? "BETTING" : "RESULT";
+        serverState.timeLeft = timeLeft;
+        serverState.canBet = canBet;
         updateUI();
       }
     }
 
-    const SHARED_BOT_POOL = [
-      { name: "Tay666668", bank: 4850000, style: "high" },
-      { name: "vuaphom99", bank: 4620000, style: "high" },
-      { name: "dragon888", bank: 4390000, style: "high" },
-      { name: "hổ_chúa", bank: 4180000, style: "high" },
-      { name: "quang_vip", bank: 3960000, style: "high" },
-      { name: "thần_bài", bank: 3790000, style: "high" },
-      { name: "đại_gia_hn", bank: 3610000, style: "high" },
-      { name: "minh_tuan", bank: 3440000, style: "mid" },
-      { name: "nam_sg68", bank: 3280000, style: "mid" },
-      { name: "phong_pro", bank: 3120000, style: "mid" },
-      { name: "thanh_79", bank: 2980000, style: "mid" },
-      { name: "hoang_long", bank: 2840000, style: "mid" },
-      { name: "duy_88", bank: 2710000, style: "mid" },
-      { name: "khanh_vip", bank: 2590000, style: "mid" },
-      { name: "tu_999", bank: 2470000, style: "mid" },
-      { name: "son_tuyet", bank: 2350000, style: "mid" },
-      { name: "huy_casino", bank: 2240000, style: "mid" },
-      { name: "anh_ba_sg", bank: 2130000, style: "mid" },
-      { name: "cuong_77", bank: 2020000, style: "mid" },
-      { name: "dat_6868", bank: 1920000, style: "low" },
-      { name: "linh_xinh", bank: 1830000, style: "low" },
-      { name: "trang_99", bank: 1740000, style: "low" },
-      { name: "phuong_68", bank: 1650000, style: "low" },
-      { name: "ngoc_anh", bank: 1570000, style: "low" },
-      { name: "bao_tram", bank: 1490000, style: "low" },
-      { name: "hai_dang", bank: 1410000, style: "low" },
-      { name: "duc_anh", bank: 1340000, style: "low" },
-      { name: "trung_kien", bank: 1270000, style: "low" },
-      { name: "viet_hoang", bank: 1200000, style: "low" },
-      { name: "tuan_kiet", bank: 1140000, style: "low" },
-      { name: "gia_huy", bank: 1080000, style: "low" },
-      { name: "minh_khoi", bank: 1020000, style: "low" },
-      { name: "quoc_bao", bank: 960000, style: "low" },
-      { name: "anh_tu", bank: 910000, style: "low" },
-      { name: "hoang_nam", bank: 860000, style: "low" },
-      { name: "thanh_tung", bank: 810000, style: "low" },
-      { name: "xuan_truong", bank: 770000, style: "low" },
-      { name: "van_toan", bank: 730000, style: "low" },
-      { name: "cong_phuong", bank: 690000, style: "low" },
-      { name: "quang_hai", bank: 650000, style: "low" },
-      { name: "tien_linh", bank: 620000, style: "low" },
-      { name: "hung_dung", bank: 590000, style: "low" },
-      { name: "van_hau", bank: 560000, style: "low" },
-      { name: "duy_manh", bank: 530000, style: "low" },
-      { name: "que_ngoc", bank: 500000, style: "low" },
-      { name: "bui_tien", bank: 475000, style: "low" },
-      { name: "dang_lam", bank: 450000, style: "low" },
-      { name: "nguyen_filip", bank: 425000, style: "low" },
-      { name: "hoang_duc", bank: 400000, style: "low" },
-      { name: "tuan_hai", bank: 380000, style: "low" },
-      { name: "van_khang", bank: 360000, style: "low" },
-      { name: "thai_son", bank: 340000, style: "low" },
-      { name: "dinh_bac", bank: 320000, style: "low" },
-      { name: "vi_hao", bank: 300000, style: "low" },
-      { name: "hai_long", bank: 285000, style: "low" },
-      { name: "ngoc_quang", bank: 270000, style: "low" },
-      { name: "van_thanh", bank: 255000, style: "low" },
-      { name: "xuan_manh", bank: 240000, style: "low" },
-      { name: "thanh_chung", bank: 225000, style: "low" },
-      { name: "viet_anh", bank: 210000, style: "low" },
-      { name: "tan_tai", bank: 198000, style: "low" },
-      { name: "hong_duy", bank: 186000, style: "low" },
-      { name: "van_duc", bank: 175000, style: "low" },
-      { name: "tuan_anh", bank: 164000, style: "low" },
-      { name: "duc_chinh", bank: 154000, style: "low" },
-      { name: "tien_dung", bank: 145000, style: "low" },
-      { name: "van_lam", bank: 136000, style: "low" },
-      { name: "trong_hoang", bank: 128000, style: "low" },
-      { name: "anh_duc", bank: 120000, style: "low" },
-      { name: "van_quyet", bank: 112000, style: "low" },
-      { name: "thanh_luong", bank: 105000, style: "low" },
-      { name: "cong_vinh", bank: 98000, style: "low" },
-      { name: "minh_phuong", bank: 92000, style: "low" },
-      { name: "tai_em", bank: 86000, style: "low" },
-      { name: "tan_truong", bank: 80000, style: "low" },
-      { name: "phuoc_tu", bank: 75000, style: "low" },
-      { name: "nhu_thanh", bank: 70000, style: "low" },
-      { name: "viet_thang", bank: 65000, style: "low" },
-      { name: "quang_thanh", bank: 60000, style: "low" },
-      { name: "bao_khanh", bank: 56000, style: "low" },
-      { name: "sattrung88", bank: 600000, style: "mid" },
-      { name: "hoangkim99", bank: 575000, style: "high" },
-      { name: "kimcuong68", bank: 550000, style: "mid" },
-      { name: "bachkim79", bank: 525000, style: "mid" },
-      { name: "ngocrong88", bank: 500000, style: "low" },
-      { name: "rongvang999", bank: 480000, style: "high" },
-      { name: "hoduong68", bank: 460000, style: "mid" },
-      { name: "macao_vip", bank: 440000, style: "high" },
-      { name: "lasvegas88", bank: 420000, style: "high" },
-      { name: "hongkong79", bank: 400000, style: "mid" },
-      { name: "saigon_night", bank: 380000, style: "low" },
-      { name: "hanoi_pho", bank: 365000, style: "low" },
-      { name: "danang_boy", bank: 350000, style: "mid" },
-      { name: "haiphong_vip", bank: 335000, style: "high" },
-      { name: "cantho68", bank: 320000, style: "low" },
-      { name: "binhduong99", bank: 305000, style: "mid" },
-      { name: "dongnai79", bank: 290000, style: "low" },
-      { name: "vungtau88", bank: 275000, style: "mid" },
-      { name: "nhatrang68", bank: 260000, style: "low" },
-      { name: "dalat_chill", bank: 250000, style: "low" }
-    ];
-    const BOT_USERS = SHARED_BOT_POOL.map(b => b.name);
-    let topWinners = SHARED_BOT_POOL.slice(0, 15).map((b) => ({
-      name: b.name,
-      amount: b.bank
-    }));
-    let lastAnnouncedTopSessionRound = -1;
-    let lastRenderedLeaderboardRound = -1;
-
-    function getTopWinnerNamesSet() {
-      const sorted = [...topWinners].sort((a, b) => b.amount - a.amount).slice(0, 5);
-      return new Set(sorted.map(w => w.name));
-    }
-
-    function pickRandomChatBot(excludeName = "") {
-      const topSet = getTopWinnerNamesSet();
-      const pool = BOT_USERS.filter(u => u !== excludeName && !topSet.has(u));
-      const finalPool = pool.length ? pool : BOT_USERS.filter(u => u !== excludeName);
-      return finalPool[Math.floor(Math.random() * finalPool.length)];
-    }
-
-    function announceSessionTopWinner(roundId, name, amountVal) {
-      if (!name || Number(amountVal || 0) <= 0) return;
-      if (lastAnnouncedTopSessionRound === roundId) return;
-      lastAnnouncedTopSessionRound = roundId;
-      const amtStr = Number(amountVal || 0).toLocaleString("vi-VN") + "đ";
-      const line = \`\${name} thắng +\${amtStr}\`;
-      const el = document.getElementById("fomoTickerText");
-      if (el) {
-        el.style.opacity = "0.35";
-        setTimeout(() => {
-          el.textContent = line;
-          el.style.opacity = "1";
-        }, 160);
-      }
-    }
+    let topWinners = [];
+    let globalBigWins = [];
+    let bigWinDisplayIndex = 0;
+    let lastShownBigWinId = "";
 
     function escapeHtml(s) {
       return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     }
+
+    function renderGlobalBigWinTicker() {
+      const textEl = document.getElementById("fomoTickerText");
+      const badgeEl = document.getElementById("fomoGameBadge");
+      if (!textEl) return;
+
+      const list = (serverState && Array.isArray(serverState.globalBigWins) && serverState.globalBigWins.length)
+        ? serverState.globalBigWins
+        : globalBigWins;
+
+      if (!list || !list.length) return;
+      globalBigWins = list;
+
+      let item = list[bigWinDisplayIndex % list.length];
+      if (list[0] && list[0].id && list[0].id !== lastShownBigWinId) {
+        item = list[0];
+        lastShownBigWinId = list[0].id;
+        bigWinDisplayIndex = 1;
+      } else {
+        bigWinDisplayIndex = (bigWinDisplayIndex + 1) % list.length;
+      }
+
+      const gameTag = item.gameLabel || "LONG HỔ";
+      const amtStr = Number(item.amount || 0).toLocaleString("vi-VN") + "đ";
+      if (badgeEl) {
+        badgeEl.textContent = item.game === "TAIXIU" ? "🎲 TÀI XỈU" : (item.game === "XOCDIA" ? "🪙 XÓC ĐĨA" : "🐉 LONG HỔ");
+      }
+      textEl.style.opacity = "0.35";
+      setTimeout(() => {
+        textEl.textContent = `[${gameTag}] ${item.user} thắng lớn +${amtStr}`;
+        textEl.style.opacity = "1";
+      }, 150);
+    }
+
     function appendChat(user, text, isMe = false) {
       const feed = document.getElementById("chatFeed");
       if (!feed) return;
       const div = document.createElement("div");
       div.className = "chat-msg" + (isMe ? " me" : "");
-      div.innerHTML = \`<span class="chat-user">\${escapeHtml(user)}:</span><span class="chat-text">\${escapeHtml(text)}</span>\`;
+      div.innerHTML = `<span class="chat-user">${escapeHtml(user)}:</span><span class="chat-text">${escapeHtml(text)}</span>`;
       feed.appendChild(div);
       while (feed.children.length > 30) feed.removeChild(feed.firstChild);
       feed.scrollTop = feed.scrollHeight;
     }
+
     function sendPlayerChat(e) {
       if (e) e.preventDefault();
       const inp = document.getElementById("chatInput");
@@ -1545,43 +1399,34 @@ export const LONGHO_WEBAPP_HTML = `<!DOCTYPE html>
       inp.value = "";
       inp.blur();
     }
+
     function renderTopWinners() {
       const el = document.getElementById("topWinList");
       if (!el) return;
-      const sorted = [...topWinners].sort((a, b) => b.amount - a.amount).slice(0, 5);
-      el.innerHTML = sorted.map((w, i) => \`
-        <div class="top-win-item rank-\${i + 1}">
+      const list = (serverState && Array.isArray(serverState.topWinners) && serverState.topWinners.length)
+        ? serverState.topWinners
+        : topWinners;
+      if (!list || !list.length) return;
+      topWinners = list;
+      const sorted = [...list].sort((a, b) => b.amount - a.amount).slice(0, 5);
+      el.innerHTML = sorted.map((w, i) => `
+        <div class="top-win-item rank-${i + 1}">
           <div class="top-win-top">
-            <span class="rank-badge">\${i === 0 ? "👑" : i + 1}</span>
-            <span class="top-win-name">\${escapeHtml(w.name)}</span>
+            <span class="rank-badge">${i === 0 ? "👑" : i + 1}</span>
+            <span class="top-win-name">${escapeHtml(w.name)}</span>
           </div>
-          <div class="top-win-amount">+\${(w.amount / 1000000).toFixed(1).replace(".0", "")}M</div>
+          <div class="top-win-amount">+${(w.amount / 1000000).toFixed(1).replace(".0", "")}M</div>
         </div>
-      \`).join("");
+      `).join("");
     }
-    function syncSharedFomoFromServerState() {
-      if (!serverState) return;
-      if (Array.isArray(serverState.topWinners) && serverState.topWinners.length > 0) {
-        topWinners = serverState.topWinners.map((item) => ({
-          name: String(item.name || "Người chơi"),
-          amount: Number(item.amount || 0)
-        }));
-        if (lastRenderedLeaderboardRound !== serverState.roundId) {
-          lastRenderedLeaderboardRound = serverState.roundId;
-          renderTopWinners();
-        }
-      }
-      if (
-        serverState.phase === "RESULT" &&
-        serverState.roundWinner &&
-        serverState.roundWinner.name &&
-        Number(serverState.roundWinner.amount || 0) > 0
-      ) {
-        const winRoundId = Number(serverState.roundWinner.roundId || serverState.roundId);
-        announceSessionTopWinner(winRoundId, serverState.roundWinner.name, serverState.roundWinner.amount);
-        spawnVirtualChat();
-      }
-    }
+
+    const CHAT_BOT_NAMES = [
+      "Tay666668", "tayphu500k", "lungmat5885", "hoai0171286", "haixin2chuc",
+      "Anhminhbao1", "traihn1991", "baolamMamam", "choxincaitetton", "the-ky",
+      "linhgl021", "vtdaivip", "Bomalkam", "KhongMinh369", "minhquan88",
+      "datvip99", "hungpro79", "namtayto", "kietsoicau", "longbep68"
+    ];
+
     function spawnVirtualChat() {
       const lines = [
         "vã Long 200k tay này sáng cửa",
@@ -1590,10 +1435,12 @@ export const LONGHO_WEBAPP_HTML = `<!DOCTYPE html>
         "Hổ vừa ra K át vía thật sự",
         "cầu 1-1 đẹp quá chốt Hổ 100k",
         "húp ngọt tay trước rồi ae ơi",
-        "cầu đẹp ae cứ đều tay mà đi",
+        "bên Tài Xỉu vừa có ông húp đậm kìa",
         "tay này nghiêng Hổ hơn ae ơi"
       ];
-      const u = pickRandomChatBot();
+      const topSet = new Set((topWinners || []).slice(0, 5).map(x => x.name));
+      const pool = CHAT_BOT_NAMES.filter(n => !topSet.has(n));
+      const u = (pool.length ? pool : CHAT_BOT_NAMES)[Math.floor(Math.random() * (pool.length || CHAT_BOT_NAMES.length))];
       const t = lines[Math.floor(Math.random() * lines.length)];
       appendChat(u, t, false);
     }
@@ -1601,10 +1448,12 @@ export const LONGHO_WEBAPP_HTML = `<!DOCTYPE html>
     function initGame() {
       renderChips();
       renderBeads();
-      renderTopWinners();
       spawnVirtualChat();
       spawnVirtualChat();
-      syncServerState(true).then(() => syncSharedFomoFromServerState());
+      syncServerState(true).then(() => {
+        renderTopWinners();
+        renderGlobalBigWinTicker();
+      });
 
       let lastBoundarySec = -1;
       setInterval(() => {
@@ -1613,11 +1462,17 @@ export const LONGHO_WEBAPP_HTML = `<!DOCTYPE html>
         const mod = estServerSec % 35;
         if ((mod === 25 || mod === 0) && lastBoundarySec !== estServerSec) {
           lastBoundarySec = estServerSec;
-          syncServerState(true).then(() => syncSharedFomoFromServerState());
+          syncServerState(true).then(() => {
+            renderTopWinners();
+            renderGlobalBigWinTicker();
+          });
         }
       }, 120);
-      setInterval(() => syncServerState().then(() => syncSharedFomoFromServerState()), 650);
-      setInterval(spawnVirtualChat, 3800);
+      setInterval(() => syncServerState().then(() => {
+        renderTopWinners();
+      }), 800);
+      setInterval(renderGlobalBigWinTicker, 3200);
+      setInterval(spawnVirtualChat, 4000);
     }
 
     initGame();
@@ -1626,7 +1481,7 @@ export const LONGHO_WEBAPP_HTML = `<!DOCTYPE html>
 </html>`;
 
 // =========================================================================
-// LOGIC SERVER ĐỒNG BỘ CHO GAME LONG HỔ 3D
+// LOGIC SERVER ĐỒNG BỘ 24/24 CHO GAME LONG HỔ 3D & THÔNG BÁO THẮNG LỚN 3 GAME
 // =========================================================================
 const LH_ROUND_CYCLE = 35; // 25s đặt cược + 10s mở bài & trả thưởng
 const LH_BET_WINDOW = 25;
@@ -1649,6 +1504,177 @@ const RANKS = [
   { label: "K", value: 13 },
 ];
 
+// Danh sách 100 Bot tự động chơi 24/24 trên server (hoạt động liên tục kể cả khi không ai vào game)
+const SERVER_BOT_PROFILES = [
+  { name: "Tay666668", baseBank: 48500000, style: "high" },
+  { name: "tayphu500k", baseBank: 45600000, style: "high" },
+  { name: "lungmat5885", baseBank: 42700000, style: "mid" },
+  { name: "hoai0171286", baseBank: 39800000, style: "high" },
+  { name: "haixin2chuc", baseBank: 36900000, style: "mid" },
+  { name: "Anhminhbao1", baseBank: 34000000, style: "high" },
+  { name: "traihn1991", baseBank: 31100000, style: "mid" },
+  { name: "baolamMamam", baseBank: 28200000, style: "low" },
+  { name: "choxincaitetton", baseBank: 25300000, style: "mid" },
+  { name: "the-ky", baseBank: 22400000, style: "high" },
+  { name: "linhgl021", baseBank: 19500000, style: "mid" },
+  { name: "vtdaivip", baseBank: 18200000, style: "high" },
+  { name: "Bomalkam", baseBank: 16800000, style: "mid" },
+  { name: "KhongMinh369", baseBank: 15400000, style: "high" },
+  { name: "ggggghhvgvvv", baseBank: 14100000, style: "low" },
+  { name: "Bulonnghena", baseBank: 13200000, style: "mid" },
+  { name: "chinecon1234999", baseBank: 12500000, style: "mid" },
+  { name: "thichconcugicu", baseBank: 11800000, style: "low" },
+  { name: "gamelol2024", baseBank: 11100000, style: "mid" },
+  { name: "cmbohup", baseBank: 10500000, style: "high" },
+  { name: "6368locss", baseBank: 9900000, style: "mid" },
+  { name: "minhquan88", baseBank: 9400000, style: "mid" },
+  { name: "datvip99", baseBank: 8900000, style: "high" },
+  { name: "tuanae123", baseBank: 8400000, style: "low" },
+  { name: "hungpro79", baseBank: 8000000, style: "mid" },
+  { name: "namtayto", baseBank: 7600000, style: "high" },
+  { name: "kietsoicau", baseBank: 7200000, style: "mid" },
+  { name: "longbep68", baseBank: 6850000, style: "mid" },
+  { name: "phongallin", baseBank: 6500000, style: "high" },
+  { name: "duy9x_hn", baseBank: 6200000, style: "low" },
+  { name: "hoangtucaukeo", baseBank: 5900000, style: "mid" },
+  { name: "thangbacty", baseBank: 5600000, style: "high" },
+  { name: "thanhvinh88", baseBank: 5350000, style: "mid" },
+  { name: "quocbao79", baseBank: 5100000, style: "mid" },
+  { name: "trungkiencau", baseBank: 4850000, style: "low" },
+  { name: "hieudepzai99", baseBank: 4600000, style: "mid" },
+  { name: "cuongvip68", baseBank: 4400000, style: "high" },
+  { name: "phucan86", baseBank: 4200000, style: "mid" },
+  { name: "sonlam92", baseBank: 4000000, style: "low" },
+  { name: "tuananh_sg", baseBank: 3850000, style: "mid" },
+  { name: "minhduc_hn", baseBank: 3700000, style: "mid" },
+  { name: "haiyen95", baseBank: 3550000, style: "low" },
+  { name: "ngocanh_vip", baseBank: 3400000, style: "high" },
+  { name: "khangpro88", baseBank: 3250000, style: "mid" },
+  { name: "datpham79", baseBank: 3100000, style: "mid" },
+  { name: "vuonggia68", baseBank: 2980000, style: "high" },
+  { name: "binhgold99", baseBank: 2850000, style: "mid" },
+  { name: "tinhtam86", baseBank: 2720000, style: "low" },
+  { name: "locphat6868", baseBank: 2600000, style: "mid" },
+  { name: "thanhtung90", baseBank: 2480000, style: "mid" },
+  { name: "hoangnam_dn", baseBank: 2360000, style: "low" },
+  { name: "quanghuy89", baseBank: 2250000, style: "mid" },
+  { name: "minhtri_vip", baseBank: 2150000, style: "high" },
+  { name: "ducthanh77", baseBank: 2050000, style: "mid" },
+  { name: "baolong999", baseBank: 1960000, style: "high" },
+  { name: "anhkhoa88", baseBank: 1870000, style: "mid" },
+  { name: "tuanminh68", baseBank: 1780000, style: "low" },
+  { name: "huyhoang79", baseBank: 1700000, style: "mid" },
+  { name: "namkhanh95", baseBank: 1620000, style: "low" },
+  { name: "giahan_xinh", baseBank: 1550000, style: "low" },
+  { name: "linhchi98", baseBank: 1480000, style: "mid" },
+  { name: "thuyduong96", baseBank: 1410000, style: "low" },
+  { name: "phuongthao_vip", baseBank: 1350000, style: "mid" },
+  { name: "minhngoc88", baseBank: 1290000, style: "mid" },
+  { name: "trucquynh94", baseBank: 1230000, style: "low" },
+  { name: "hoanganh_pro", baseBank: 1180000, style: "high" },
+  { name: "kiencang99", baseBank: 1130000, style: "mid" },
+  { name: "dungbui86", baseBank: 1080000, style: "low" },
+  { name: "lamtruong79", baseBank: 1030000, style: "mid" },
+  { name: "vietanh91", baseBank: 980000, style: "mid" },
+  { name: "thienan68", baseBank: 940000, style: "low" },
+  { name: "phatloc888", baseBank: 900000, style: "high" },
+  { name: "daigiabaclieu", baseBank: 860000, style: "high" },
+  { name: "thantai7979", baseBank: 820000, style: "high" },
+  { name: "onghoangcau", baseBank: 780000, style: "mid" },
+  { name: "sieuquay99", baseBank: 750000, style: "mid" },
+  { name: "bacthaysoicau", baseBank: 720000, style: "mid" },
+  { name: "vuaallin88", baseBank: 690000, style: "high" },
+  { name: "chienthan68", baseBank: 660000, style: "mid" },
+  { name: "caothu9x", baseBank: 630000, style: "low" },
+  { name: "sattrung88", baseBank: 600000, style: "mid" },
+  { name: "hoangkim99", baseBank: 575000, style: "high" },
+  { name: "kimcuong68", baseBank: 550000, style: "mid" },
+  { name: "bachkim79", baseBank: 525000, style: "mid" },
+  { name: "ngocrong88", baseBank: 500000, style: "low" },
+  { name: "rongvang999", baseBank: 480000, style: "high" },
+  { name: "hoduong68", baseBank: 460000, style: "mid" },
+  { name: "macao_vip", baseBank: 440000, style: "high" },
+  { name: "lasvegas88", baseBank: 420000, style: "high" },
+  { name: "hongkong79", baseBank: 400000, style: "mid" },
+  { name: "saigon_night", baseBank: 380000, style: "low" },
+  { name: "hanoi_pho", baseBank: 365000, style: "low" },
+  { name: "danang_boy", baseBank: 350000, style: "mid" },
+  { name: "haiphong_vip", baseBank: 335000, style: "high" },
+  { name: "cantho68", baseBank: 320000, style: "low" },
+  { name: "binhduong99", baseBank: 305000, style: "mid" },
+  { name: "dongnai79", baseBank: 290000, style: "low" },
+  { name: "vungtau88", baseBank: 275000, style: "mid" },
+  { name: "nhatrang68", baseBank: 260000, style: "low" },
+  { name: "dalat_chill", baseBank: 250000, style: "low" }
+];
+
+function detHash32(seed) {
+  let h = (seed ^ 0x9e3779b9) >>> 0;
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35) >>> 0;
+  return (h ^ (h >>> 16)) >>> 0;
+}
+
+// Engine bot chạy tự động 24/24 trên server: tính toán xác định từng lệnh cược của 100 bot theo thời gian thực
+function getDeterministicRoundBotActivity(roundId, maxElapsedSec = 21) {
+  const effectiveSec = Math.max(0, Math.min(maxElapsedSec, LH_BET_WINDOW - LH_LOCK_LAST));
+  const totalBotsInRound = 26 + (detHash32(roundId * 31 + 7) % 14);
+  const usedIdx = new Set();
+  const bets = [];
+
+  let poolDRAGON = 0;
+  let poolTIGER = 0;
+  let poolTIE = 0;
+  let cntDRAGON = 0;
+  let cntTIGER = 0;
+
+  const sideTable = ["DRAGON", "TIGER", "DRAGON", "TIGER", "DRAGON", "TIGER", "TIE"];
+  const highChips = [1500000, 2500000, 4000000, 6000000, 9000000];
+  const midChips = [300000, 500000, 1000000, 2000000];
+  const lowChips = [50000, 100000, 200000, 300000];
+  const tieChips = [50000, 100000, 200000, 500000];
+
+  for (let i = 0; i < totalBotsInRound; i++) {
+    const h1 = detHash32(roundId * 1009 + i * 97 + 13);
+    let bIdx = h1 % SERVER_BOT_PROFILES.length;
+    while (usedIdx.has(bIdx)) {
+      bIdx = (bIdx + 1) % SERVER_BOT_PROFILES.length;
+    }
+    usedIdx.add(bIdx);
+
+    const secPlaced = detHash32(roundId * 2027 + i * 53 + 19) % 21;
+    if (secPlaced > effectiveSec) continue;
+
+    const bot = SERVER_BOT_PROFILES[bIdx];
+    const h2 = detHash32(roundId * 3037 + i * 71 + 29);
+    const side = sideTable[h2 % sideTable.length];
+
+    let amount = 100000;
+    if (side === "TIE") {
+      amount = tieChips[(h2 >>> 4) % tieChips.length];
+    } else if (bot.style === "high") {
+      amount = highChips[(h2 >>> 4) % highChips.length];
+    } else if (bot.style === "mid") {
+      amount = midChips[(h2 >>> 4) % midChips.length];
+    } else {
+      amount = lowChips[(h2 >>> 4) % lowChips.length];
+    }
+
+    bets.push({ name: bot.name, side, amount, secPlaced });
+    if (side === "DRAGON") {
+      poolDRAGON += amount;
+      cntDRAGON += 1;
+    } else if (side === "TIGER") {
+      poolTIGER += amount;
+      cntTIGER += 1;
+    } else {
+      poolTIE += amount;
+    }
+  }
+
+  return { poolDRAGON, poolTIGER, poolTIE, cntDRAGON, cntTIGER, bets };
+}
+
 function getLongHoClock() {
   const nowSec = Math.floor(Date.now() / 1000);
   const roundId = 1950000 + Math.floor(nowSec / LH_ROUND_CYCLE);
@@ -1666,7 +1692,7 @@ function getLongHoClock() {
 }
 
 async function getDeterministicLongHoCards(roundId, env) {
-  const seedStr = `LH:${roundId}:${env.ADMIN_SECRET || "GAME_BAI_HUB_2026"}`;
+  const seedStr = `LH:${roundId}:${(env && env.ADMIN_SECRET) || "GAME_BAI_HUB_2026"}`;
   const data = new TextEncoder().encode(seedStr);
   const hashBuf = await crypto.subtle.digest("SHA-256", data);
   const b = new Uint8Array(hashBuf);
@@ -1698,158 +1724,182 @@ async function getLongHoRecentHistory(currentRoundId, includeCurrent, env) {
   return list;
 }
 
-const LH_SHARED_BOTS = [
-  { name: "Tay666668", base: 4850000, tier: 3 },
-  { name: "vuaphom99", base: 4620000, tier: 3 },
-  { name: "dragon888", base: 4390000, tier: 3 },
-  { name: "hổ_chúa", base: 4180000, tier: 3 },
-  { name: "quang_vip", base: 3960000, tier: 3 },
-  { name: "thần_bài", base: 3790000, tier: 3 },
-  { name: "đại_gia_hn", base: 3610000, tier: 3 },
-  { name: "minh_tuan", base: 3440000, tier: 2 },
-  { name: "nam_sg68", base: 3280000, tier: 2 },
-  { name: "phong_pro", base: 3120000, tier: 2 },
-  { name: "thanh_79", base: 2980000, tier: 2 },
-  { name: "hoang_long", base: 2840000, tier: 2 },
-  { name: "duy_88", base: 2710000, tier: 2 },
-  { name: "khanh_vip", base: 2590000, tier: 2 },
-  { name: "tu_999", base: 2470000, tier: 2 },
-  { name: "son_tuyet", base: 2350000, tier: 2 },
-  { name: "huy_casino", base: 2240000, tier: 2 },
-  { name: "anh_ba_sg", base: 2130000, tier: 2 },
-  { name: "cuong_77", base: 2020000, tier: 2 },
-  { name: "dat_6868", base: 1920000, tier: 1 },
-  { name: "linh_xinh", base: 1830000, tier: 1 },
-  { name: "trang_99", base: 1740000, tier: 1 },
-  { name: "phuong_68", base: 1650000, tier: 1 },
-  { name: "ngoc_anh", base: 1570000, tier: 1 },
-  { name: "bao_tram", base: 1490000, tier: 1 },
-  { name: "hai_dang", base: 1410000, tier: 1 },
-  { name: "duc_anh", base: 1340000, tier: 1 },
-  { name: "trung_kien", base: 1270000, tier: 1 },
-  { name: "viet_hoang", base: 1200000, tier: 1 },
-  { name: "tuan_kiet", base: 1140000, tier: 1 },
-  { name: "gia_huy", base: 1080000, tier: 1 },
-  { name: "minh_khoi", base: 1020000, tier: 1 },
-  { name: "quoc_bao", base: 960000, tier: 1 },
-  { name: "anh_tu", base: 910000, tier: 1 },
-  { name: "hoang_nam", base: 860000, tier: 1 },
-  { name: "thanh_tung", base: 810000, tier: 1 },
-  { name: "xuan_truong", base: 770000, tier: 1 },
-  { name: "van_toan", base: 730000, tier: 1 },
-  { name: "cong_phuong", base: 690000, tier: 1 },
-  { name: "quang_hai", base: 650000, tier: 1 },
-  { name: "sattrung88", base: 600000, tier: 2 },
-  { name: "hoangkim99", base: 575000, tier: 3 },
-  { name: "kimcuong68", base: 550000, tier: 2 },
-  { name: "bachkim79", base: 525000, tier: 2 },
-  { name: "rongvang999", base: 480000, tier: 3 },
-  { name: "hoduong68", base: 460000, tier: 2 },
-  { name: "macao_vip", base: 440000, tier: 3 },
-  { name: "lasvegas88", base: 420000, tier: 3 },
-  { name: "hongkong79", base: 400000, tier: 2 },
-  { name: "haiphong_vip", base: 335000, tier: 3 }
-];
+// =========================================================================
+// HỆ THỐNG THÔNG BÁO THẮNG LỚN CHUNG CẢ 3 GAME (LONG HỔ - TÀI XỈU - XÓC ĐĨA)
+// =========================================================================
+const GLOBAL_BIG_WIN_KV_KEY = "GLOBAL_BIG_WIN_FEED_V1";
+const BIG_WIN_THRESHOLD = 1000000; // Từ 1.000.000đ trở lên thông báo liên thông cả 3 game
+let MEMORY_GLOBAL_BIG_WINS = [];
 
-function getDeterministicRoundSim(roundId, elapsedInRound, winSide = null) {
-  const sec = Math.max(0, Math.min(elapsedInRound, LH_BET_WINDOW - LH_LOCK_LAST));
-  let poolDRAGON = 0;
-  let poolTIGER = 0;
-  let poolTIE = 0;
-  let cntDRAGON = 0;
-  let cntTIGER = 0;
-
-  let bestBotName = LH_SHARED_BOTS[0].name;
-  let bestBotGrossWin = 0;
-
-  // Deterministic pseudo-random helper so every user sees the EXACT same pools, winner & top 5
-  const h = (n) => {
-    let x = Math.imul(roundId ^ (n * 374761393), 668265263);
-    x = (x ^ (x >>> 13)) >>> 0;
-    return x;
+export async function publishGlobalBigWin(entry, env) {
+  if (!entry || !entry.user || Number(entry.amount || 0) < BIG_WIN_THRESHOLD) return;
+  const gameCode = String(entry.game || "LONGHO").toUpperCase();
+  const gameLabelMap = {
+    LONGHO: "LONG HỔ",
+    TAIXIU: "TÀI XỈU",
+    XOCDIA: "XÓC ĐĨA",
+  };
+  const normalized = {
+    id: entry.id || `${gameCode}_${entry.roundId || Date.now()}_${entry.user}`,
+    game: gameCode,
+    gameLabel: entry.gameLabel || gameLabelMap[gameCode] || gameCode,
+    user: String(entry.user),
+    amount: Math.floor(Number(entry.amount || 0)),
+    roundId: entry.roundId || 0,
+    ts: entry.ts || Date.now(),
   };
 
-  const highChips = [2000000, 3500000, 5000000, 7500000, 9500000];
-  const midChips = [500000, 1000000, 1500000, 2500000];
-  const lowChips = [100000, 200000, 300000, 500000];
-  const tieChips = [50000, 100000, 200000, 300000];
+  let feed = await getGlobalBigWins(env, true);
+  if (feed.some((x) => x.id === normalized.id)) return;
 
-  const activeCount = 26 + (h(99) % 10); // 26..35 bots active in this round
-  for (let i = 0; i < activeCount; i++) {
-    const botIdx = h(i * 17 + 3) % LH_SHARED_BOTS.length;
-    const bot = LH_SHARED_BOTS[botIdx];
-    const joinSec = h(i * 31 + 7) % (LH_BET_WINDOW - LH_LOCK_LAST);
-    if (joinSec > sec) continue;
+  feed = [normalized, ...feed]
+    .sort((a, b) => (b.ts || 0) - (a.ts || 0))
+    .slice(0, 25);
 
-    const sideRoll = h(i * 53 + 11) % 13;
-    const side = sideRoll < 6 ? "DRAGON" : (sideRoll < 12 ? "TIGER" : "TIE");
-    const chipArr = side === "TIE"
-      ? tieChips
-      : (bot.tier === 3 ? highChips : (bot.tier === 2 ? midChips : lowChips));
-    const amt = chipArr[h(i * 71 + 19) % chipArr.length];
-
-    if (side === "DRAGON") {
-      poolDRAGON += amt;
-      cntDRAGON += 1;
-    } else if (side === "TIGER") {
-      poolTIGER += amt;
-      cntTIGER += 1;
-    } else {
-      poolTIE += amt;
-    }
-
-    if (winSide) {
-      let grossWin = 0;
-      if (winSide === "TIE") {
-        grossWin = side === "TIE" ? Math.floor(amt * 9.0) : Math.floor(amt * 0.5);
-      } else if (side === winSide) {
-        grossWin = Math.floor(amt * 1.95);
-      }
-      if (grossWin > bestBotGrossWin) {
-        bestBotGrossWin = grossWin;
-        bestBotName = bot.name;
-      }
-    }
+  MEMORY_GLOBAL_BIG_WINS = feed;
+  if (env && env.BOT_KV) {
+    try {
+      await env.BOT_KV.put(GLOBAL_BIG_WIN_KV_KEY, JSON.stringify(feed), { expirationTtl: 86400 });
+    } catch (e) {}
   }
-
-  return {
-    poolDRAGON,
-    poolTIGER,
-    poolTIE,
-    cntDRAGON,
-    cntTIGER,
-    bestBotName,
-    bestBotGrossWin,
-  };
 }
 
-function getDeterministicTopLeaderboard(refRoundId) {
-  // Compute deterministic rolling 12-round scores so Top 5 rotates naturally and matches across ALL users
-  const scores = new Map();
-  LH_SHARED_BOTS.slice(0, 20).forEach((b) => {
-    scores.set(b.name, b.base);
-  });
+export async function getGlobalBigWins(env, rawOnly = false) {
+  if (env && env.BOT_KV) {
+    try {
+      const stored = await env.BOT_KV.get(GLOBAL_BIG_WIN_KV_KEY, { type: "json" });
+      if (Array.isArray(stored) && stored.length) {
+        MEMORY_GLOBAL_BIG_WINS = stored;
+      }
+    } catch (e) {}
+  }
+  if (rawOnly) return MEMORY_GLOBAL_BIG_WINS;
 
-  const h = (r, n) => {
-    let x = Math.imul(r ^ (n * 2654435761), 2246822519);
-    x = (x ^ (x >>> 15)) >>> 0;
-    return x;
-  };
+  const nowSec = Math.floor(Date.now() / 1000);
+  const syntheticFeed = [];
 
-  for (let r = refRoundId - 11; r <= refRoundId; r++) {
-    for (let k = 0; k < 6; k++) {
-      const idx = h(r, k * 13 + 5) % 20;
-      const bot = LH_SHARED_BOTS[idx];
-      const delta = ((h(r, k * 29 + 9) % 19) - 7) * 280000;
-      const cur = scores.get(bot.name) || bot.base;
-      scores.set(bot.name, Math.max(450000, cur + delta));
+  // 1. Thắng lớn từ các phiên Long Hổ gần nhất
+  const curLhRound = 1950000 + Math.floor(nowSec / LH_ROUND_CYCLE);
+  const lastDoneLh = (nowSec % LH_ROUND_CYCLE) >= LH_BET_WINDOW ? curLhRound : curLhRound - 1;
+  for (let r = lastDoneLh; r >= lastDoneLh - 3; r--) {
+    const { dragon, tiger } = await getDeterministicLongHoCards(r, env);
+    const winSide = dragon.value > tiger.value ? "DRAGON" : (tiger.value > dragon.value ? "TIGER" : "TIE");
+    const act = getDeterministicRoundBotActivity(r, LH_BET_WINDOW);
+    let topBot = null;
+    let topWon = 0;
+    for (const b of act.bets) {
+      let won = 0;
+      if (winSide === "TIE") {
+        won = b.side === "TIE" ? Math.floor(b.amount * 9.0) : Math.floor(b.amount * 0.5);
+      } else if (b.side === winSide) {
+        won = Math.floor(b.amount * 1.95);
+      }
+      if (won > topWon) {
+        topWon = won;
+        topBot = b.name;
+      }
+    }
+    if (topBot && topWon >= BIG_WIN_THRESHOLD) {
+      syntheticFeed.push({
+        id: `LH_${r}_${topBot}`,
+        game: "LONGHO",
+        gameLabel: "LONG HỔ",
+        user: topBot,
+        amount: topWon,
+        roundId: r,
+        ts: (r - 1950000) * LH_ROUND_CYCLE * 1000 + 25000,
+      });
     }
   }
 
-  return Array.from(scores.entries())
+  // 2. Thắng lớn tự động 24/24 từ Tài Xỉu & Xóc Đĩa để liên thông thông báo 3 game
+  const otherGames = [
+    { game: "TAIXIU", gameLabel: "TÀI XỈU", salt: 7717 },
+    { game: "XOCDIA", gameLabel: "XÓC ĐĨA", salt: 9923 },
+  ];
+  for (const og of otherGames) {
+    for (let k = 0; k < 3; k++) {
+      const r = lastDoneLh - k;
+      const h = detHash32(r * og.salt + 101);
+      const bot = SERVER_BOT_PROFILES[h % 35];
+      const mult = 2 + ((h >>> 8) % 8);
+      const amt = mult * 1000000 + (((h >>> 12) % 9) * 100000);
+      syntheticFeed.push({
+        id: `${og.game}_${r}_${bot.name}`,
+        game: og.game,
+        gameLabel: og.gameLabel,
+        user: bot.name,
+        amount: amt,
+        roundId: r,
+        ts: (r - 1950000) * LH_ROUND_CYCLE * 1000 + 24000 - k * 1000,
+      });
+    }
+  }
+
+  const mergedMap = new Map();
+  for (const item of [...MEMORY_GLOBAL_BIG_WINS, ...syntheticFeed]) {
+    if (!mergedMap.has(item.id)) {
+      mergedMap.set(item.id, item);
+    }
+  }
+
+  return Array.from(mergedMap.values())
+    .sort((a, b) => (b.ts || 0) - (a.ts || 0))
+    .slice(0, 15);
+}
+
+// API chung cho Tài Xỉu & Xóc Đĩa gửi/nhận thông báo thắng lớn liên game
+export async function handleSharedGlobalBigWins(request, env) {
+  if (request.method === "POST") {
+    const body = await request.json().catch(() => ({}));
+    if (body && body.action === "publish" && body.entry) {
+      await publishGlobalBigWin(body.entry, env);
+    }
+  }
+  const list = await getGlobalBigWins(env, false);
+  return new Response(JSON.stringify({ ok: true, bigWins: list }), {
+    status: 200,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+// Tính BXH Top Thắng 24/24 của 100 bot trên server (tự cập nhật liên tục kể cả khi không ai vào game)
+async function get247BotLeaderboard(currentRoundId, includeCurrent, env, realUserTopMap = null) {
+  const bankMap = new Map();
+  for (const b of SERVER_BOT_PROFILES) {
+    bankMap.set(b.name, b.baseBank);
+  }
+
+  const endRound = includeCurrent ? currentRoundId : currentRoundId - 1;
+  const startRound = endRound - 23;
+  for (let r = startRound; r <= endRound; r++) {
+    const { dragon, tiger } = await getDeterministicLongHoCards(r, env);
+    const winSide = dragon.value > tiger.value ? "DRAGON" : (tiger.value > dragon.value ? "TIGER" : "TIE");
+    const act = getDeterministicRoundBotActivity(r, LH_BET_WINDOW);
+    for (const bet of act.bets) {
+      let won = 0;
+      if (winSide === "TIE") {
+        won = bet.side === "TIE" ? Math.floor(bet.amount * 9.0) : Math.floor(bet.amount * 0.5);
+      } else if (bet.side === winSide) {
+        won = Math.floor(bet.amount * 1.95);
+      }
+      const delta = won > 0 ? (won - bet.amount) : -bet.amount;
+      const prev = bankMap.get(bet.name) || 500000;
+      bankMap.set(bet.name, Math.max(250000, prev + delta));
+    }
+  }
+
+  if (realUserTopMap && typeof realUserTopMap === "object") {
+    for (const [uName, uScore] of Object.entries(realUserTopMap)) {
+      const prev = bankMap.get(uName) || 0;
+      bankMap.set(uName, prev + Number(uScore || 0));
+    }
+  }
+
+  return Array.from(bankMap.entries())
     .map(([name, amount]) => ({ name, amount }))
     .sort((a, b) => b.amount - a.amount)
-    .slice(0, 5);
+    .slice(0, 10);
 }
 
 const MEMORY_LH_ROUNDS = new Map();
@@ -1857,7 +1907,7 @@ const MEMORY_LH_ROUNDS = new Map();
 async function getLongHoLedger(roundId, env) {
   const key = `LH_ROUND_${roundId}`;
   if (MEMORY_LH_ROUNDS.has(key)) return MEMORY_LH_ROUNDS.get(key);
-  if (env.BOT_KV) {
+  if (env && env.BOT_KV) {
     try {
       const raw = await env.BOT_KV.get(key, { type: "json" });
       if (raw && typeof raw === "object") {
@@ -1884,13 +1934,13 @@ async function saveLongHoLedger(roundId, ledger, env) {
     const first = MEMORY_LH_ROUNDS.keys().next().value;
     MEMORY_LH_ROUNDS.delete(first);
   }
-  if (!env.BOT_KV) return;
+  if (!env || !env.BOT_KV) return;
   try {
     await env.BOT_KV.put(key, JSON.stringify(ledger), { expirationTtl: 600 });
   } catch (e) {}
 }
 
-async function settleLongHoUserIfNeeded(roundId, userId, ledger, config, env, deps) {
+async function settleLongHoUserIfNeeded(roundId, userId, ledger, config, env, deps, displayName = "") {
   const entry = ledger.users[userId];
   if (!entry) return null;
   const betD = Number(entry.dragon || 0);
@@ -1901,7 +1951,7 @@ async function settleLongHoUserIfNeeded(roundId, userId, ledger, config, env, de
 
   const { dragon, tiger } = await getDeterministicLongHoCards(roundId, env);
   const mainRate = config.longho_payout_rate || 1.95;
-  const tieRate = config.longho_tie_rate || 9.0; // 1 ăn 8 (nhận cả gốc x9)
+  const tieRate = config.longho_tie_rate || 9.0;
 
   let payout = 0;
   let nearMissMsg = "";
@@ -1916,7 +1966,6 @@ async function settleLongHoUserIfNeeded(roundId, userId, ledger, config, env, de
       nearMissMsg = `⚡ SUÝT THẮNG! Hổ (${tiger.label}) chỉ hơn Long (${dragon.label}) đúng 1 nút!`;
     }
   } else {
-    // Hòa: Cửa Hòa ăn x9 (1:8), cửa Long/Hổ hoàn 50% tiền cược
     payout = Math.floor(betE * tieRate) + Math.floor(betD * 0.5) + Math.floor(betT * 0.5);
   }
 
@@ -1930,6 +1979,19 @@ async function settleLongHoUserIfNeeded(roundId, userId, ledger, config, env, de
     if (payout > 0) {
       const curBal = await deps.getUserBalance(userId, config, env);
       await deps.setUserBalance(userId, curBal + payout, env);
+
+      if (payout >= BIG_WIN_THRESHOLD) {
+        const safeUser = displayName || (String(userId).startsWith("guest") ? "Khách_VIP" : `Player_${String(userId).slice(-4)}`);
+        await publishGlobalBigWin({
+          id: `LH_REAL_${roundId}_${userId}`,
+          game: "LONGHO",
+          gameLabel: "LONG HỔ",
+          user: safeUser,
+          amount: payout,
+          roundId,
+          ts: Date.now(),
+        }, env);
+      }
     }
   }
 
@@ -1942,67 +2004,80 @@ async function settleLongHoUserIfNeeded(roundId, userId, ledger, config, env, de
   };
 }
 
+// Hàm chạy nền 24/24 (gọi trong Cloudflare Worker `scheduled` Cron Trigger hoặc chạy đồng bộ tự động)
+export async function runLongHoBackgroundTick247(env, deps) {
+  const clock = getLongHoClock();
+  const prevRoundId = clock.roundId - 1;
+  const targetRound = clock.phase === "RESULT" ? clock.roundId : prevRoundId;
+
+  const { dragon, tiger } = await getDeterministicLongHoCards(targetRound, env);
+  const winSide = dragon.value > tiger.value ? "DRAGON" : (tiger.value > dragon.value ? "TIGER" : "TIE");
+  const act = getDeterministicRoundBotActivity(targetRound, LH_BET_WINDOW);
+  let maxBot = "";
+  let maxWon = 0;
+  for (const b of act.bets) {
+    let won = 0;
+    if (winSide === "TIE") {
+      won = b.side === "TIE" ? Math.floor(b.amount * 9.0) : Math.floor(b.amount * 0.5);
+    } else if (b.side === winSide) {
+      won = Math.floor(b.amount * 1.95);
+    }
+    if (won > maxWon) {
+      maxWon = won;
+      maxBot = b.name;
+    }
+  }
+  if (maxBot && maxWon >= BIG_WIN_THRESHOLD) {
+    await publishGlobalBigWin({
+      id: `LH_${targetRound}_${maxBot}`,
+      game: "LONGHO",
+      gameLabel: "LONG HỔ",
+      user: maxBot,
+      amount: maxWon,
+      roundId: targetRound,
+      ts: Date.now(),
+    }, env);
+  }
+
+  if (deps && typeof deps.loadBotConfig === "function") {
+    const config = await deps.loadBotConfig(env);
+    const ledger = await getLongHoLedger(prevRoundId, env);
+    for (const uid of Object.keys(ledger.users || {})) {
+      if (!ledger.users[uid].settled) {
+        await settleLongHoUserIfNeeded(prevRoundId, uid, ledger, config, env, deps);
+      }
+    }
+  }
+}
+
 async function buildLongHoClientState(userId, config, env, deps, preloaded = {}) {
   const clock = preloaded.clock || getLongHoClock();
-  const [ledger, history, balance] = await Promise.all([
+
+  const prevLedger = await getLongHoLedger(clock.roundId - 1, env);
+  if (prevLedger.users && prevLedger.users[userId] && !prevLedger.users[userId].settled) {
+    await settleLongHoUserIfNeeded(clock.roundId - 1, userId, prevLedger, config, env, deps, preloaded.displayName || "");
+  }
+
+  const [ledger, history, balance, topWinners, globalBigWins] = await Promise.all([
     preloaded.ledger ? Promise.resolve(preloaded.ledger) : getLongHoLedger(clock.roundId, env),
     getLongHoRecentHistory(clock.roundId, clock.phase === "RESULT", env),
     typeof preloaded.balance === "number" ? Promise.resolve(preloaded.balance) : deps.getUserBalance(userId, config, env),
+    get247BotLeaderboard(clock.roundId, clock.phase === "RESULT", env),
+    getGlobalBigWins(env, false),
   ]);
+
+  const botAct = getDeterministicRoundBotActivity(clock.roundId, clock.elapsedInRound);
   const uEntry = ledger.users[userId] || { dragon: 0, tiger: 0, tie: 0 };
 
   let cards = null;
   let settlement = null;
   let finalBalance = balance;
-  let winSide = null;
-
   if (clock.phase === "RESULT") {
     cards = await getDeterministicLongHoCards(clock.roundId, env);
-    winSide = cards.dragon.value > cards.tiger.value ? "DRAGON" : (cards.tiger.value > cards.dragon.value ? "TIGER" : "TIE");
     const wasSettled = Boolean(uEntry.settled);
-    settlement = await settleLongHoUserIfNeeded(clock.roundId, userId, ledger, config, env, deps);
+    settlement = await settleLongHoUserIfNeeded(clock.roundId, userId, ledger, config, env, deps, preloaded.displayName || "");
     if (!wasSettled && settlement && settlement.payout > 0) {
       finalBalance = balance + settlement.payout;
-    }
-  }
-
-  const sim = getDeterministicRoundSim(clock.roundId, clock.elapsedInRound, winSide);
-  const leaderboardRound = clock.phase === "RESULT" ? clock.roundId : clock.roundId - 1;
-  const topWinners = getDeterministicTopLeaderboard(leaderboardRound);
-
-  // Determine the single highest winner for this round (real player if higher, else shared deterministic bot winner)
-  let roundWinner = null;
-  if (clock.phase === "RESULT" && winSide) {
-    let bestName = sim.bestBotName;
-    let bestAmount = sim.bestBotGrossWin;
-    const mainRate = config.longho_payout_rate || 1.95;
-    const tieRate = config.longho_tie_rate || 9.0;
-
-    for (const [uid, entry] of Object.entries(ledger.users || {})) {
-      if (!entry) continue;
-      const bD = Number(entry.dragon || 0);
-      const bT = Number(entry.tiger || 0);
-      const bE = Number(entry.tie || 0);
-      let uWin = 0;
-      if (winSide === "TIE") {
-        uWin = Math.floor(bE * tieRate) + Math.floor(bD * 0.5) + Math.floor(bT * 0.5);
-      } else if (winSide === "DRAGON") {
-        uWin = Math.floor(bD * mainRate);
-      } else {
-        uWin = Math.floor(bT * mainRate);
-      }
-      if (uWin > bestAmount) {
-        bestAmount = uWin;
-        bestName = entry.displayName || `Player_${String(uid).slice(-4)}`;
-      }
-    }
-
-    if (bestName && bestAmount > 0) {
-      roundWinner = {
-        roundId: clock.roundId,
-        name: bestName,
-        amount: bestAmount,
-      };
     }
   }
 
@@ -2013,20 +2088,20 @@ async function buildLongHoClientState(userId, config, env, deps, preloaded = {})
     phase: clock.phase,
     timeLeft: clock.timeLeft,
     canBet: clock.canBet,
-    poolDRAGON: sim.poolDRAGON + ledger.totalDragon,
-    poolTIGER: sim.poolTIGER + ledger.totalTiger,
-    poolTIE: sim.poolTIE + ledger.totalTie,
-    cntDRAGON: sim.cntDRAGON + ledger.cntDragon,
-    cntTIGER: sim.cntTIGER + ledger.cntTiger,
+    poolDRAGON: botAct.poolDRAGON + ledger.totalDragon,
+    poolTIGER: botAct.poolTIGER + ledger.totalTiger,
+    poolTIE: botAct.poolTIE + ledger.totalTie,
+    cntDRAGON: botAct.cntDRAGON + ledger.cntDragon,
+    cntTIGER: botAct.cntTIGER + ledger.cntTiger,
     myBetDRAGON: Number(uEntry.dragon || 0),
     myBetTIGER: Number(uEntry.tiger || 0),
     myBetTIE: Number(uEntry.tie || 0),
     cards,
     settlement,
     history,
-    balance: finalBalance,
     topWinners,
-    roundWinner,
+    globalBigWins,
+    balance: finalBalance,
   };
 }
 
@@ -2093,9 +2168,6 @@ export async function handleSharedLongHoBet(request, env, deps) {
   const newBalance = Math.max(0, currentBalance - betAmount);
   if (!ledger.users[userId]) {
     ledger.users[userId] = { dragon: 0, tiger: 0, tie: 0, settled: false };
-  }
-  if (body.displayName && typeof body.displayName === "string") {
-    ledger.users[userId].displayName = body.displayName.trim().slice(0, 24);
   }
 
   if (side === "DRAGON") {
