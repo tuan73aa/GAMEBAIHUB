@@ -1409,15 +1409,15 @@ export const LONGHO_WEBAPP_HTML = `<!DOCTYPE html>
       if (!list || !list.length) return;
       topWinners = list;
       const sorted = [...list].sort((a, b) => b.amount - a.amount).slice(0, 5);
-      el.innerHTML = sorted.map((w, i) => `
-        <div class="top-win-item rank-" + (i + 1) + "">
-          <div class="top-win-top">
-            <span class="rank-badge">" + (i === 0 ? "👑" : (i + 1)) + "</span>
-            <span class="top-win-name">" + escapeHtml(w.name) + "</span>
-          </div>
-          <div class="top-win-amount">+" + (w.amount / 1000000).toFixed(1).replace(".0", "") + "M</div>
-        </div>
-      `).join("");
+      el.innerHTML = sorted.map((w, i) =>
+        '<div class="top-win-item rank-' + (i + 1) + '">' +
+          '<div class="top-win-top">' +
+            '<span class="rank-badge">' + (i === 0 ? '👑' : (i + 1)) + '</span>' +
+            '<span class="top-win-name">' + escapeHtml(w.name) + '</span>' +
+          '</div>' +
+          '<div class="top-win-amount">+' + (w.amount / 1000000).toFixed(1).replace('.0', '') + 'M</div>' +
+        '</div>'
+      ).join("");
     }
 
     const CHAT_BOT_NAMES = [
