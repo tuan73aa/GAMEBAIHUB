@@ -2426,7 +2426,7 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       const userName = getBigWinUserLabel(item);
       const amtStr = Number(item.amount || 0).toLocaleString("vi-VN") + "đ";
       const gTag = item.gameLabel || (item.game === "XOCDIA" ? "XÓC ĐĨA" : (item.game === "LONGHO" ? "LONG HỔ" : "TÀI XỈU"));
-      const line = \`[\${gTag}] \${userName} thắng lớn +\${amtStr}\`;
+      const line = \`\${userName} thắng lớn +\${amtStr}\`;
       if (badgeEl) {
         badgeEl.textContent = item.game === "XOCDIA" ? "🪙 XÓC ĐĨA" : (item.game === "LONGHO" ? "🐉 LONG HỔ" : "🎲 TÀI XỈU");
       }
