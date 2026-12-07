@@ -987,7 +987,54 @@ export const LONGHO_WEBAPP_HTML = `<!DOCTYPE html>
     let isSubmitting = false;
     let pendingBetsCount = 0;
     let serverTimeOffsetMs = 0;
+    let hasClockSync = false;
+    let lastMonotonicTimerKey = "";
+    let lastMonotonicTimeLeft = 999;
     let isSyncingNow = false;
+
+    function calibrateServerClock(serverNowMs, reqStartMs, reqEndMs) {
+      if (typeof serverNowMs !== "number" || !isFinite(serverNowMs)) return;
+      const rtt = Math.max(0, reqEndMs - reqStartMs);
+      const clientMidMs = reqStartMs + Math.floor(rtt / 2);
+      const sampleOffset = serverNowMs - clientMidMs;
+      if (!hasClockSync) {
+        serverTimeOffsetMs = sampleOffset;
+        hasClockSync = true;
+        return;
+      }
+      // Bỏ qua các gói tin bị lag mạng bất thường (> 1.5s) để đồng hồ không bị giật
+      if (rtt > 1500) return;
+      const diff = sampleOffset - serverTimeOffsetMs;
+      if (Math.abs(diff) > 1500) {
+        serverTimeOffsetMs = sampleOffset;
+      } else {
+        // Làm mượt nhẹ độ lệch đồng hồ, tránh nhảy số giây qua lại ở ranh giới giây
+        serverTimeOffsetMs = Math.round(serverTimeOffsetMs + diff * 0.2);
+      }
+    }
+
+    function computeAlignedClockState() {
+      const estServerSec = Math.floor((Date.now() + serverTimeOffsetMs) / 1000);
+      const roundId = 1950000 + Math.floor(estServerSec / 35);
+      const elapsed = ((estServerSec % 35) + 35) % 35;
+      const isBetting = elapsed < 25;
+      const phase = isBetting ? "BETTING" : "RESULT";
+      let timeLeft = isBetting ? (25 - elapsed) : (35 - elapsed);
+
+      // Chống nhảy ngược giây (ví dụ 14 -> 15) trong cùng một pha của phiên
+      const phaseKey = \`\${roundId}:\${phase}\`;
+      if (lastMonotonicTimerKey === phaseKey) {
+        if (timeLeft > lastMonotonicTimeLeft) {
+          timeLeft = lastMonotonicTimeLeft;
+        }
+      } else {
+        lastMonotonicTimerKey = phaseKey;
+      }
+      lastMonotonicTimeLeft = timeLeft;
+
+      const canBet = isBetting && timeLeft > 4;
+      return { roundId, elapsedInRound: elapsed, phase, timeLeft, canBet };
+    }
 
     const CHIPS = [
       { value: 10000, label: "10K" },
@@ -1115,6 +1162,7 @@ export const LONGHO_WEBAPP_HTML = `<!DOCTYPE html>
 
       pendingBetsCount += 1;
       isSubmitting = true;
+      const betReqStart = Date.now();
       try {
         const res = await fetch("/api/longho/bet", {
           method: "POST",
@@ -1133,9 +1181,12 @@ export const LONGHO_WEBAPP_HTML = `<!DOCTYPE html>
           setToast(data.error || "Không thể đặt cược!", "lose");
         } else if (pendingBetsCount <= 1) {
           if (data.state && typeof data.state.serverNow === "number") {
-            serverTimeOffsetMs = data.state.serverNow - Date.now();
+            calibrateServerClock(data.state.serverNow, betReqStart, Date.now());
           }
           serverState = data.state;
+          if (hasClockSync && serverState) {
+            Object.assign(serverState, computeAlignedClockState());
+          }
           if (typeof data.newBalance === "number") {
             serverState.balance = data.newBalance;
           }
@@ -1302,10 +1353,16 @@ export const LONGHO_WEBAPP_HTML = `<!DOCTYPE html>
         if (mySeq !== syncSeq || (isSubmitting && !force)) return;
         if (data.ok && data.state) {
           if (typeof data.state.serverNow === "number") {
-            const rttHalf = Math.floor((Date.now() - reqStart) / 2);
-            serverTimeOffsetMs = (data.state.serverNow + rttHalf) - Date.now();
+            calibrateServerClock(data.state.serverNow, reqStart, Date.now());
           }
           serverState = data.state;
+          if (hasClockSync) {
+            const aligned = computeAlignedClockState();
+            // Nếu client vừa sang phiên mới nhưng gói tin server trả về còn ở phiên cũ, giữ nguyên đồng hồ mượt của client
+            if (aligned.roundId >= serverState.roundId) {
+              Object.assign(serverState, aligned);
+            }
+          }
           updateUI();
         }
       } catch (e) {} finally {
@@ -1314,25 +1371,15 @@ export const LONGHO_WEBAPP_HTML = `<!DOCTYPE html>
     }
 
     function tickLocalClockFast() {
-      if (!serverState) return;
-      const estServerSec = Math.floor((Date.now() + serverTimeOffsetMs) / 1000);
-      const roundId = 1950000 + Math.floor(estServerSec / 35);
-      const elapsed = estServerSec % 35;
-      const isBetting = elapsed < 25;
-      const timeLeft = isBetting ? (25 - elapsed) : (35 - elapsed);
-      const canBet = isBetting && timeLeft > 4;
-
+      if (!serverState || !hasClockSync) return;
+      const aligned = computeAlignedClockState();
       if (
-        serverState.roundId !== roundId ||
-        serverState.phase !== (isBetting ? "BETTING" : "RESULT") ||
-        serverState.timeLeft !== timeLeft ||
-        serverState.canBet !== canBet
+        serverState.roundId !== aligned.roundId ||
+        serverState.phase !== aligned.phase ||
+        serverState.timeLeft !== aligned.timeLeft ||
+        serverState.canBet !== aligned.canBet
       ) {
-        serverState.roundId = roundId;
-        serverState.elapsedInRound = elapsed;
-        serverState.phase = isBetting ? "BETTING" : "RESULT";
-        serverState.timeLeft = timeLeft;
-        serverState.canBet = canBet;
+        Object.assign(serverState, aligned);
         updateUI();
       }
     }
