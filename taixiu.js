@@ -1891,11 +1891,15 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       return found ? found.short : fmtNum(val);
     }
 
+    let lastRenderedHistoryKey = "";
     function renderBeads(history) {
       const track = document.getElementById("beadTrack");
       if (!track) return;
       const fallback = [1,0,0,0,1,1,0,1,0,0,0,1,1,1,0,1,1,0,1,0,0,0,1,1,1,0,1,0,0,1,1,1,1,0,0,1,1,0,0,1,1,1,0,1,0,0,1,1,0,1,1,1,0,0,1,0,1,1,0,0,0,1,1,0,1,0,1,1,0,1,0,0,1,1,0,1];
       const rawList = Array.isArray(history) && history.length ? history : fallback;
+      const histKey = rawList.join("");
+      if (histKey === lastRenderedHistoryKey && track.children.length > 0) return;
+      lastRenderedHistoryKey = histKey;
       const items = rawList.map(v => ({
         isTai: Number(v) === 1,
         label: Number(v) === 1 ? "T" : "X"
@@ -2314,9 +2318,9 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
               hasCalibratedClock = true;
             } else {
               const drift = measuredOffset - serverTimeOffsetMs;
-              // Chỉ hiệu chỉnh nhẹ nếu lệch lớn hơn 900ms để số giây đếm đều 1s/nhịp, không nhảy giật
-              if (Math.abs(drift) > 900) {
-                serverTimeOffsetMs += Math.round(drift * 0.35);
+              // Khóa đồng hồ ổn định: chỉ hiệu chỉnh nếu lệch thực sự lớn hơn 2000ms để số giây không bao giờ nhảy giật
+              if (Math.abs(drift) > 2000) {
+                serverTimeOffsetMs += Math.round(drift * 0.25);
               }
             }
           }
@@ -2327,6 +2331,14 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
           incoming.phase = clk.phase;
           incoming.timeLeft = clk.timeLeft;
           incoming.canBet = clk.canBet;
+          if (serverState && serverState.roundId === incoming.roundId) {
+            incoming.poolTAI = Math.max(Number(serverState.poolTAI || 0), Number(incoming.poolTAI || 0));
+            incoming.poolXIU = Math.max(Number(serverState.poolXIU || 0), Number(incoming.poolXIU || 0));
+            incoming.cntTAI = Math.max(Number(serverState.cntTAI || 0), Number(incoming.cntTAI || 0));
+            incoming.cntXIU = Math.max(Number(serverState.cntXIU || 0), Number(incoming.cntXIU || 0));
+            incoming.myBetTAI = Math.max(Number(serverState.myBetTAI || 0), Number(incoming.myBetTAI || 0));
+            incoming.myBetXIU = Math.max(Number(serverState.myBetXIU || 0), Number(incoming.myBetXIU || 0));
+          }
           serverState = incoming;
           updateUI();
         }
@@ -2821,41 +2833,22 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
     };
 
     function simulateBotPlayTick() {
+      // Giữ tiền cược cửa Tài / Xỉu đồng bộ 100% từ server để không bị nhảy lung tung
       if (!serverState || serverState.phase !== "BETTING" || !serverState.canBet) return;
       if (activeRoundBotBets.roundId !== serverState.roundId) {
         activeRoundBotBets = { roundId: serverState.roundId, bettedBots: new Set(), bets: [] };
       }
-      // Mỗi nhịp có 4-8 bot trong 100 con bot ảo vào tiền theo từng phân khúc
       const count = 4 + Math.floor(Math.random() * 5);
       for (let i = 0; i < count; i++) {
         const bot = BOT_PROFILES[Math.floor(Math.random() * BOT_PROFILES.length)];
         if (activeRoundBotBets.bettedBots.has(bot.name) && Math.random() < 0.7) continue;
         activeRoundBotBets.bettedBots.add(bot.name);
-
         const side = Math.random() < 0.5 ? "TAI" : "XIU";
         let chipPool = [50000, 100000, 200000, 300000];
         if (bot.style === "high") chipPool = [1000000, 2000000, 3000000, 5000000, 8000000];
         else if (bot.style === "mid") chipPool = [200000, 500000, 1000000, 1500000];
-
-        const betAmt = pickOne(chipPool);
-        activeRoundBotBets.bets.push({ name: bot.name, side, amount: betAmt });
-
-        if (side === "TAI") {
-          serverState.poolTAI = Number(serverState.poolTAI || 0) + betAmt;
-          serverState.cntTAI = Number(serverState.cntTAI || 0) + 1;
-        } else {
-          serverState.poolXIU = Number(serverState.poolXIU || 0) + betAmt;
-          serverState.cntXIU = Number(serverState.cntXIU || 0) + 1;
-        }
+        activeRoundBotBets.bets.push({ name: bot.name, side, amount: pickOne(chipPool) });
       }
-      const pTaiEl = document.getElementById("poolTAI");
-      const pXiuEl = document.getElementById("poolXIU");
-      const cTaiEl = document.getElementById("cntTAI");
-      const cXiuEl = document.getElementById("cntXIU");
-      if (pTaiEl) pTaiEl.textContent = fmtNum(serverState.poolTAI);
-      if (pXiuEl) pXiuEl.textContent = fmtNum(serverState.poolXIU);
-      if (cTaiEl) cTaiEl.textContent = serverState.cntTAI;
-      if (cXiuEl) cXiuEl.textContent = serverState.cntXIU;
     }
 
     function fmtCompactWin(n) {
