@@ -4,6 +4,7 @@ import { XOCDIA_WEBAPP_HTML, handleSharedXocDiaState, handleSharedXocDiaBet, han
 import { LONGHO_WEBAPP_HTML, handleSharedLongHoState, handleSharedLongHoBet } from "./longho.js";
 import { VESOCAO_WEBAPP_HTML, handleVeSoCaoBuy } from "./vesocao.js";
 import { PENALTY_WEBAPP_HTML, handlePenaltyShoot } from "./penalty.js";
+import { BO_WEBAPP_HTML, handleSharedBoState, handleSharedBoBet } from "./bo.js";
 
 // =========================================================================
 // CẤU HÌNH MẶC ĐỊNH (Dùng làm dự phòng khi chưa thiết lập qua Bot Admin / KV)
@@ -45,6 +46,7 @@ const DEFAULT_CONFIG = {
     [{ text: "💰 Lắc Tiền Tỷ", callback_data: "game_lactienty" }],
     [{ text: "🎳 Bowling", callback_data: "game_bowling" }],
     [{ text: "🎰 777 Slot Machine", callback_data: "game_slot777" }],
+    [{ text: "📈 BO BTC/USD", callback_data: "game_bo" }],
   ],
   // 2. Bàn phím chức năng dưới khung nhập chat (Reply Keyboard - 6 nút)
   reply_keyboard: [
@@ -74,6 +76,7 @@ const DEFAULT_CONFIG = {
   slot777_pair_rate: 2.0,      // Slot 🎰 (2 biểu tượng giống nhau thắng x2.0)
   slot777_triple_rate: 5.0,    // Slot 🎰 (3 biểu tượng giống nhau thắng x5.0)
   slot777_jackpot_rate: 15.0,  // Slot 🎰 (Nổ 7-7-7 thắng x15.0)
+  bo_payout_rate: 1.95,        // BO BTC/USD thắng x1.95
   // Tài khoản ngân hàng nhận tiền nạp của hệ thống (Bot Admin có thể cập nhật qua BOT_CONFIG)
   deposit_bank_bin: "970422",          // Mã BIN VietQR (VD: 970422 = MBBank, 970415 = VietinBank, 970436 = VCB, 970407 = Techcombank)
   deposit_bank_name: "MB BANK",        // Tên ngân hàng nhận tiền
@@ -252,6 +255,9 @@ function buildInlineKeyboard(config, origin, userId) {
       }
       if (btn.callback_data === "game_lode3mien") {
         return { text: btn.text, web_app: { url: `${origin}/lode?uid=${uidParam}` } };
+      }
+      if (btn.callback_data === "game_bo") {
+        return { text: btn.text, web_app: { url: `${origin}/bo?uid=${uidParam}&v=${Date.now()}` } };
       }
       return btn;
     })
@@ -459,6 +465,34 @@ export default {
         setUserBalance,
         extractVerifiedTelegramUserId,
         isAdmin,
+      });
+    }
+
+    if (url.pathname === "/bo" && request.method === "GET") {
+      return new Response(BO_WEBAPP_HTML, {
+        status: 200,
+        headers: {
+          "Content-Type": "text/html; charset=utf-8",
+          "Cache-Control": "no-store",
+        },
+      });
+    }
+
+    if (url.pathname === "/api/bo/state" && request.method === "POST") {
+      return handleSharedBoState(request, env, {
+        loadBotConfig,
+        getUserBalance,
+        setUserBalance,
+        extractVerifiedTelegramUserId,
+      });
+    }
+
+    if (url.pathname === "/api/bo/bet" && request.method === "POST") {
+      return handleSharedBoBet(request, env, {
+        loadBotConfig,
+        getUserBalance,
+        setUserBalance,
+        extractVerifiedTelegramUserId,
       });
     }
 
