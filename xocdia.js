@@ -1144,7 +1144,7 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       transform: translate(6px, 10px) scale(0.95);
     }
 
-    /* TRANG TRÍ TẾT 2026 */
+    /* TRANG TRÍ TẾT 2027 */
     .tet-lanterns {
       position: fixed;
       top: 46px;
@@ -1248,7 +1248,7 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
     </div>
 
     <div class="banner-header">
-      <div class="tet-banner-tag">🌸 CHÚC MỪNG NĂM MỚI 2026 • LÌ XÌ ĐẦU XUÂN 🧧</div>
+      <div class="tet-banner-tag">🌸 CHÚC MỪNG NĂM MỚI 2027 • LÌ XÌ ĐẦU XUÂN 🧧</div>
       <div class="hero-taixiu">XÓC ĐĨA TẾT</div>
       <div class="session-meta">
         <span id="roundCode">#7000001</span>
@@ -1896,11 +1896,8 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       } else if (typeof item === "number") {
         redCount = item;
       }
-      if (redCount === 4) return { label: "4", isChan: true };
-      if (redCount === 0) return { label: "0", isChan: true };
-      if (redCount === 2) return { label: "2", isChan: true };
-      if (redCount === 3) return { label: "1", isChan: false };
-      return { label: "3", isChan: false };
+      const clamped = Math.max(0, Math.min(4, Number(redCount) || 0));
+      return { label: String(clamped), isChan: clamped % 2 === 0 };
     }
 
     function renderBeads(history) {
@@ -1931,42 +1928,44 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
         while (grid.length <= c) grid.push(new Array(ROWS).fill(null));
       };
 
-      let curCol = 0;
-      let curRow = 0;
-      let lastSide = null;
-      let streakStartCol = 0;
-
+      // Nhóm cầu bệt chuẩn Big Road (không đè ô, bẻ ngang khi chạm đáy hoặc chạm cột đã có)
+      const runs = [];
       items.forEach((info, idx) => {
         const isLast = idx === items.length - 1;
-        if (lastSide === null) {
-          curCol = 0;
-          curRow = 0;
-          streakStartCol = 0;
-        } else if (info.isChan === lastSide) {
-          if (curRow + 1 < ROWS) {
-            ensureCol(curCol);
-            if (!grid[curCol][curRow + 1]) {
-              curRow += 1;
-            } else {
-              curCol += 1;
-            }
-          } else {
-            curCol += 1;
-          }
+        if (!runs.length || runs[runs.length - 1].isChan !== info.isChan) {
+          runs.push({ isChan: info.isChan, items: [{ ...info, isLast }] });
         } else {
-          streakStartCol += 1;
-          curCol = streakStartCol;
-          curRow = 0;
-          ensureCol(curCol);
-          while (grid[curCol][0]) {
-            streakStartCol += 1;
-            curCol = streakStartCol;
-            ensureCol(curCol);
-          }
+          runs[runs.length - 1].items.push({ ...info, isLast });
         }
-        ensureCol(curCol);
-        grid[curCol][curRow] = { ...info, isLast };
-        lastSide = info.isChan;
+      });
+
+      let baseCol = 0;
+      runs.forEach((run) => {
+        // Tìm cột bắt đầu trống ở hàng 0
+        let startCol = baseCol;
+        ensureCol(startCol);
+        while (grid[startCol][0] !== null) {
+          startCol += 1;
+          ensureCol(startCol);
+        }
+
+        let r = 0;
+        let c = startCol;
+        run.items.forEach((entry, i) => {
+          if (i === 0) {
+            r = 0;
+            c = startCol;
+          } else if (r + 1 < ROWS && (ensureCol(c), grid[c][r + 1] === null)) {
+            r += 1;
+          } else {
+            c += 1;
+            ensureCol(c);
+          }
+          ensureCol(c);
+          grid[c][r] = entry;
+        });
+
+        baseCol = startCol + 1;
       });
 
       const minCols = 18;
@@ -3131,7 +3130,7 @@ const MEMORY_XOCDIA_ROUND_STORE = new Map();
 // SERVER CHUNG XÓC ĐĨA ĐỒNG BỘ REAL-TIME CHO TOÀN BỘ NGƯỜI CHƠI
 // =========================================================================
 async function getDeterministicXocDiaCoins(roundId, env) {
-  const seedStr = `XOCDIA:${roundId}:${env.ADMIN_SECRET || "GAME_BAI_HUB_2026"}`;
+  const seedStr = `XOCDIA:${roundId}:${env.ADMIN_SECRET || "GAME_BAI_HUB_2027"}`;
   const data = new TextEncoder().encode(seedStr);
   const hashBuf = await crypto.subtle.digest("SHA-256", data);
   const bytes = new Uint8Array(hashBuf);
