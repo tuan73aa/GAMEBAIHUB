@@ -17,7 +17,7 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     --bg-card: #1b163d;
     --green: #00d285;
     --red: #ff4757;
-    --blue-ma: #3b82f6;
+    --teal-ma: #14b8a6;
     --pink-ma: #e84393;
     --gold: #f7931a;
     --text: #ffffff;
@@ -113,7 +113,7 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
   }
   .pair-tag {
     position: absolute; top: 10px; left: 10px; z-index: 5;
-    background: rgba(20, 16, 48, 0.9); border: 1px solid rgba(255,255,255,0.14);
+    background: rgba(20, 16, 48, 0.92); border: 1px solid rgba(255,255,255,0.14);
     border-radius: 6px; padding: 5px 10px; display: inline-flex; align-items: center; gap: 6px;
     font-size: 12px; font-weight: 800;
   }
@@ -121,12 +121,8 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     width: 17px; height: 17px; border-radius: 50%; background: var(--gold);
     color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 10px;
   }
-  .pct-top {
-    position: absolute; top: 56px; left: 12px; z-index: 5;
-    color: var(--green); font-size: 12px; font-weight: 800;
-  }
   .pct-bot {
-    position: absolute; bottom: 34px; left: 12px; z-index: 5;
+    position: absolute; bottom: 26px; left: 10px; z-index: 5;
     color: var(--red); font-size: 12px; font-weight: 800;
   }
   canvas#candleChart { width: 100%; height: 100%; display: block; position: relative; z-index: 2; }
@@ -146,7 +142,7 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
 
   /* GAUGES / RESULTS PANEL */
   .panel-box {
-    height: 112px; flex-shrink: 0; background: var(--bg-panel);
+    height: 118px; flex-shrink: 0; background: var(--bg-panel);
     padding: 6px 12px; display: flex; flex-direction: column; justify-content: center;
   }
   .gauges-grid {
@@ -161,7 +157,7 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
   .arc {
     width: 88px; height: 42px; border-radius: 88px 88px 0 0;
     border: 4px solid #2b2454; border-bottom: none; position: relative; overflow: hidden;
-    background: linear-gradient(90deg, rgba(255,71,87,0.35), rgba(255,255,255,0.08), rgba(0,210,133,0.35));
+    background: linear-gradient(90deg, rgba(255,71,87,0.42), rgba(255,255,255,0.08), rgba(0,210,133,0.42));
   }
   .needle {
     position: absolute; bottom: 0; left: 50%; width: 2.5px; height: 35px;
@@ -169,13 +165,30 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
   }
   .gauge-state { font-size: 11px; font-weight: 900; letter-spacing: 0.4px; }
 
-  .results-dots {
-    display: grid; grid-template-columns: repeat(20, 1fr); gap: 5px;
-    align-content: center; height: 100%;
+  /* LAST RESULTS MATRIX (giống video: 3 hàng chấm tròn + 2 badge tổng bên phải) */
+  .results-wrap {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 100%;
   }
-  .r-dot { width: 11px; height: 11px; border-radius: 50%; margin: 0 auto; background: #262049; }
-  .r-dot.UP { background: var(--green); }
-  .r-dot.DOWN { background: var(--red); }
+  .results-dots {
+    display: grid; grid-template-columns: repeat(10, 1fr); gap: 8px 10px;
+    align-content: center; flex: 1;
+  }
+  .r-dot {
+    width: 20px; height: 20px; border-radius: 50%; margin: 0 auto;
+    background: #262049;
+  }
+  .r-dot.UP { background: var(--green); box-shadow: 0 0 6px rgba(0,210,133,0.35); }
+  .r-dot.DOWN { background: var(--red); box-shadow: 0 0 6px rgba(255,71,87,0.35); }
+  .results-summary {
+    display: flex; flex-direction: column; gap: 8px; flex-shrink: 0;
+  }
+  .res-pill {
+    min-width: 72px; height: 36px; border-radius: 7px; padding: 0 10px;
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 13px; font-weight: 900; color: #fff;
+  }
+  .res-pill.up { background: rgba(0,210,133,0.22); border: 1px solid rgba(0,210,133,0.45); color: var(--green); }
+  .res-pill.down { background: rgba(255,71,87,0.22); border: 1px solid rgba(255,71,87,0.45); color: var(--red); }
 
   /* CONTROLS */
   .controls {
@@ -183,8 +196,8 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     padding: 8px 12px 14px; display: flex; flex-direction: column; gap: 8px; flex-shrink: 0;
   }
   .profit-bar { text-align: center; font-size: 14px; font-weight: 800; color: #d8d2f5; }
-  .profit-bar .pct { color: #3b82f6; margin: 0 5px; }
-  .profit-bar .val { color: var(--green); }
+  .profit-bar .pct { color: #ff4757; margin: 0 5px; }
+  .profit-bar .val { color: #f472b6; }
 
   .amt-row { display: flex; align-items: center; gap: 8px; }
   .step-btn {
@@ -282,10 +295,8 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
         <div class="pair-tag">
           <span class="btc-ico">₿</span>
           <span>BTC/USD</span>
-          <span id="livePrice" style="color:var(--green);">48,809.6</span>
         </div>
-        <div class="pct-top" id="pctUp">51.6%</div>
-        <div class="pct-bot" id="pctDown">48.4%</div>
+        <div class="pct-bot" id="pctDown">57.5%</div>
         <canvas id="candleChart"></canvas>
       </div>
 
@@ -299,23 +310,29 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
           <div class="gauge-card">
             <div class="gauge-lbl">Oscillators <span class="q-dot">?</span></div>
             <div class="arc"><div class="needle" id="nOsc"></div></div>
-            <div class="gauge-state" id="sOsc" style="color:var(--red);">SELL</div>
+            <div class="gauge-state" id="sOsc" style="color:var(--green);">BUY</div>
           </div>
           <div class="gauge-card">
             <div class="gauge-lbl">Summary <span class="q-dot">?</span></div>
             <div class="arc"><div class="needle" id="nSum"></div></div>
-            <div class="gauge-state" id="sSum" style="color:var(--red);">SELL</div>
+            <div class="gauge-state" id="sSum" style="color:var(--green);">BUY</div>
           </div>
           <div class="gauge-card">
             <div class="gauge-lbl">Moving Averages <span class="q-dot">?</span></div>
             <div class="arc"><div class="needle" id="nMa"></div></div>
-            <div class="gauge-state" id="sMa" style="color:var(--green);">STRONG BUY</div>
+            <div class="gauge-state" id="sMa" style="color:var(--red);">SELL</div>
           </div>
         </div>
       </div>
 
       <div class="panel-box" id="panelRes" style="display:none;">
-        <div class="results-dots" id="resultsDots"></div>
+        <div class="results-wrap">
+          <div class="results-dots" id="resultsDots"></div>
+          <div class="results-summary">
+            <div class="res-pill up"><span>↗</span><span id="sumUp">0</span></div>
+            <div class="res-pill down"><span>↘</span><span id="sumDown">0</span></div>
+          </div>
+        </div>
       </div>
 
       <div class="controls">
@@ -331,8 +348,8 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
         <div class="btn-row">
           <button class="btn-sell" id="btnSell" onclick="placeOrder('DOWN')">BÁN ↘</button>
           <div class="wait-pill">
-            <span class="wait-lbl" id="waitLbl">Hãy đặt lệnh</span>
-            <span class="wait-sec" id="waitSec">27s</span>
+            <span class="wait-lbl" id="waitLbl">Chờ Kết Quả</span>
+            <span class="wait-sec" id="waitSec">29s</span>
           </div>
           <button class="btn-buy" id="btnBuy" onclick="placeOrder('UP')">MUA ↗</button>
         </div>
@@ -378,8 +395,8 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
   const INIT_DATA = tg ? tg.initData : "";
 
   let state = {
-    balance: 0, payoutRate: 1.95, roundId: 0, phase: "BET", timeLeft: 27,
-    currentPrice: 48809.6, candles: [], history: [], openOrders: [], myOrders: [],
+    balance: 0, payoutRate: 1.95, roundId: 0, phase: "WAIT", timeLeft: 29,
+    currentPrice: 48773.85, candles: [], history: [], openOrders: [], myOrders: [],
     stats: { wins: 0, loses: 0, draws: 0, volume: 0, netProfit: 0, revenue: 0 }
   };
   let lastSettledRound = 0;
@@ -503,31 +520,49 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     }).join("");
   }
 
+  function setGauge(needleId, stateId, score) {
+    const clamped = Math.max(-1, Math.min(1, score));
+    const deg = clamped * 68;
+    const needle = document.getElementById(needleId);
+    const label = document.getElementById(stateId);
+    if (needle) needle.style.transform = "translateX(-50%) rotate(" + deg + "deg)";
+    if (!label) return;
+    if (clamped >= 0.65) { label.textContent = "STRONG BUY"; label.style.color = "var(--green)"; }
+    else if (clamped >= 0.15) { label.textContent = "BUY"; label.style.color = "var(--green)"; }
+    else if (clamped <= -0.65) { label.textContent = "STRONG SELL"; label.style.color = "var(--red)"; }
+    else if (clamped <= -0.15) { label.textContent = "SELL"; label.style.color = "var(--red)"; }
+    else { label.textContent = "NEUTRAL"; label.style.color = "#d8d2f5"; }
+  }
+
   function updateUI() {
     document.getElementById("userBalance").textContent = fmt(state.balance);
-    document.getElementById("livePrice").textContent = Number(state.currentPrice).toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
     const isBet = state.phase === "BET";
-    document.getElementById("waitLbl").textContent = isBet ? "Hãy đặt lệnh" : "Chờ KQ";
+    document.getElementById("waitLbl").textContent = isBet ? "Hãy đặt lệnh" : "Chờ Kết Quả";
     document.getElementById("waitSec").textContent = state.timeLeft + "s";
     document.getElementById("btnBuy").disabled = !isBet;
     document.getElementById("btnSell").disabled = !isBet;
     updateEstPayout();
 
-    const hist = state.history.slice(-60);
+    const hist = state.history.slice(-30);
     let ups = 0, downs = 0;
     hist.forEach(h => { if (h === "UP") ups++; else downs++; });
     const total = Math.max(1, ups + downs);
-    const upPct = ((ups / total) * 100).toFixed(1);
-    const dnPct = (100 - Number(upPct)).toFixed(1);
-    document.getElementById("pctUp").textContent = upPct + "%";
-    document.getElementById("pctDown").textContent = dnPct + "%";
+    const downPct = ((downs / total) * 100).toFixed(1);
+    document.getElementById("pctDown").textContent = downPct + "%";
 
-    document.getElementById("resultsDots").innerHTML = hist.map(h => '<div class="r-dot ' + h + '"></div>').join("");
+    const dots = [];
+    for (let i = 0; i < 30; i++) {
+      const h = hist[i] || "";
+      dots.push('<div class="r-dot ' + h + '"></div>');
+    }
+    document.getElementById("resultsDots").innerHTML = dots.join("");
+    document.getElementById("sumUp").textContent = ups;
+    document.getElementById("sumDown").textContent = downs;
 
-    const delta = Number(upPct) - 50;
-    document.getElementById("nOsc").style.transform = "translateX(-50%) rotate(" + (delta * -0.9) + "deg)";
-    document.getElementById("nSum").style.transform = "translateX(-50%) rotate(" + (delta * -1.1) + "deg)";
-    document.getElementById("nMa").style.transform = "translateX(-50%) rotate(" + (delta * 1.2) + "deg)";
+    const mom = (ups - downs) / total;
+    setGauge("nOsc", "sOsc", mom * 0.9);
+    setGauge("nSum", "sSum", mom * 0.65);
+    setGauge("nMa", "sMa", -mom * 0.85);
     drawChart();
   }
 
@@ -548,66 +583,74 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     const candles = state.candles;
     if (!candles || !candles.length) return;
 
-    const padRight = 66 * dpr, padTop = 36 * dpr, padBottom = 26 * dpr;
+    const padRight = 68 * dpr, padTop = 22 * dpr, padBottom = 26 * dpr;
     const cwArea = w - padRight, chArea = h - padTop - padBottom;
     let minP = Infinity, maxP = -Infinity;
     candles.forEach(c => { if (c.l < minP) minP = c.l; if (c.h > maxP) maxP = c.h; });
-    const span = Math.max(10, maxP - minP);
-    minP -= span * 0.12; maxP += span * 0.12;
+    const span = Math.max(12, maxP - minP);
+    minP -= span * 0.1; maxP += span * 0.1;
     const yOf = p => padTop + chArea - ((p - minP) / (maxP - minP)) * chArea;
 
     ctx.strokeStyle = "rgba(255,255,255,0.08)";
     ctx.lineWidth = 1;
-    ctx.fillStyle = "#b5afd8";
-    ctx.font = (10 * dpr) + "px sans-serif";
-    for (let i = 0; i <= 4; i++) {
-      const p = minP + (i / 4) * (maxP - minP);
+    ctx.fillStyle = "#c4bddf";
+    ctx.font = (10.5 * dpr) + "px sans-serif";
+    for (let i = 0; i <= 5; i++) {
+      const p = minP + (i / 5) * (maxP - minP);
       const y = yOf(p);
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cwArea, y); ctx.stroke();
-      ctx.fillText(p.toFixed(0), cwArea + 6 * dpr, y + 3 * dpr);
+      ctx.fillText(p.toFixed(0), cwArea + 7 * dpr, y + 3.5 * dpr);
     }
 
-    const step = cwArea / Math.max(16, candles.length);
-    const bw = Math.max(4, step * 0.56);
-    const pinkPts = [], bluePts = [];
+    const step = cwArea / Math.max(14, candles.length);
+    const bw = Math.max(6, step * 0.54);
+    const pinkPts = [], tealPts = [];
+
     candles.forEach((c, i) => {
       const x = i * step + step / 2;
       const isUp = c.c >= c.o;
       const col = isUp ? "#00d285" : "#ff4757";
-      ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = Math.max(1.2, dpr);
+      ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = Math.max(1.4, dpr);
 
       ctx.beginPath(); ctx.moveTo(x, yOf(c.h)); ctx.lineTo(x, yOf(c.l)); ctx.stroke();
       const top = yOf(Math.max(c.o, c.c));
       const bot = yOf(Math.min(c.o, c.c));
-      ctx.fillRect(x - bw / 2, top, bw, Math.max(2, bot - top));
+      ctx.fillRect(x - bw / 2, top, bw, Math.max(3, bot - top));
 
-      const vh = Math.min(24 * dpr, Math.max(3 * dpr, Math.abs(c.c - c.o) * 0.85 * dpr));
-      ctx.globalAlpha = 0.75;
-      ctx.fillRect(x - bw / 2, h - padBottom - vh, bw, vh);
-      ctx.globalAlpha = 1;
+      if (i % 4 === 0) {
+        const minLabel = (36 + Math.floor(i / 2)) + ":00";
+        ctx.fillStyle = "#9892bc";
+        ctx.fillText(minLabel, x - 14 * dpr, h - 6 * dpr);
+      }
 
-      const mid = (c.o + c.c) / 2;
-      const prevP = pinkPts.length ? pinkPts[pinkPts.length - 1].y : yOf(mid);
-      const prevB = bluePts.length ? bluePts[bluePts.length - 1].y : yOf(mid);
-      pinkPts.push({ x, y: prevP * 0.6 + yOf(c.c) * 0.4 });
-      bluePts.push({ x, y: prevB * 0.8 + yOf(mid) * 0.2 });
+      const prevP = pinkPts.length ? pinkPts[pinkPts.length - 1].y : yOf(c.c);
+      const prevT = tealPts.length ? tealPts[tealPts.length - 1].y : yOf((c.o + c.c) / 2);
+      pinkPts.push({ x, y: prevP * 0.45 + yOf(c.c) * 0.55 });
+      tealPts.push({ x, y: prevT * 0.78 + yOf((c.o + c.c) / 2) * 0.22 });
     });
 
     const strokeLine = (pts, color) => {
-      ctx.strokeStyle = color; ctx.lineWidth = 1.8 * dpr; ctx.beginPath();
+      ctx.strokeStyle = color; ctx.lineWidth = 2 * dpr; ctx.beginPath();
       pts.forEach((pt, i) => i === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
       ctx.stroke();
     };
+    strokeLine(tealPts, "#14b8a6");
     strokeLine(pinkPts, "#e84393");
-    strokeLine(bluePts, "#3b82f6");
 
     const curY = yOf(state.currentPrice);
     ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = "rgba(255,255,255,0.45)";
     ctx.beginPath(); ctx.moveTo(0, curY); ctx.lineTo(cwArea, curY); ctx.stroke(); ctx.restore();
-    ctx.fillStyle = "#0ea5a4";
-    ctx.fillRect(cwArea + 2, curY - 10 * dpr, padRight - 4, 20 * dpr);
+
+    ctx.fillStyle = "#12948a";
+    ctx.fillRect(cwArea + 2, curY - 19 * dpr, padRight - 4, 18 * dpr);
     ctx.fillStyle = "#fff"; ctx.font = "bold " + (10 * dpr) + "px sans-serif";
-    ctx.fillText(Number(state.currentPrice).toFixed(1), cwArea + 5 * dpr, curY + 4 * dpr);
+    ctx.fillText(Number(state.currentPrice).toFixed(2), cwArea + 5 * dpr, curY - 6 * dpr);
+
+    ctx.fillStyle = "#1e7e9c";
+    ctx.fillRect(cwArea + 2, curY + 1 * dpr, padRight - 4, 18 * dpr);
+    ctx.fillStyle = "#fff"; ctx.font = "bold " + (10 * dpr) + "px sans-serif";
+    const secStr = String(state.timeLeft || 0).padStart(2, "0");
+    ctx.fillText("00:" + secStr, cwArea + 12 * dpr, curY + 14 * dpr);
   }
 
   resizeCanvas();
@@ -627,11 +670,11 @@ let BO_LAST_SETTLED_ROUND = 0;
 
 function generateSeedCandles(roundId) {
   const candles = [];
-  let price = 77750 + Math.sin(roundId * 0.3) * 80;
-  for (let i = 0; i < 28; i++) {
-    const seed = Math.sin((roundId - 28 + i) * 12.9898) * 43758.5453;
+  let price = 48790 + Math.sin(roundId * 0.3) * 35;
+  for (let i = 0; i < 20; i++) {
+    const seed = Math.sin((roundId - 20 + i) * 12.9898) * 43758.5453;
     const rnd = seed - Math.floor(seed);
-    const delta = (rnd - 0.49) * 28;
+    const delta = (rnd - 0.51) * 34;
     const o = price;
     const c = o + delta;
     const h = Math.max(o, c) + rnd * 14;
@@ -650,7 +693,7 @@ function getRoundResult(roundId) {
 
 function ensureHistory(currentRoundId) {
   if (BO_MEM_HISTORY.length === 0) {
-    for (let r = currentRoundId - 50; r < currentRoundId; r++) {
+    for (let r = currentRoundId - 30; r < currentRoundId; r++) {
       BO_MEM_HISTORY.push(getRoundResult(r));
     }
   }
@@ -705,9 +748,9 @@ export async function handleSharedBoState(request, env, helpers) {
   ensureHistory(roundId);
 
   const candles = generateSeedCandles(roundId);
-  const liveDelta = Math.sin(nowSec * 0.9) * 18 + (getRoundResult(roundId) === "UP" ? 10 : -10);
+  const liveDelta = Math.sin(nowSec * 0.9) * 14 + (getRoundResult(roundId) === "UP" ? 7 : -7);
   const lastC = candles[candles.length - 1];
-  const currentPrice = Number((lastC.c + (phase === "WAIT" ? liveDelta : Math.sin(nowSec) * 6)).toFixed(2));
+  const currentPrice = Number((lastC.c + (phase === "WAIT" ? liveDelta : Math.sin(nowSec) * 5)).toFixed(2));
   candles.push({
     o: lastC.c,
     c: currentPrice,
