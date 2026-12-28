@@ -11,16 +11,16 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
-      --bg: #07090e;
-      --panel: #12151e;
-      --panel-2: #1a1f2d;
-      --gold: #f6c453;
-      --gold-bright: #ffe699;
-      --gold-dark: #9c6b14;
-      --text: #f9fafb;
-      --muted: #9ca3af;
+      --bg: #1e0305;
+      --panel: #36070a;
+      --panel-2: #4a0b10;
+      --gold: #fbbf24;
+      --gold-bright: #fef08a;
+      --gold-dark: #b45309;
+      --text: #fffbeb;
+      --muted: #fca5a5;
       --green: #10b981;
-      --red: #ef4444;
+      --red: #dc2626;
     }
     * {
       box-sizing: border-box;
@@ -32,9 +32,10 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       padding: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background:
-        radial-gradient(circle at 50% 18%, rgba(245, 158, 11, 0.18), transparent 46%),
-        radial-gradient(circle at 50% 82%, rgba(220, 38, 38, 0.14), transparent 55%),
-        var(--bg);
+        radial-gradient(circle at 50% 12%, rgba(251, 191, 36, 0.30), transparent 44%),
+        radial-gradient(circle at 12% 35%, rgba(220, 38, 38, 0.40), transparent 50%),
+        radial-gradient(circle at 88% 72%, rgba(217, 119, 6, 0.25), transparent 52%),
+        linear-gradient(180deg, #42070b 0%, #260306 52%, #180203 100%);
       color: var(--text);
       min-height: 100vh;
       padding-bottom: 24px;
@@ -48,9 +49,10 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       position: sticky;
       top: 0;
       z-index: 30;
-      background: rgba(10, 12, 18, 0.92);
+      background: linear-gradient(90deg, rgba(69, 10, 10, 0.95), rgba(127, 29, 29, 0.95), rgba(69, 10, 10, 0.95));
       backdrop-filter: blur(12px);
-      border-bottom: 1px solid rgba(246, 196, 83, 0.22);
+      border-bottom: 1.5px solid rgba(253, 224, 71, 0.55);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
       padding: 9px 14px;
       display: flex;
       align-items: center;
@@ -311,14 +313,14 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       position: relative;
       overflow: hidden;
       background:
-        radial-gradient(circle at 50% 45%, rgba(251, 191, 36, 0.28) 0%, rgba(120, 53, 15, 0.72) 56%, rgba(30, 16, 6, 0.97) 100%);
+        radial-gradient(circle at 50% 45%, rgba(251, 191, 36, 0.30) 0%, rgba(153, 27, 27, 0.86) 54%, rgba(69, 10, 10, 0.98) 100%);
       border: 2.5px solid #fde047;
       border-radius: 34px;
       padding: 12px 10px 14px;
       box-shadow:
         0 16px 36px rgba(0, 0, 0, 0.85),
-        inset 0 0 28px rgba(253, 224, 71, 0.28),
-        0 0 22px rgba(245, 158, 11, 0.25);
+        inset 0 0 32px rgba(253, 224, 71, 0.32),
+        0 0 26px rgba(251, 191, 36, 0.35);
     }
 
     /* CANVAS PHÁO HOA & HẠT ÁNH KIM 3D */
@@ -1142,12 +1144,93 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       transform: translate(6px, 10px) scale(0.95);
     }
 
+    /* TRANG TRÍ TẾT 2026 */
+    .tet-lanterns {
+      position: fixed;
+      top: 46px;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: space-between;
+      padding: 0 6px;
+      pointer-events: none;
+      z-index: 26;
+    }
+    .tet-lantern {
+      font-size: 24px;
+      filter: drop-shadow(0 0 10px rgba(251, 191, 36, 0.85));
+      transform-origin: top center;
+      animation: lanternSway 3.4s ease-in-out infinite alternate;
+    }
+    .tet-lantern.right {
+      animation-delay: -1.6s;
+    }
+    @keyframes lanternSway {
+      from { transform: rotate(-9deg); }
+      to { transform: rotate(9deg); }
+    }
+    .tet-petals-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 2;
+    }
+    .tet-petal {
+      position: fixed;
+      top: -28px;
+      font-size: 13px;
+      opacity: 0.78;
+      pointer-events: none;
+      animation: tetPetalFall linear infinite;
+      filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.45));
+    }
+    @keyframes tetPetalFall {
+      0% { transform: translateY(-28px) translateX(0) rotate(0deg); opacity: 0; }
+      10% { opacity: 0.85; }
+      90% { opacity: 0.7; }
+      100% { transform: translateY(108vh) translateX(36px) rotate(360deg); opacity: 0; }
+    }
+    .tet-banner-tag {
+      display: inline-block;
+      margin-top: 2px;
+      padding: 1px 10px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #b91c1c, #dc2626, #b91c1c);
+      border: 1px solid #fde047;
+      color: #fef08a;
+      font-size: 9.5px;
+      font-weight: 900;
+      letter-spacing: 0.6px;
+      box-shadow: 0 2px 10px rgba(251, 191, 36, 0.4);
+    }
+    .controls-card, .chat-card, .top-win-card {
+      background: linear-gradient(180deg, rgba(69, 10, 10, 0.94) 0%, rgba(38, 4, 6, 0.97) 100%) !important;
+      border-color: rgba(253, 224, 71, 0.48) !important;
+    }
+    .xd-cau-panel {
+      background: linear-gradient(180deg, rgba(69, 10, 10, 0.95) 0%, rgba(30, 4, 6, 0.97) 100%) !important;
+      border-color: rgba(253, 224, 71, 0.6) !important;
+    }
+    .side-col {
+      background: linear-gradient(180deg, rgba(127, 29, 29, 0.68) 0%, rgba(69, 10, 10, 0.88) 100%) !important;
+      border-color: rgba(253, 224, 71, 0.48) !important;
+    }
+    .xd-sub-btn {
+      background: linear-gradient(180deg, rgba(99, 15, 20, 0.88) 0%, rgba(45, 5, 8, 0.95) 100%) !important;
+      border-color: rgba(253, 224, 71, 0.48) !important;
+    }
   </style>
 </head>
 <body>
+  <div class="tet-petals-layer" id="tetPetalsLayer"></div>
+  <div class="tet-lanterns">
+    <span class="tet-lantern">🏮</span>
+    <span class="tet-lantern right">🏮</span>
+  </div>
   <div class="top-bar">
     <div class="brand-title">
-      <span>⚪ XÓC ĐĨA HUB</span>
+      <span>🧧 XÓC ĐĨA TẾT</span>
     </div>
     <div class="top-actions">
       <button type="button" class="sound-btn" id="soundToggleBtn" onclick="toggleSoundFX()" title="Bật/Tắt âm thanh">🔊</button>
@@ -1165,7 +1248,8 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
     </div>
 
     <div class="banner-header">
-      <div class="hero-taixiu">XÓC ĐĨA</div>
+      <div class="tet-banner-tag">🌸 CHÚC MỪNG NĂM MỚI 2026 • LÌ XÌ ĐẦU XUÂN 🧧</div>
+      <div class="hero-taixiu">XÓC ĐĨA TẾT</div>
       <div class="session-meta">
         <span id="roundCode">#7000001</span>
         <span class="live-pill">🟢 SERVER CHUNG LIVE</span>
@@ -2942,6 +3026,20 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       window.addEventListener("resize", resizeFxCanvas);
       init3DCoins();
       initBowlDragInteraction();
+      (function spawnTetPetals() {
+        const layer = document.getElementById("tetPetalsLayer");
+        if (!layer) return;
+        const icons = ["🌼", "🌸", "🧧", "✨"];
+        let html = "";
+        for (let i = 0; i < 16; i++) {
+          const left = Math.round(Math.random() * 98);
+          const delay = (Math.random() * 8).toFixed(2);
+          const dur = (7 + Math.random() * 6).toFixed(2);
+          const icon = icons[i % icons.length];
+          html += \`<span class="tet-petal" style="left:\${left}%;animation-delay:\${delay}s;animation-duration:\${dur}s;">\${icon}</span>\`;
+        }
+        layer.innerHTML = html;
+      })();
       renderChips();
       renderBeads();
       renderTopWinners();
