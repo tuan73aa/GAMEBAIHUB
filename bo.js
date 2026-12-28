@@ -302,8 +302,8 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
   }
 
   .tab-panel {
-    height: 108px;
-    padding: 8px 10px 4px;
+    height: 118px;
+    padding: 8px 8px 4px;
     flex-shrink: 0;
     overflow: hidden;
   }
@@ -314,19 +314,21 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     justify-content: space-between;
     align-items: flex-end;
     height: 100%;
-    gap: 4px;
+    gap: 2px;
   }
   .gauge-box {
     flex: 1;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 4px;
+    gap: 3px;
   }
-  .gauge-box.center { flex: 1.25; }
+  .gauge-box.center {
+    flex: 1.2;
+  }
   .gauge-title {
     font-size: 11px;
-    color: #d4daf0;
+    color: #e6ebf7;
     font-weight: 500;
     display: flex;
     align-items: center;
@@ -337,54 +339,36 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 14px;
-    height: 14px;
+    width: 15px;
+    height: 15px;
     border-radius: 50%;
-    border: 1px solid #8b93ab;
-    color: #8b93ab;
+    border: 1px solid #9aa3ba;
+    color: #9aa3ba;
     font-size: 9px;
-    font-weight: 700;
+    font-weight: 600;
   }
-  .gauge-arc {
-    width: 92px;
-    height: 46px;
-    border-radius: 92px 92px 0 0;
-    border: 2.5px solid transparent;
-    border-bottom: none;
-    position: relative;
-    overflow: hidden;
-    background:
-      linear-gradient(180deg, rgba(255,255,255,0.06) 0%, rgba(14,17,29,0) 100%) padding-box,
-      linear-gradient(90deg, #ff475e 0%, #6f778d 50%, #00cc8f 100%) border-box;
+  .gauge-svg {
+    width: 100%;
+    max-width: 102px;
+    height: 54px;
+    display: block;
+    overflow: visible;
   }
-  .gauge-box.center .gauge-arc {
-    width: 112px;
-    height: 56px;
-    border-radius: 112px 112px 0 0;
-    background:
-      radial-gradient(circle at 30% 80%, rgba(255, 71, 94, 0.25) 0%, rgba(14,17,29,0) 70%) padding-box,
-      linear-gradient(90deg, #ff475e 0%, #6f778d 50%, #00cc8f 100%) border-box;
+  .gauge-box.center .gauge-svg {
+    max-width: 124px;
+    height: 66px;
   }
-  .gauge-needle {
-    position: absolute;
-    bottom: 2px;
-    left: 50%;
-    width: 4px;
-    height: 36px;
-    background: linear-gradient(180deg, #ffffff 0%, #687086 100%);
-    border-radius: 3px;
-    transform-origin: bottom center;
-    transform: translateX(-50%) rotate(0deg);
+  .gauge-needle-g {
+    transform-origin: 60px 58px;
     transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
   }
-  .gauge-box.center .gauge-needle {
-    height: 44px;
-  }
   .gauge-val {
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 800;
-    letter-spacing: 0.4px;
-    color: #fff;
+    letter-spacing: 0.3px;
+    color: #ffffff;
+    text-transform: uppercase;
+    margin-top: 1px;
   }
 
   /* LAST RESULTS GRID */
@@ -718,17 +702,69 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
         <div class="gauges-row">
           <div class="gauge-box">
             <span class="gauge-title">Oscillators <span class="q-help">?</span></span>
-            <div class="gauge-arc"><div class="gauge-needle" id="needleOsc"></div></div>
+            <svg class="gauge-svg" viewBox="0 0 120 62">
+              <defs>
+                <linearGradient id="gArcOsc" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#ff475e"/>
+                  <stop offset="28%" stop-color="#9e4359"/>
+                  <stop offset="50%" stop-color="#6d768d"/>
+                  <stop offset="72%" stop-color="#2d8f7d"/>
+                  <stop offset="100%" stop-color="#00cc8f"/>
+                </linearGradient>
+                <radialGradient id="gGlowOsc" cx="50%" cy="100%" r="70%">
+                  <stop offset="0%" stop-color="rgba(255,255,255,0.02)"/>
+                  <stop offset="70%" stop-color="rgba(255,255,255,0.10)"/>
+                  <stop offset="100%" stop-color="rgba(255,255,255,0.22)"/>
+                </radialGradient>
+                <linearGradient id="gNeedle" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#f0f4ff"/>
+                  <stop offset="100%" stop-color="#5d657a"/>
+                </linearGradient>
+              </defs>
+              <path d="M 10 58 A 50 50 0 0 1 110 58 Z" fill="url(#gGlowOsc)"/>
+              <path d="M 10 58 A 50 50 0 0 1 110 58" fill="none" stroke="url(#gArcOsc)" stroke-width="2.5" stroke-linecap="round"/>
+              <g class="gauge-needle-g" id="needleOsc" style="transform: rotate(0deg);">
+                <polygon points="57.5,58 62.5,58 60.8,14 59.2,14" fill="url(#gNeedle)"/>
+              </g>
+            </svg>
             <span class="gauge-val" id="txtOsc">NEUTRAL</span>
           </div>
+
           <div class="gauge-box center">
             <span class="gauge-title">Summary <span class="q-help">?</span></span>
-            <div class="gauge-arc"><div class="gauge-needle" id="needleSum"></div></div>
+            <svg class="gauge-svg" viewBox="0 0 120 62">
+              <defs>
+                <linearGradient id="gArcSum" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#ff475e"/>
+                  <stop offset="28%" stop-color="#d9445e"/>
+                  <stop offset="50%" stop-color="#7c859c"/>
+                  <stop offset="72%" stop-color="#299e82"/>
+                  <stop offset="100%" stop-color="#00e09b"/>
+                </linearGradient>
+                <radialGradient id="gGlowSum" cx="35%" cy="100%" r="75%">
+                  <stop offset="0%" stop-color="rgba(14,17,29,0)"/>
+                  <stop offset="55%" stop-color="rgba(255,71,94,0.18)"/>
+                  <stop offset="100%" stop-color="rgba(255,140,155,0.34)"/>
+                </radialGradient>
+              </defs>
+              <path d="M 8 58 A 52 52 0 0 1 112 58 Z" fill="url(#gGlowSum)"/>
+              <path d="M 8 58 A 52 52 0 0 1 112 58" fill="none" stroke="url(#gArcSum)" stroke-width="3" stroke-linecap="round"/>
+              <g class="gauge-needle-g" id="needleSum" style="transform: rotate(-72deg);">
+                <polygon points="57.5,58 62.5,58 60.8,13 59.2,13" fill="url(#gNeedle)"/>
+              </g>
+            </svg>
             <span class="gauge-val" id="txtSum">STRONG SELL</span>
           </div>
+
           <div class="gauge-box">
             <span class="gauge-title">Moving Averages <span class="q-help">?</span></span>
-            <div class="gauge-arc"><div class="gauge-needle" id="needleMa"></div></div>
+            <svg class="gauge-svg" viewBox="0 0 120 62">
+              <path d="M 10 58 A 50 50 0 0 1 110 58 Z" fill="url(#gGlowOsc)"/>
+              <path d="M 10 58 A 50 50 0 0 1 110 58" fill="none" stroke="url(#gArcOsc)" stroke-width="2.5" stroke-linecap="round"/>
+              <g class="gauge-needle-g" id="needleMa" style="transform: rotate(0deg);">
+                <polygon points="57.5,58 62.5,58 60.8,14 59.2,14" fill="url(#gNeedle)"/>
+              </g>
+            </svg>
             <span class="gauge-val" id="txtMa">NEUTRAL</span>
           </div>
         </div>
@@ -1081,18 +1117,27 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     document.getElementById("pctSell").textContent = downPct.toFixed(1) + "%";
     document.getElementById("sentFillUp").style.height = upPct + "%";
 
-    // Indicator needles
+    // Indicator needles (SVG rotate around 60,58)
     const angle = (upPct - 50) * 1.9;
-    document.getElementById("needleOsc").style.transform = "translateX(-50%) rotate(" + (angle * 0.45) + "deg)";
-    document.getElementById("needleSum").style.transform = "translateX(-50%) rotate(" + Math.max(-78, Math.min(78, angle * 1.35)) + "deg)";
-    document.getElementById("needleMa").style.transform = "translateX(-50%) rotate(" + (-angle * 0.3) + "deg)";
+    const oscAngle = Math.max(-68, Math.min(68, angle * 0.45));
+    const sumAngle = Math.max(-76, Math.min(76, angle * 1.35));
+    const maAngle = Math.max(-68, Math.min(68, -angle * 0.3));
+    document.getElementById("needleOsc").style.transform = "rotate(" + oscAngle + "deg)";
+    document.getElementById("needleSum").style.transform = "rotate(" + sumAngle + "deg)";
+    document.getElementById("needleMa").style.transform = "rotate(" + maAngle + "deg)";
 
-    const sumTxt = document.getElementById("txtSum");
-    if (upPct >= 58) { sumTxt.textContent = "STRONG BUY"; sumTxt.style.color = "var(--green)"; }
-    else if (upPct >= 52) { sumTxt.textContent = "BUY"; sumTxt.style.color = "var(--green)"; }
-    else if (upPct <= 42) { sumTxt.textContent = "STRONG SELL"; sumTxt.style.color = "#fff"; }
-    else if (upPct <= 48) { sumTxt.textContent = "SELL"; sumTxt.style.color = "var(--red)"; }
-    else { sumTxt.textContent = "NEUTRAL"; sumTxt.style.color = "#fff"; }
+    const setGaugeLabel = (id, deg) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (deg >= 42) { el.textContent = "STRONG BUY"; el.style.color = "#ffffff"; }
+      else if (deg >= 18) { el.textContent = "BUY"; el.style.color = "#ffffff"; }
+      else if (deg <= -42) { el.textContent = "STRONG SELL"; el.style.color = "#ffffff"; }
+      else if (deg <= -18) { el.textContent = "SELL"; el.style.color = "#ffffff"; }
+      else { el.textContent = "NEUTRAL"; el.style.color = "#ffffff"; }
+    };
+    setGaugeLabel("txtOsc", oscAngle);
+    setGaugeLabel("txtSum", sumAngle);
+    setGaugeLabel("txtMa", maAngle);
 
     drawChart();
     if (document.getElementById("view-stats").classList.contains("active")) renderStats();
