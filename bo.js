@@ -359,8 +359,7 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     height: 66px;
   }
   .gauge-needle-g {
-    transform-origin: 60px 58px;
-    transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
   }
   .gauge-val {
     font-size: 11px;
@@ -723,7 +722,7 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
               </defs>
               <path d="M 10 58 A 50 50 0 0 1 110 58 Z" fill="url(#gGlowOsc)"/>
               <path d="M 10 58 A 50 50 0 0 1 110 58" fill="none" stroke="url(#gArcOsc)" stroke-width="2.5" stroke-linecap="round"/>
-              <g class="gauge-needle-g" id="needleOsc" style="transform: rotate(0deg);">
+              <g class="gauge-needle-g" id="needleOsc" transform="rotate(0 60 58)">
                 <polygon points="57.5,58 62.5,58 60.8,14 59.2,14" fill="url(#gNeedle)"/>
               </g>
             </svg>
@@ -749,7 +748,7 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
               </defs>
               <path d="M 8 58 A 52 52 0 0 1 112 58 Z" fill="url(#gGlowSum)"/>
               <path d="M 8 58 A 52 52 0 0 1 112 58" fill="none" stroke="url(#gArcSum)" stroke-width="3" stroke-linecap="round"/>
-              <g class="gauge-needle-g" id="needleSum" style="transform: rotate(-72deg);">
+              <g class="gauge-needle-g" id="needleSum" transform="rotate(-72 60 58)">
                 <polygon points="57.5,58 62.5,58 60.8,13 59.2,13" fill="url(#gNeedle)"/>
               </g>
             </svg>
@@ -761,7 +760,7 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
             <svg class="gauge-svg" viewBox="0 0 120 62">
               <path d="M 10 58 A 50 50 0 0 1 110 58 Z" fill="url(#gGlowOsc)"/>
               <path d="M 10 58 A 50 50 0 0 1 110 58" fill="none" stroke="url(#gArcOsc)" stroke-width="2.5" stroke-linecap="round"/>
-              <g class="gauge-needle-g" id="needleMa" style="transform: rotate(0deg);">
+              <g class="gauge-needle-g" id="needleMa" transform="rotate(0 60 58)">
                 <polygon points="57.5,58 62.5,58 60.8,14 59.2,14" fill="url(#gNeedle)"/>
               </g>
             </svg>
@@ -1117,14 +1116,18 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     document.getElementById("pctSell").textContent = downPct.toFixed(1) + "%";
     document.getElementById("sentFillUp").style.height = upPct + "%";
 
-    // Indicator needles (SVG rotate around 60,58)
+    // Indicator needles (native SVG rotate around center 60,58 - compatible with iOS/Telegram WebView)
     const angle = (upPct - 50) * 1.9;
     const oscAngle = Math.max(-68, Math.min(68, angle * 0.45));
     const sumAngle = Math.max(-76, Math.min(76, angle * 1.35));
     const maAngle = Math.max(-68, Math.min(68, -angle * 0.3));
-    document.getElementById("needleOsc").style.transform = "rotate(" + oscAngle + "deg)";
-    document.getElementById("needleSum").style.transform = "rotate(" + sumAngle + "deg)";
-    document.getElementById("needleMa").style.transform = "rotate(" + maAngle + "deg)";
+    const setNeedle = (id, deg) => {
+      const el = document.getElementById(id);
+      if (el) el.setAttribute("transform", "rotate(" + deg.toFixed(1) + " 60 58)");
+    };
+    setNeedle("needleOsc", oscAngle);
+    setNeedle("needleSum", sumAngle);
+    setNeedle("needleMa", maAngle);
 
     const setGaugeLabel = (id, deg) => {
       const el = document.getElementById(id);
