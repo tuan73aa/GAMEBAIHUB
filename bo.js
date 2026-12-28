@@ -911,7 +911,15 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
   let histTab = "closed";
   let lastSettledRound = 0;
   let isSyncing = false;
+  let isPlacingBet = false;
+  let syncSeq = 0;
+  let lastAppliedSeq = 0;
+  let balanceLockUntil = 0;
   let offlineCount = 0;
+  let displayPrice = 77800;
+  let targetPrice = 77800;
+  let hasInitPrice = false;
+  let animRafId = null;
 
   function fmt(n) {
     return Math.round(Number(n) || 0).toLocaleString("vi-VN") + "đ";
@@ -999,10 +1007,11 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     if (dot) dot.classList.toggle("offline", !online);
   }
 
-  // API SYNC
+  // API SYNC (chống nhảy tiền do response cũ / KV eventual consistency)
   async function syncState() {
-    if (isSyncing) return;
+    if (isSyncing || isPlacingBet) return;
     isSyncing = true;
+    const reqSeq = ++syncSeq;
     try {
       const res = await fetch("/api/bo/state", {
         method: "POST",
@@ -1013,23 +1022,43 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
       const data = await res.json();
       if (!data || !data.ok) return;
 
+      // Bỏ qua response cũ nếu đã có request mới hơn hoàn thành
+      if (reqSeq < lastAppliedSeq) return;
+      lastAppliedSeq = reqSeq;
+
       offlineCount = 0;
       setOnlineStatus(true);
 
-      state.balance = data.balance;
+      // Không ghi đè số dư nếu vừa đặt lệnh xong (tránh KV trả về số cũ gây nhảy tiền)
+      const now = Date.now();
+      if (!isPlacingBet && now >= balanceLockUntil) {
+        state.balance = data.balance;
+      }
+
       state.payoutRate = data.payoutRate || 1.95;
       state.roundId = data.roundId;
       state.phase = data.phase;
       state.timeLeft = data.timeLeft;
-      state.currentPrice = data.currentPrice;
       state.candles = data.candles || [];
       state.history = data.history || [];
       state.openOrders = data.openOrders || [];
       state.myOrders = data.myOrders || [];
       if (data.stats) state.stats = data.stats;
 
+      // Cập nhật giá mục tiêu để nội suy mượt trên canvas
+      const incomingPrice = Number(data.currentPrice) || state.currentPrice;
+      targetPrice = incomingPrice;
+      state.currentPrice = incomingPrice;
+      if (!hasInitPrice) {
+        displayPrice = incomingPrice;
+        hasInitPrice = true;
+      }
+
       if (data.settledEvent && data.settledEvent.roundId !== lastSettledRound) {
         lastSettledRound = data.settledEvent.roundId;
+        // Khi có kết quả phiên mới, mở khoá và nhận số dư chuẩn từ server
+        balanceLockUntil = 0;
+        state.balance = data.balance;
         if (data.settledEvent.totalWin > 0) {
           showResultPopup(true, data.settledEvent.totalWin);
         } else if (data.settledEvent.totalLose > 0) {
@@ -1063,6 +1092,7 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
       showToast("⚠️ Số dư không đủ!");
       return;
     }
+    isPlacingBet = true;
     document.getElementById("btnBuy").disabled = true;
     document.getElementById("btnSell").disabled = true;
     try {
@@ -1074,14 +1104,18 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
       const data = await res.json();
       if (data.ok) {
         state.balance = data.balance;
+        // Khoá số dư trong 4s để tránh KV trả lại số cũ trong lúc đang đồng bộ
+        balanceLockUntil = Date.now() + 4000;
+        syncSeq++;
+        lastAppliedSeq = syncSeq;
         showToast((side === "UP" ? "🟢 MUA " : "🔴 BÁN ") + fmt(amount) + " thành công!");
-        await syncState();
       } else {
         showToast("⚠️ " + (data.error || "Không thể đặt lệnh"));
       }
     } catch (e) {
       showToast("⚠️ Lỗi kết nối máy chủ");
     } finally {
+      isPlacingBet = false;
       updateUI();
     }
   }
@@ -1216,8 +1250,21 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     const chartW = w - padLeft - padRight;
     const chartH = h - padTop - padBottom;
 
+    // Sao chép nến cuối để nội suy mượt mà không làm hỏng dữ liệu gốc
+    const renderCandles = candles.slice();
+    if (renderCandles.length > 0 && hasInitPrice) {
+      const last = renderCandles[renderCandles.length - 1];
+      const liveC = displayPrice;
+      renderCandles[renderCandles.length - 1] = {
+        o: last.o,
+        c: liveC,
+        h: Math.max(last.h, last.o, liveC),
+        l: Math.min(last.l, last.o, liveC)
+      };
+    }
+
     let minP = Infinity, maxP = -Infinity;
-    candles.forEach(c => {
+    renderCandles.forEach(c => {
       if (c.l < minP) minP = c.l;
       if (c.h > maxP) maxP = c.h;
     });
@@ -1246,7 +1293,7 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     }
     ctx.restore();
 
-    const visibleCandles = candles.slice(-18);
+    const visibleCandles = renderCandles.slice(-18);
     const step = chartW / Math.max(18, visibleCandles.length);
     const cw = Math.max(4 * dpr, step * 0.56);
 
@@ -1317,8 +1364,9 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
       ctx.fillText(lbl, x, h - 6 * dpr);
     }
 
-    // Current price dashed line
-    const curY = yOf(state.currentPrice);
+    // Current price dashed line (smoothly interpolated)
+    const livePrice = hasInitPrice ? displayPrice : state.currentPrice;
+    const curY = yOf(livePrice);
     ctx.save();
     ctx.setLineDash([4 * dpr, 4 * dpr]);
     ctx.strokeStyle = "rgba(42, 180, 161, 0.7)";
@@ -1348,7 +1396,7 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     ctx.fillStyle = "#ffffff";
     ctx.font = "bold " + (10.5 * dpr) + "px -apple-system, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText(Number(state.currentPrice).toFixed(2), pillX + pillW / 2, curY + 4 * dpr);
+    ctx.fillText(Number(livePrice).toFixed(2), pillX + pillW / 2, curY + 4 * dpr);
 
     // Timer pill below price pill
     const tPillY = curY + pillH / 2 + 5 * dpr;
@@ -1361,9 +1409,25 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     ctx.fillText("00:" + secStr, pillX + pillW / 2, tPillY + 15 * dpr);
   }
 
+  function animateChart() {
+    if (hasInitPrice && document.getElementById("view-trade").classList.contains("active")) {
+      const diff = targetPrice - displayPrice;
+      // Nội suy mượt (easing) + dao động vi mô nhẹ để nến "thở" tự nhiên
+      const micro = Math.sin(performance.now() * 0.0045) * 0.35 + Math.cos(performance.now() * 0.008) * 0.15;
+      if (Math.abs(diff) > 0.05) {
+        displayPrice += diff * 0.12 + micro * 0.25;
+      } else {
+        displayPrice = targetPrice + micro;
+      }
+      drawChart();
+    }
+    animRafId = requestAnimationFrame(animateChart);
+  }
+
   resizeCanvas();
   syncState();
   setInterval(syncState, 1000);
+  animateChart();
 </script>
 </body>
 </html>`;
@@ -1371,9 +1435,10 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
 // =========================================================================
 // BACKEND LOGIC: ĐỒNG BỘ PHIÊN 60S (30S ĐẶT LỆNH + 30S CHỜ KẾT QUẢ) & SỐ DƯ KV
 // =========================================================================
-const BO_MEM_ORDERS = new Map(); // uid -> array of orders
-const BO_MEM_STATS = new Map();  // uid -> stats
-const BO_MEM_HISTORY = [];       // array of "UP" | "DOWN"
+const BO_MEM_ORDERS = new Map();  // uid -> array of orders
+const BO_MEM_STATS = new Map();   // uid -> stats
+const BO_MEM_BALANCE = new Map(); // uid -> { balance, ts } (tránh KV trả lại số dư cũ)
+const BO_MEM_HISTORY = [];        // array of "UP" | "DOWN"
 let BO_LAST_SETTLED_ROUND = 0;
 
 function generateSeedCandles(roundId) {
@@ -1456,9 +1521,13 @@ export async function handleSharedBoState(request, env, helpers) {
   ensureHistory(roundId);
 
   const candles = generateSeedCandles(roundId);
-  const liveDelta = Math.sin(nowSec * 0.9) * 18 + (getRoundResult(roundId) === "UP" ? 10 : -10);
+  // Chuyển động nến tự nhiên: tiến dần theo xu hướng phiên kết hợp sóng mượt đa tần số
+  const roundSide = getRoundResult(roundId) === "UP" ? 1 : -1;
+  const progress = secInRound / 60;
+  const trendDrift = roundSide * (progress * 18);
+  const wave = Math.sin(nowSec * 0.55) * 4.5 + Math.cos(nowSec * 1.1) * 2.2;
   const lastC = candles[candles.length - 1];
-  const currentPrice = Number((lastC.c + (phase === "WAIT" ? liveDelta : Math.sin(nowSec) * 6)).toFixed(2));
+  const currentPrice = Number((lastC.c + trendDrift + wave).toFixed(2));
   candles.push({
     o: lastC.c,
     c: currentPrice,
@@ -1468,6 +1537,10 @@ export async function handleSharedBoState(request, env, helpers) {
 
   const { orders, stats } = await getBoUserData(uid, env);
   let balance = await getUserBalance(uid, config, env);
+  const memBal = BO_MEM_BALANCE.get(uid);
+  if (memBal && Date.now() - memBal.ts < 15000) {
+    balance = memBal.balance;
+  }
   let settledEvent = null;
 
   // Chốt lệnh cho các phiên đã qua
@@ -1505,6 +1578,7 @@ export async function handleSharedBoState(request, env, helpers) {
   }
 
   if (changed) {
+    BO_MEM_BALANCE.set(uid, { balance, ts: Date.now() });
     await setUserBalance(uid, balance, env);
     await saveBoUserData(uid, orders, stats, env);
   }
@@ -1557,7 +1631,11 @@ export async function handleSharedBoBet(request, env, helpers) {
     });
   }
 
-  const balance = await getUserBalance(uid, config, env);
+  let balance = await getUserBalance(uid, config, env);
+  const memBal = BO_MEM_BALANCE.get(uid);
+  if (memBal && Date.now() - memBal.ts < 15000) {
+    balance = memBal.balance;
+  }
   if (balance < amount) {
     return new Response(JSON.stringify({ ok: false, error: "Số dư không đủ!" }), {
       status: 200,
@@ -1566,6 +1644,7 @@ export async function handleSharedBoBet(request, env, helpers) {
   }
 
   const newBalance = balance - amount;
+  BO_MEM_BALANCE.set(uid, { balance: newBalance, ts: Date.now() });
   await setUserBalance(uid, newBalance, env);
 
   const { orders, stats } = await getBoUserData(uid, env);
