@@ -11,16 +11,16 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
-      --bg: #07090e;
-      --panel: #12151e;
-      --panel-2: #1a1f2d;
-      --gold: #f6c453;
-      --gold-bright: #ffe699;
-      --gold-dark: #9c6b14;
-      --text: #f9fafb;
-      --muted: #9ca3af;
+      --bg: #1e0305;
+      --panel: #36070a;
+      --panel-2: #4a0b10;
+      --gold: #fbbf24;
+      --gold-bright: #fef08a;
+      --gold-dark: #b45309;
+      --text: #fffbeb;
+      --muted: #fca5a5;
       --green: #10b981;
-      --red: #ef4444;
+      --red: #dc2626;
     }
     * {
       box-sizing: border-box;
@@ -32,9 +32,10 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       padding: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background:
-        radial-gradient(circle at 50% 18%, rgba(245, 158, 11, 0.18), transparent 46%),
-        radial-gradient(circle at 50% 82%, rgba(217, 119, 6, 0.14), transparent 55%),
-        var(--bg);
+        radial-gradient(circle at 50% 12%, rgba(251, 191, 36, 0.30), transparent 44%),
+        radial-gradient(circle at 12% 35%, rgba(220, 38, 38, 0.40), transparent 50%),
+        radial-gradient(circle at 88% 72%, rgba(217, 119, 6, 0.25), transparent 52%),
+        linear-gradient(180deg, #42070b 0%, #260306 52%, #180203 100%);
       color: var(--text);
       min-height: 100vh;
       padding-bottom: 24px;
@@ -48,9 +49,10 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       position: sticky;
       top: 0;
       z-index: 30;
-      background: rgba(10, 12, 18, 0.92);
+      background: linear-gradient(90deg, rgba(69, 10, 10, 0.95), rgba(127, 29, 29, 0.95), rgba(69, 10, 10, 0.95));
       backdrop-filter: blur(12px);
-      border-bottom: 1px solid rgba(246, 196, 83, 0.22);
+      border-bottom: 1.5px solid rgba(253, 224, 71, 0.55);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
       padding: 9px 14px;
       display: flex;
       align-items: center;
@@ -111,8 +113,8 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
     /* DÒNG HOT THÔNG BÁO NGƯỜI CHƠI THẮNG LỚN */
     .fomo-ticker-bar {
       margin: 0 0 6px;
-      background: linear-gradient(90deg, rgba(246, 196, 83, 0.12), rgba(239, 68, 68, 0.18), rgba(246, 196, 83, 0.12));
-      border: 1px solid rgba(246, 196, 83, 0.45);
+      background: linear-gradient(90deg, rgba(127, 29, 29, 0.85), rgba(185, 28, 28, 0.9), rgba(127, 29, 29, 0.85));
+      border: 1px solid rgba(253, 224, 71, 0.68);
       border-radius: 999px;
       padding: 4px 10px;
       display: flex;
@@ -183,8 +185,8 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
     /* BẢNG SOI CẦU TÀI XỈU NHỎ GỌN ĐẸP NHƯ XÓC ĐĨA */
     .tx-cau-panel {
       margin: 0 auto 6px;
-      background: rgba(8, 9, 13, 0.94);
-      border: 1px solid rgba(246, 196, 83, 0.52);
+      background: rgba(54, 7, 10, 0.94);
+      border: 1px solid rgba(253, 224, 71, 0.65);
       border-radius: 10px;
       padding: 3px 4px 4px;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
@@ -313,14 +315,14 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       position: relative;
       overflow: hidden;
       background:
-        radial-gradient(circle at 50% 45%, rgba(251, 191, 36, 0.28) 0%, rgba(120, 53, 15, 0.72) 56%, rgba(30, 16, 6, 0.97) 100%);
+        radial-gradient(circle at 50% 42%, rgba(251, 191, 36, 0.34) 0%, rgba(153, 27, 27, 0.92) 54%, rgba(69, 10, 10, 0.98) 100%);
       border: 2.5px solid #fde047;
       border-radius: 34px;
       padding: 12px 8px 14px;
       box-shadow:
         0 16px 36px rgba(0, 0, 0, 0.85),
-        inset 0 0 28px rgba(253, 224, 71, 0.28),
-        0 0 22px rgba(245, 158, 11, 0.25);
+        inset 0 0 32px rgba(253, 224, 71, 0.35),
+        0 0 28px rgba(239, 68, 68, 0.45);
     }
     .table-board::before {
       content: "";
@@ -878,8 +880,8 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
        ===================================================================== */
     .controls-card {
       margin-top: 9px;
-      background: linear-gradient(180deg, rgba(22, 26, 38, 0.96) 0%, rgba(13, 15, 22, 0.98) 100%);
-      border: 1.5px solid rgba(246, 196, 83, 0.6);
+      background: linear-gradient(180deg, rgba(82, 11, 16, 0.96) 0%, rgba(45, 6, 8, 0.98) 100%);
+      border: 1.5px solid rgba(253, 224, 71, 0.72);
       border-radius: 18px;
       padding: 9px 8px;
       box-shadow: 0 10px 24px rgba(0, 0, 0, 0.72);
@@ -892,8 +894,8 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
     }
     .chip-btn {
       position: relative;
-      background: linear-gradient(180deg, #272d3d 0%, #151924 100%);
-      border: 1.5px dashed rgba(255, 255, 255, 0.28);
+      background: linear-gradient(180deg, #7f1d1d 0%, #450a0a 100%);
+      border: 1.5px dashed rgba(253, 224, 71, 0.55);
       box-shadow:
         0 4px 0 #090b10,
         0 6px 12px rgba(0, 0, 0, 0.6),
@@ -975,8 +977,8 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       align-items: stretch;
     }
     .chat-card, .top-win-card {
-      background: rgba(18, 21, 30, 0.95);
-      border: 1px solid rgba(246, 196, 83, 0.35);
+      background: rgba(54, 7, 10, 0.95);
+      border: 1px solid rgba(253, 224, 71, 0.52);
       border-radius: 14px;
       padding: 7px;
       box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
@@ -1067,8 +1069,8 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
     .chat-input {
       flex: 1;
       min-width: 0;
-      background: #0d1017;
-      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: #240406;
+      border: 1px solid rgba(253, 224, 71, 0.38);
       border-radius: 8px;
       padding: 6px 8px;
       color: #f9fafb;
@@ -1164,12 +1166,78 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       overflow: hidden;
       text-overflow: ellipsis;
     }
+
+    /* HIỆU ỨNG TRANG TRÍ TẾT: ĐÈN LỒNG & HOA MAI/ĐÀO RƠI */
+    .tet-lanterns {
+      position: fixed;
+      top: 46px;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: space-between;
+      padding: 0 6px;
+      pointer-events: none;
+      z-index: 26;
+    }
+    .tet-lantern {
+      font-size: 24px;
+      filter: drop-shadow(0 0 10px rgba(251, 191, 36, 0.85));
+      transform-origin: top center;
+      animation: lanternSway 3.4s ease-in-out infinite alternate;
+    }
+    .tet-lantern.right {
+      animation-delay: -1.6s;
+    }
+    @keyframes lanternSway {
+      from { transform: rotate(-9deg); }
+      to { transform: rotate(9deg); }
+    }
+    .tet-petals-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 2;
+    }
+    .tet-petal {
+      position: fixed;
+      top: -28px;
+      font-size: 13px;
+      opacity: 0.78;
+      pointer-events: none;
+      animation: tetPetalFall linear infinite;
+      filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.45));
+    }
+    @keyframes tetPetalFall {
+      0% { transform: translateY(-28px) translateX(0) rotate(0deg); opacity: 0; }
+      10% { opacity: 0.85; }
+      90% { opacity: 0.7; }
+      100% { transform: translateY(108vh) translateX(36px) rotate(360deg); opacity: 0; }
+    }
+    .tet-banner-tag {
+      display: inline-block;
+      margin-top: 2px;
+      padding: 1px 10px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #b91c1c, #dc2626, #b91c1c);
+      border: 1px solid #fde047;
+      color: #fef08a;
+      font-size: 9.5px;
+      font-weight: 900;
+      letter-spacing: 0.6px;
+      box-shadow: 0 2px 10px rgba(251, 191, 36, 0.4);
+    }
   </style>
 </head>
 <body>
+  <div class="tet-petals-layer" id="tetPetalsLayer"></div>
+  <div class="tet-lanterns">
+    <span class="tet-lantern">🏮</span>
+    <span class="tet-lantern right">🏮</span>
+  </div>
   <div class="top-bar">
     <div class="brand-title">
-      <span>🎲 TÀI XỈU 3D HUB</span>
+      <span>🧧 TÀI XỈU TẾT 3D</span>
     </div>
     <div class="top-right-tools">
       <button type="button" class="sound-btn" id="soundToggleBtn" onclick="toggleSoundFX()" title="Bật/Tắt âm thanh 3D">🔊</button>
@@ -1188,6 +1256,7 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
 
     <div class="banner-header">
       <div class="hero-taixiu">TÀI XỈU</div>
+      <div class="tet-banner-tag">🌸 CHÚC MỪNG NĂM MỚI • LÌ XÌ PHÁT TÀI 🧧</div>
       <div class="session-meta">
         <span id="roundCode">#7000001</span>
         <span class="live-pill">🟢 SERVER CHUNG LIVE</span>
@@ -1253,7 +1322,7 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
             <div class="score-badge-circle" id="scoreCircleBadge">15</div>
 
             <div class="ceramic-bowl" id="ceramicBowl">
-              <div class="bowl-base-ring">GAME BÀI<br>HUB</div>
+              <div class="bowl-base-ring">CHÚC MỪNG<br>NĂM MỚI 🧧</div>
               <div class="bowl-peek-hint" id="bowlPeekHint">KÉO NẶN BÁT</div>
             </div>
           </div>
@@ -2967,7 +3036,24 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       setInterval(spawnVirtualChat, 3600);
     }
 
+    function initTetDecorations() {
+      const layer = document.getElementById("tetPetalsLayer");
+      if (!layer) return;
+      const icons = ["🌸", "🌼", "✨", "🧧", "🌸", "🌼"];
+      let html = "";
+      for (let i = 0; i < 16; i++) {
+        const icon = icons[i % icons.length];
+        const left = ((i * 6.5) + (i % 3) * 2.1) % 98;
+        const dur = 7.5 + (i % 5) * 1.9;
+        const delay = -(i * 0.85);
+        const size = 11 + (i % 4) * 2;
+        html += '<span class="tet-petal" style="left:' + left.toFixed(1) + '%;animation-duration:' + dur.toFixed(1) + 's;animation-delay:' + delay.toFixed(2) + 's;font-size:' + size + 'px;">' + icon + '</span>';
+      }
+      layer.innerHTML = html;
+    }
+
     initGame();
+    initTetDecorations();
   </script>
 </body>
 </html>`;
