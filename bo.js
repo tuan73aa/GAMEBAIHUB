@@ -1,257 +1,710 @@
-<!DOCTYPE html>
+// =========================================================================
+// MODULE GAME GIAO DỊCH BO (WINDEFI / BTC-USD) - ĐỒNG BỘ TIỀN VỚI INDEX.JS
+// =========================================================================
+
+export const BO_WEBAPP_HTML = `<!DOCTYPE html>
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>WINDEFI - BTC/USD Binary Options</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   :root {
-    --bg-main: #0b091e;
-    --bg-header: #1d1936;
-    --bg-card: #14102b;
-    --bg-panel: #120e2a;
-    --green: #00d285;
-    --red: #ff4757;
-    --blue: #3b82f6;
-    --pink: #e84393;
-    --teal: #14b8a6;
-    --gold: #f7931a;
+    --bg-main: #0e111d;
+    --bg-header: #161a29;
+    --bg-card: #181c2b;
+    --bg-btn-dark: #252b3d;
+    --green: #00cc8f;
+    --green-dark: #00a875;
+    --teal: #2ab4a1;
+    --red: #ff475e;
+    --red-dark: #e03148;
+    --cyan-line: #00c4c4;
+    --pink-line: #d63c77;
     --text-main: #ffffff;
-    --text-muted: #9892bc;
-    --border: rgba(255,255,255,0.09);
+    --text-muted: #8b93ab;
+    --border: #23293d;
+    --gold: #f7931a;
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
   html, body {
-    width: 100%; height: 100%; overflow: hidden;
-    background: var(--bg-main); color: var(--text-main);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg-main);
+    color: var(--text-main);
+    height: 100%;
+    height: 100dvh;
+    width: 100vw;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
   }
-  .app { display: flex; flex-direction: column; width: 100vw; height: 100vh; }
 
   /* HEADER */
   .header {
-    height: 58px; flex-shrink: 0;
+    height: 58px;
     background: var(--bg-header);
-    border-bottom: 1px solid var(--border);
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 0 12px; gap: 8px; z-index: 30;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    flex-shrink: 0;
+    z-index: 20;
+    gap: 8px;
   }
-  .header-left { display: flex; align-items: center; gap: 10px; }
   .menu-btn {
-    background: none; border: none; color: #fff; font-size: 22px; cursor: pointer;
-    width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; border-radius: 8px;
+    background: none;
+    border: none;
+    color: #fff;
+    cursor: pointer;
+    width: 34px;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    flex-shrink: 0;
   }
+  .menu-btn:active { background: rgba(255,255,255,0.08); }
+
   .prize-pool {
-    background: linear-gradient(135deg, #5b21b6, #2e1065);
-    border: 1px solid #8b5cf6; border-radius: 10px;
-    padding: 3px 10px; display: flex; align-items: center; gap: 6px;
+    background: linear-gradient(90deg, #4b2393 0%, #68289c 100%);
+    border: 1px solid rgba(168, 120, 255, 0.35);
+    border-radius: 8px;
+    padding: 4px 10px 4px 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    box-shadow: 0 2px 10px rgba(75, 35, 147, 0.35);
+    flex-shrink: 0;
   }
-  .prize-icon { font-size: 18px; }
-  .prize-info { display: flex; flex-direction: column; line-height: 1.1; }
-  .prize-label { font-size: 9px; color: #e9d5ff; }
-  .prize-val { font-size: 12px; font-weight: 800; color: #f472b6; }
-  .header-right { display: flex; align-items: center; gap: 8px; }
-  .balance-box {
-    background: #272245; border: 1px solid rgba(255,255,255,0.14);
-    border-radius: 10px; padding: 4px 12px; display: flex; align-items: center; gap: 10px;
-    cursor: pointer; min-width: 120px; justify-content: space-between;
+  .prize-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    background: rgba(255,255,255,0.12);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
   }
-  .bal-label { font-size: 9px; color: var(--text-muted); }
-  .bal-val { font-size: 13px; font-weight: 800; color: #fff; }
-  .acc-chev {
-    width: 20px; height: 20px; border-radius: 50%; background: rgba(255,255,255,0.12);
-    display: inline-flex; align-items: center; justify-content: center; font-size: 10px; color: #ddd6fe;
-  }
-  .bell-btn {
-    background: none; border: none; color: #e2dcfb; font-size: 20px; cursor: pointer; padding: 4px;
+  .prize-info { display: flex; flex-direction: column; line-height: 1.15; }
+  .prize-label { font-size: 10px; color: #e2d4ff; font-weight: 500; }
+  .prize-val {
+    font-size: 14px;
+    font-weight: 800;
+    color: #ffb84d;
+    letter-spacing: 0.2px;
   }
 
-  /* DRAWER */
-  .drawer-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 50; display: none; }
+  .balance-box {
+    background: #232838;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px;
+    padding: 4px 8px 4px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 118px;
+    flex: 1;
+    max-width: 155px;
+    cursor: pointer;
+  }
+  .bal-text { display: flex; flex-direction: column; line-height: 1.15; overflow: hidden; }
+  .bal-label { font-size: 10px; color: #b4bed6; white-space: nowrap; }
+  .bal-val { font-size: 14px; font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bal-chevron {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.18);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .bell-btn {
+    background: none;
+    border: none;
+    color: #d8deef;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    position: relative;
+    flex-shrink: 0;
+  }
+  .bell-btn:active { background: rgba(255,255,255,0.08); }
+  .conn-dot {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+    border: 1px solid var(--bg-header);
+  }
+  .conn-dot.offline { background: var(--red); }
+
+  /* SIDEBAR DRAWER */
+  .drawer-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 50;
+    display: none;
+  }
   .drawer-overlay.active { display: block; }
   .drawer {
-    position: fixed; top: 0; left: 0; bottom: 0; width: 240px;
-    background: #14102b; border-right: 1px solid var(--border);
-    z-index: 60; padding: 18px 12px; transform: translateX(-100%); transition: transform 0.22s ease;
+    position: fixed; top: 0; left: 0; bottom: 0; width: 245px;
+    background: #141826; border-right: 1px solid var(--border);
+    z-index: 60; padding: 18px 12px;
+    transform: translateX(-100%); transition: transform 0.22s ease;
     display: flex; flex-direction: column; gap: 8px;
   }
   .drawer.active { transform: translateX(0); }
-  .nav-item {
-    display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 10px;
-    color: #c4bddf; font-size: 14px; font-weight: 700; cursor: pointer; border: none; background: transparent; text-align: left;
+  .drawer-brand {
+    font-size: 18px; font-weight: 900; color: #ff6a3d;
+    letter-spacing: 1px; padding: 6px 10px 14px; border-bottom: 1px solid var(--border);
+    margin-bottom: 6px;
   }
-  .nav-item.active { background: #261f52; color: #fff; border-left: 3px solid var(--green); }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 14px; border-radius: 10px;
+    color: #b4bed6; font-size: 14px; font-weight: 600;
+    cursor: pointer; border: none; background: transparent; text-align: left;
+  }
+  .nav-item.active, .nav-item:active { background: #1f273d; color: #fff; }
+  .nav-item.active { border-left: 3px solid var(--teal); }
 
-  /* BODY */
-  .views-wrap { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; }
-  .view { display: none; flex: 1; min-height: 0; flex-direction: column; overflow-y: auto; }
+  /* MAIN VIEWS */
+  .views-wrap { flex: 1; position: relative; overflow: hidden; }
+  .view {
+    position: absolute; inset: 0;
+    display: none; flex-direction: column;
+    overflow-y: auto;
+  }
   .view.active { display: flex; }
 
   /* CHART AREA */
   .chart-wrap {
-    flex: 1; min-height: 220px; position: relative;
-    background: radial-gradient(circle at 50% 45%, #231954 0%, #130e33 72%, #0c0921 100%);
+    flex: 1;
+    min-height: 220px;
+    position: relative;
+    background: radial-gradient(circle at 50% 45%, #161c2e 0%, #0e111d 75%);
     overflow: hidden;
   }
-  .world-bg {
-    position: absolute; inset: 0; opacity: 0.18; pointer-events: none;
-    background-image:
-      radial-gradient(ellipse 18% 22% at 22% 38%, #8f7ae8 0%, transparent 70%),
-      radial-gradient(ellipse 14% 25% at 30% 66%, #8f7ae8 0%, transparent 70%),
-      radial-gradient(ellipse 16% 18% at 52% 36%, #8f7ae8 0%, transparent 70%),
-      radial-gradient(ellipse 13% 24% at 55% 63%, #8f7ae8 0%, transparent 70%),
-      radial-gradient(ellipse 24% 26% at 74% 42%, #8f7ae8 0%, transparent 70%),
-      radial-gradient(ellipse 12% 14% at 85% 74%, #8f7ae8 0%, transparent 70%);
-  }
   .pair-badge {
-    position: absolute; top: 10px; left: 10px; z-index: 5;
-    background: rgba(20, 16, 48, 0.92); border: 1px solid rgba(255,255,255,0.14);
-    border-radius: 6px; padding: 5px 10px; display: inline-flex; align-items: center; gap: 6px;
-    font-size: 12px; font-weight: 800;
+    position: absolute;
+    top: 10px;
+    left: 12px;
+    background: rgba(31, 37, 56, 0.92);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 6px;
+    padding: 5px 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 800;
+    z-index: 5;
   }
   .btc-icon {
-    width: 17px; height: 17px; border-radius: 50%; background: var(--gold); color: #fff;
-    display: inline-flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 900;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--gold);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 900;
   }
-  .pct-top {
-    position: absolute; top: 56px; left: 12px; z-index: 5;
-    color: var(--green); font-size: 12px; font-weight: 800;
-  }
-  .pct-bot {
-    position: absolute; bottom: 30px; left: 12px; z-index: 5;
-    color: var(--red); font-size: 12px; font-weight: 800;
-  }
-  canvas#candleChart { width: 100%; height: 100%; display: block; position: relative; z-index: 2; }
 
-  /* SUB-TABS */
+  /* VERTICAL SENTIMENT BAR ON LEFT OF CHART */
+  .v-sentiment {
+    position: absolute;
+    left: 12px;
+    top: 66px;
+    bottom: 34px;
+    width: 34px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    z-index: 4;
+    pointer-events: none;
+  }
+  .vs-pct {
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .vs-pct.up { color: var(--green); }
+  .vs-pct.down { color: var(--red); margin-bottom: 0; margin-top: 4px; }
+  .vs-track {
+    flex: 1;
+    width: 6px;
+    border-radius: 4px;
+    overflow: hidden;
+    background: var(--red);
+    display: flex;
+    flex-direction: column;
+  }
+  .vs-fill-up {
+    width: 100%;
+    background: var(--green);
+    transition: height 0.5s ease;
+  }
+
+  canvas#candleChart {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* TABS: INDICATORS / LAST RESULTS */
   .tabs-bar {
-    height: 36px; flex-shrink: 0; background: var(--bg-panel); border-top: 1px solid var(--border);
-    display: flex; align-items: center; gap: 22px; padding: 0 14px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 4px 14px 0;
+    border-top: 1px solid rgba(255,255,255,0.04);
+    flex-shrink: 0;
   }
   .tab-btn {
-    background: none; border: none; color: var(--text-muted); font-size: 13px; font-weight: 700;
-    height: 100%; cursor: pointer; border-bottom: 2px solid transparent;
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 14px;
+    font-weight: 600;
+    padding: 8px 2px 7px;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: color 0.15s, border-color 0.15s;
   }
-  .tab-btn.active { color: #3b82f6; border-bottom-color: #3b82f6; }
+  .tab-btn.active {
+    color: #fff;
+    font-weight: 700;
+    border-bottom-color: var(--teal);
+  }
 
-  .tab-panel { height: 112px; padding: 6px 12px; flex-shrink: 0; background: var(--bg-panel); display: flex; flex-direction: column; justify-content: center; }
-  .gauges-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; align-items: center; }
-  .gauge-box { display: flex; flex-direction: column; align-items: center; gap: 3px; }
-  .gauge-title { font-size: 11px; color: #d8d2f5; font-weight: 700; }
+  .tab-panel {
+    height: 108px;
+    padding: 8px 10px 4px;
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+
+  /* GAUGES */
+  .gauges-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    height: 100%;
+    gap: 4px;
+  }
+  .gauge-box {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .gauge-box.center { flex: 1.25; }
+  .gauge-title {
+    font-size: 11px;
+    color: #d4daf0;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .q-help {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 1px solid #8b93ab;
+    color: #8b93ab;
+    font-size: 9px;
+    font-weight: 700;
+  }
   .gauge-arc {
-    width: 88px; height: 42px; border-radius: 88px 88px 0 0; border: 4px solid #2b2454; border-bottom: none;
-    position: relative; overflow: hidden;
-    background: linear-gradient(90deg, rgba(255,71,87,0.35), rgba(255,255,255,0.08), rgba(0,210,133,0.35));
+    width: 92px;
+    height: 46px;
+    border-radius: 92px 92px 0 0;
+    border: 2.5px solid transparent;
+    border-bottom: none;
+    position: relative;
+    overflow: hidden;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,0.06) 0%, rgba(14,17,29,0) 100%) padding-box,
+      linear-gradient(90deg, #ff475e 0%, #6f778d 50%, #00cc8f 100%) border-box;
+  }
+  .gauge-box.center .gauge-arc {
+    width: 112px;
+    height: 56px;
+    border-radius: 112px 112px 0 0;
+    background:
+      radial-gradient(circle at 30% 80%, rgba(255, 71, 94, 0.25) 0%, rgba(14,17,29,0) 70%) padding-box,
+      linear-gradient(90deg, #ff475e 0%, #6f778d 50%, #00cc8f 100%) border-box;
   }
   .gauge-needle {
-    position: absolute; bottom: 0; left: 50%; width: 2.5px; height: 35px; background: #fff;
-    transform-origin: bottom center; transition: transform 0.5s ease;
+    position: absolute;
+    bottom: 2px;
+    left: 50%;
+    width: 4px;
+    height: 36px;
+    background: linear-gradient(180deg, #ffffff 0%, #687086 100%);
+    border-radius: 3px;
+    transform-origin: bottom center;
+    transform: translateX(-50%) rotate(0deg);
+    transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
   }
-  .gauge-val { font-size: 11px; font-weight: 900; }
-  .results-grid { display: grid; grid-template-columns: repeat(20, 1fr); gap: 5px; align-content: center; height: 100%; }
-  .dot { width: 11px; height: 11px; border-radius: 50%; margin: 0 auto; background: #262049; }
-  .dot.UP { background: var(--green); }
-  .dot.DOWN { background: var(--red); }
+  .gauge-box.center .gauge-needle {
+    height: 44px;
+  }
+  .gauge-val {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    color: #fff;
+  }
 
-  /* CONTROLS */
-  .controls {
-    background: var(--bg-panel); border-top: 1px solid var(--border);
-    padding: 8px 12px 14px; display: flex; flex-direction: column; gap: 8px; flex-shrink: 0;
+  /* LAST RESULTS GRID */
+  .results-stats {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    font-size: 11px;
+    font-weight: 700;
+    margin-bottom: 4px;
   }
-  .profit-line { text-align: center; font-size: 14px; font-weight: 800; color: #d8d2f5; }
-  .profit-line .rate { color: #3b82f6; margin: 0 5px; }
-  .profit-line .payout { color: var(--green); }
-  .amount-row { display: flex; align-items: center; gap: 8px; }
+  .stat-up { color: var(--green); }
+  .stat-down { color: var(--red); }
+  .results-grid {
+    display: grid;
+    grid-template-columns: repeat(15, 1fr);
+    gap: 5px;
+    align-content: center;
+  }
+  .dot {
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    margin: 0 auto;
+    background: #232b42;
+  }
+  .dot.UP { background: var(--green); box-shadow: 0 0 6px rgba(0,204,143,0.45); }
+  .dot.DOWN { background: var(--red); box-shadow: 0 0 6px rgba(255,71,94,0.45); }
+
+  /* BET CONTROLS */
+  .controls {
+    background: var(--bg-main);
+    padding: 6px 12px max(12px, env(safe-area-inset-bottom));
+    flex-shrink: 0;
+  }
+  .profit-line {
+    text-align: center;
+    font-size: 14px;
+    color: #e6ebf7;
+    margin-bottom: 8px;
+    font-weight: 500;
+  }
+  .profit-line .rate {
+    color: var(--red);
+    font-weight: 800;
+    margin: 0 4px;
+  }
+  .profit-line .payout {
+    color: var(--green);
+    font-weight: 800;
+    font-size: 16px;
+    margin-left: 4px;
+  }
+
+  .amount-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
   .amt-btn {
-    width: 54px; height: 44px; border-radius: 8px; background: #231d47; border: 1px solid rgba(255,255,255,0.14);
-    color: #fff; font-size: 24px; font-weight: 700; cursor: pointer; flex-shrink: 0;
+    width: 68px;
+    height: 44px;
+    border-radius: 8px;
+    background: var(--bg-btn-dark);
+    border: 1px solid rgba(255,255,255,0.06);
+    color: #fff;
+    font-size: 22px;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .amt-btn:active { background: #323a52; }
+  .amt-input-wrap {
+    flex: 1;
+    height: 44px;
+    border-radius: 8px;
+    background: #ffffff;
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+  }
+  .amt-prefix {
+    color: #111827;
+    font-size: 16px;
+    font-weight: 700;
+    margin-right: 4px;
   }
   .amt-input {
-    flex: 1; height: 44px; border-radius: 8px; border: none; background: #f8fafc; color: #0f172a;
-    font-size: 16px; font-weight: 900; padding: 0 14px; outline: none; min-width: 0;
+    width: 100%;
+    height: 100%;
+    border: none;
+    background: transparent;
+    color: #111827;
+    font-size: 17px;
+    font-weight: 700;
+    outline: none;
   }
-  .action-row { display: grid; grid-template-columns: 1fr 1.08fr 1fr; gap: 8px; }
+
+  .action-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
   .trade-btn {
-    height: 50px; border: none; border-radius: 9px; color: #fff; font-size: 15px; font-weight: 900;
-    cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;
+    flex: 1;
+    height: 54px;
+    border: none;
+    border-radius: 10px;
+    color: #fff;
+    font-size: 17px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: transform 0.1s, opacity 0.2s;
   }
+  .trade-btn:active { transform: scale(0.97); }
   .trade-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-  .btn-sell { background: linear-gradient(180deg, #ff5464, #e03447); }
-  .btn-buy { background: linear-gradient(180deg, #16db93, #05b374); }
+  .btn-sell {
+    background: var(--red);
+    box-shadow: 0 4px 14px rgba(255, 71, 94, 0.28);
+  }
+  .btn-buy {
+    background: var(--green);
+    box-shadow: 0 4px 14px rgba(0, 204, 143, 0.28);
+  }
   .timer-center {
-    height: 50px; border-radius: 9px; background: #231d47; border: 1px solid rgba(255,255,255,0.14);
-    display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15;
+    width: 112px;
+    height: 54px;
+    border-radius: 10px;
+    background: var(--bg-btn-dark);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.2;
+    flex-shrink: 0;
   }
-  .t-label { font-size: 11px; font-weight: 700; color: #e2dcfb; }
-  .t-sec { font-size: 15px; font-weight: 900; color: #fff; }
+  .t-label { font-size: 12px; color: #d6dcef; font-weight: 500; }
+  .t-sec { font-size: 17px; font-weight: 800; color: #fff; }
 
-  /* SECONDARY VIEWS */
-  .sub-page { padding: 14px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 10px; }
-  .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+  /* STATS VIEW */
+  .stats-page { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+  .stats-card {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 20px 16px; display: flex; flex-direction: column; align-items: center; gap: 12px;
+  }
+  .donut-wrap {
+    width: 150px; height: 150px; border-radius: 50%;
+    border: 14px solid #2f55ff;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .donut-label { font-size: 12px; color: #fff; margin-bottom: 4px; }
+  .donut-val { font-size: 26px; font-weight: 900; }
+  .legend-list { width: 100%; max-width: 240px; display: flex; flex-direction: column; gap: 8px; }
+  .legend-item { display: flex; align-items: center; justify-content: space-between; font-size: 14px; }
+  .l-left { display: flex; align-items: center; gap: 8px; }
+  .l-ring { width: 14px; height: 14px; border-radius: 50%; border: 2px solid; }
+  .l-ring.win { border-color: #2f55ff; }
+  .l-ring.draw { border-color: #8b95b0; }
+  .l-ring.lose { border-color: var(--red); }
+  .big-stat-label { font-size: 12px; color: var(--text-muted); }
+  .big-stat-val { font-size: 22px; font-weight: 900; }
+
+  .banner-card {
+    border-radius: 14px; padding: 20px;
+    display: flex; align-items: center; gap: 16px;
+  }
+  .banner-card.net { background: linear-gradient(135deg, #ef3423, #d62417); }
+  .banner-card.rev { background: linear-gradient(135deg, #10c98f, #0aa575); }
+  .banner-icon { font-size: 36px; opacity: 0.9; }
+  .banner-title { font-size: 14px; color: rgba(255,255,255,0.9); }
+  .banner-val { font-size: 24px; font-weight: 900; }
+
+  /* HISTORY VIEW */
+  .hist-page { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .hist-header { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 800; }
+  .hist-tabs { display: flex; gap: 10px; }
+  .h-tab {
+    flex: 1; padding: 10px; border-radius: 8px; border: none;
+    background: #1d2438; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .h-tab.active { background: var(--red); }
+  .hist-list { display: flex; flex-direction: column; gap: 10px; }
   .hist-item {
-    background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px;
-    padding: 11px 12px; display: flex; justify-content: space-between; align-items: center; font-size: 13px;
+    background: #141a2b; border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px 14px; display: flex; align-items: center; justify-content: space-between;
   }
+  .hi-left { display: flex; flex-direction: column; gap: 6px; }
+  .hi-pair { font-size: 14px; font-weight: 800; }
+  .hi-dir {
+    width: 24px; height: 24px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: bold;
+  }
+  .hi-dir.UP { background: var(--green); color: #fff; }
+  .hi-dir.DOWN { background: var(--red); color: #fff; }
+  .hi-time { font-size: 11px; color: var(--text-muted); }
+  .hi-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+  .hi-amt { font-size: 14px; font-weight: 800; }
+  .hi-res { font-size: 14px; font-weight: 800; }
+  .hi-res.WIN { color: var(--green); }
+  .hi-res.LOSE { color: var(--red); }
+  .hi-res.PENDING { color: #f5b942; }
 
-  /* POPUP & TOAST */
-  .popup-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.52); display: none; align-items: center; justify-content: center; z-index: 100; }
+  /* WIN / LOSE POPUP */
+  .popup-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+    display: none; align-items: center; justify-content: center; z-index: 100;
+  }
   .popup-overlay.show { display: flex; }
-  .win-modal { width: 290px; background: #161230; border: 2px solid var(--green); border-radius: 12px; padding: 20px; text-align: center; }
+  .win-modal {
+    width: 82%; max-width: 320px;
+    background: #13161f;
+    border: 2px solid #ff5a26;
+    border-radius: 14px;
+    padding: 26px 18px 22px;
+    text-align: center;
+    position: relative;
+    box-shadow: 0 0 30px rgba(255, 90, 38, 0.35);
+    animation: popIn 0.25s ease;
+  }
+  @keyframes popIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .win-logo {
+    display: inline-block; background: #1e1c24; border: 1px solid #ff5a26;
+    border-radius: 8px; padding: 5px 14px; font-size: 15px; font-weight: 900;
+    color: #ff6a3d; letter-spacing: 1px; margin-bottom: 14px;
+  }
+  .win-close {
+    position: absolute; top: -14px; right: -10px;
+    background: none; border: none; color: #fff; font-size: 24px; font-weight: bold; cursor: pointer;
+  }
+  .win-title { font-size: 20px; font-weight: 800; margin-bottom: 8px; }
+  .win-amount { font-size: 28px; font-weight: 900; color: var(--green); }
+  .win-amount.lose { color: var(--red); }
+
   .toast {
-    position: fixed; top: 68px; left: 50%; transform: translateX(-50%); background: #231d47; border: 1px solid #7c3aed;
-    color: #fff; padding: 7px 14px; border-radius: 18px; font-size: 12px; font-weight: 800; z-index: 120; display: none;
+    position: fixed; top: 68px; left: 50%; transform: translateX(-50%);
+    background: rgba(20, 26, 43, 0.96); border: 1px solid var(--border);
+    padding: 8px 16px; border-radius: 20px; font-size: 13px; font-weight: 700;
+    z-index: 90; display: none; white-space: nowrap;
   }
   .toast.show { display: block; }
 </style>
 </head>
 <body>
-<div class="app">
+
   <!-- HEADER -->
   <div class="header">
-    <div class="header-left">
-      <button class="menu-btn" onclick="toggleDrawer(true)">☰</button>
-      <div class="prize-pool">
-        <span class="prize-icon">🎁</span>
-        <div class="prize-info">
-          <span class="prize-label">Prize Pool</span>
-          <span class="prize-val" id="prizePool">$32.95k</span>
-        </div>
+    <button class="menu-btn" onclick="toggleDrawer(true)" aria-label="Menu">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round">
+        <line x1="3" y1="6" x2="21" y2="6"></line>
+        <line x1="3" y1="12" x2="21" y2="12"></line>
+        <line x1="3" y1="18" x2="21" y2="18"></line>
+      </svg>
+    </button>
+
+    <div class="prize-pool">
+      <div class="prize-icon">🎁</div>
+      <div class="prize-info">
+        <span class="prize-label">Prize Pool</span>
+        <span class="prize-val" id="prizePool">$32.95k</span>
       </div>
     </div>
-    <div class="header-right">
-      <div class="balance-box" onclick="switchView('history')">
-        <div>
-          <div class="bal-label">Tài khoản Thực</div>
-          <div class="bal-val" id="userBalance">0đ</div>
-        </div>
-        <span class="acc-chev">⌄</span>
+
+    <div class="balance-box" onclick="switchView('history')">
+      <div class="bal-text">
+        <span class="bal-label">Tài khoản Thực</span>
+        <span class="bal-val" id="userBalance">0đ</span>
       </div>
-      <button class="bell-btn" onclick="closeApp()" title="Đóng">🔔</button>
+      <div class="bal-chevron">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9"></polyline>
+        </svg>
+      </div>
     </div>
+
+    <button class="bell-btn" onclick="switchView('history')" title="Thông báo & Lịch sử">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+        <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+      </svg>
+      <span class="conn-dot" id="connDot"></span>
+    </button>
   </div>
 
-  <!-- DRAWER -->
+  <!-- DRAWER MENU -->
   <div class="drawer-overlay" id="drawerOverlay" onclick="toggleDrawer(false)"></div>
   <div class="drawer" id="drawer">
-    <div style="font-weight:900;font-size:16px;color:#38bdf8;padding:4px 8px 12px;border-bottom:1px solid var(--border);margin-bottom:6px;">📈 BTC/USD BO</div>
-    <button class="nav-item active" id="nav-trade" onclick="switchView('trade')">Giao dịch</button>
-    <button class="nav-item" id="nav-stats" onclick="switchView('stats')">Thống kê</button>
-    <button class="nav-item" id="nav-history" onclick="switchView('history')">Lịch sử giao dịch</button>
-    <button class="nav-item" onclick="closeApp()" style="margin-top:auto;color:#ff5c77;">Thoát về Bot</button>
+    <div class="drawer-brand">🚀 WINDEFI BO</div>
+    <button class="nav-item active" id="nav-trade" onclick="switchView('trade')">📈 Giao dịch BTC/USD</button>
+    <button class="nav-item" id="nav-stats" onclick="switchView('stats')">📊 Thống kê lợi nhuận</button>
+    <button class="nav-item" id="nav-history" onclick="switchView('history')">📜 Lịch sử giao dịch</button>
+    <button class="nav-item" onclick="closeApp()" style="margin-top:auto;color:#ff5c77;">🚪 Thoát về Bot</button>
   </div>
 
-  <!-- BODY -->
+  <!-- MAIN VIEWS -->
   <div class="views-wrap">
+
+    <!-- 1. TRADE VIEW -->
     <div class="view active" id="view-trade">
       <div class="chart-wrap">
-        <div class="world-bg"></div>
         <div class="pair-badge">
           <span class="btc-icon">₿</span>
           <span>BTC/USD</span>
         </div>
-        <div class="pct-top" id="pctTop">48.6%</div>
-        <div class="pct-bot" id="pctBot">51.4%</div>
+
+        <div class="v-sentiment">
+          <span class="vs-pct up" id="pctBuy">48.6%</span>
+          <div class="vs-track">
+            <div class="vs-fill-up" id="sentFillUp" style="height:48.6%;"></div>
+          </div>
+          <span class="vs-pct down" id="pctSell">51.4%</span>
+        </div>
+
         <canvas id="candleChart"></canvas>
       </div>
 
@@ -260,30 +713,37 @@
         <button class="tab-btn" id="tabBtnResults" onclick="switchSubTab('results')">Last Results</button>
       </div>
 
+      <!-- INDICATORS PANEL (DEFAULT) -->
       <div class="tab-panel" id="panelIndicators">
         <div class="gauges-row">
           <div class="gauge-box">
-            <span class="gauge-title">Oscillators</span>
+            <span class="gauge-title">Oscillators <span class="q-help">?</span></span>
             <div class="gauge-arc"><div class="gauge-needle" id="needleOsc"></div></div>
             <span class="gauge-val" id="txtOsc">NEUTRAL</span>
           </div>
-          <div class="gauge-box">
-            <span class="gauge-title">Summary</span>
+          <div class="gauge-box center">
+            <span class="gauge-title">Summary <span class="q-help">?</span></span>
             <div class="gauge-arc"><div class="gauge-needle" id="needleSum"></div></div>
-            <span class="gauge-val" id="txtSum" style="color:var(--red);">STRONG SELL</span>
+            <span class="gauge-val" id="txtSum">STRONG SELL</span>
           </div>
           <div class="gauge-box">
-            <span class="gauge-title">Moving Averages</span>
+            <span class="gauge-title">Moving Averages <span class="q-help">?</span></span>
             <div class="gauge-arc"><div class="gauge-needle" id="needleMa"></div></div>
             <span class="gauge-val" id="txtMa">NEUTRAL</span>
           </div>
         </div>
       </div>
 
+      <!-- LAST RESULTS PANEL -->
       <div class="tab-panel" id="panelResults" style="display:none;">
+        <div class="results-stats">
+          <span class="stat-up">↗ <span id="countUp">0</span></span>
+          <span class="stat-down">↘ <span id="countDown">0</span></span>
+        </div>
         <div class="results-grid" id="resultsGrid"></div>
       </div>
 
+      <!-- CONTROLS -->
       <div class="controls">
         <div class="profit-line">
           Lợi nhuận <span class="rate" id="payoutRateText">95%</span>
@@ -291,74 +751,155 @@
         </div>
         <div class="amount-row">
           <button class="amt-btn" onclick="changeBet(-10000)">−</button>
-          <input class="amt-input" id="betInput" type="number" value="10000" min="10000" step="10000" oninput="updateEstPayout()">
+          <div class="amt-input-wrap">
+            <span class="amt-prefix">đ</span>
+            <input class="amt-input" id="betInput" type="number" value="10000" min="10000" step="10000" oninput="updateEstPayout()">
+          </div>
           <button class="amt-btn" onclick="changeBet(10000)">+</button>
         </div>
         <div class="action-row">
-          <button class="trade-btn btn-sell" id="btnSell" onclick="placeOrder('DOWN')">BÁN ↘</button>
+          <button class="trade-btn btn-sell" id="btnSell" onclick="placeOrder('DOWN')">
+            <span>BÁN</span>
+            <svg width="20" height="14" viewBox="0 0 24 16" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="2 3 9 10 13 6 22 14"></polyline>
+              <polyline points="17 14 22 14 22 9"></polyline>
+            </svg>
+          </button>
           <div class="timer-center">
             <span class="t-label" id="centerLabel">Hãy đặt lệnh</span>
-            <span class="t-sec" id="centerSec">20s</span>
+            <span class="t-sec" id="centerSec">30s</span>
           </div>
-          <button class="trade-btn btn-buy" id="btnBuy" onclick="placeOrder('UP')">MUA ↗</button>
+          <button class="trade-btn btn-buy" id="btnBuy" onclick="placeOrder('UP')">
+            <span>MUA</span>
+            <svg width="20" height="14" viewBox="0 0 24 16" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="2 13 9 6 13 10 22 2"></polyline>
+              <polyline points="17 2 22 2 22 7"></polyline>
+            </svg>
+          </button>
         </div>
       </div>
     </div>
 
+    <!-- 2. STATS VIEW -->
     <div class="view" id="view-stats">
-      <div class="sub-page">
-        <div class="card">
-          <div style="font-weight:800;margin-bottom:8px;">📊 Thống kê giao dịch</div>
-          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;">
-            <div><div style="color:var(--text-muted);font-size:11px;">Thắng</div><b id="stWins" style="color:var(--green);font-size:18px;">0</b></div>
-            <div><div style="color:var(--text-muted);font-size:11px;">Thua</div><b id="stLoses" style="color:var(--red);font-size:18px;">0</b></div>
-            <div><div style="color:var(--text-muted);font-size:11px;">Lợi nhuận</div><b id="stNet" style="font-size:18px;">0đ</b></div>
+      <div class="stats-page">
+        <div class="stats-card">
+          <div class="donut-wrap">
+            <span class="donut-label">Lượt giao dịch</span>
+            <span class="donut-val" id="stTotalRounds">0</span>
+          </div>
+          <div class="legend-list">
+            <div class="legend-item"><span class="l-left"><span class="l-ring win"></span>Tổng vòng thắng</span><b id="stWins">0</b></div>
+            <div class="legend-item"><span class="l-left"><span class="l-ring draw"></span>Tổng vòng hòa</span><b id="stDraws">0</b></div>
+            <div class="legend-item"><span class="l-left"><span class="l-ring lose"></span>Tổng vòng thua</span><b id="stLoses">0</b></div>
+          </div>
+          <div style="text-align:center;margin-top:6px;">
+            <div class="big-stat-label">Tỉ lệ thắng</div>
+            <div class="big-stat-val" id="stWinRate">0.00%</div>
+          </div>
+          <div style="text-align:center;">
+            <div class="big-stat-label">Tổng giao dịch</div>
+            <div class="big-stat-val" id="stTotalVol">0đ</div>
+          </div>
+        </div>
+        <div class="banner-card net">
+          <div class="banner-icon">📊</div>
+          <div>
+            <div class="banner-title">Lợi nhuận ròng</div>
+            <div class="banner-val" id="stNetProfit">0đ</div>
+          </div>
+        </div>
+        <div class="banner-card rev">
+          <div class="banner-icon">🌱</div>
+          <div>
+            <div class="banner-title">Tổng doanh thu</div>
+            <div class="banner-val" id="stTotalRev">0đ</div>
           </div>
         </div>
       </div>
     </div>
 
+    <!-- 3. HISTORY VIEW -->
     <div class="view" id="view-history">
-      <div class="sub-page" id="histList"></div>
+      <div class="hist-page">
+        <div class="hist-header">
+          <button class="menu-btn" onclick="switchView('trade')">←</button>
+          <span>Lịch sử giao dịch</span>
+        </div>
+        <div class="hist-tabs">
+          <button class="h-tab" id="hTabOpen" onclick="switchHistTab('open')">Lệnh Đang Mở</button>
+          <button class="h-tab active" id="hTabClosed" onclick="switchHistTab('closed')">Lệnh Đã Khớp</button>
+        </div>
+        <div class="hist-list" id="histList"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- RESULT POPUP -->
+  <div class="popup-overlay" id="resultPopup" onclick="closePopup()">
+    <div class="win-modal" onclick="event.stopPropagation()">
+      <button class="win-close" onclick="closePopup()">✕</button>
+      <div class="win-logo">WINDEFI</div>
+      <div class="win-title" id="popupTitle">Xin chúc mừng</div>
+      <div class="win-amount" id="popupAmount">+0đ</div>
     </div>
   </div>
-</div>
 
-<!-- POPUP -->
-<div class="popup-overlay" id="resultPopup" onclick="closePopup()">
-  <div class="win-modal" onclick="event.stopPropagation()">
-    <div style="font-weight:900;color:#38bdf8;margin-bottom:6px;">BTC/USD</div>
-    <div style="font-size:16px;font-weight:800;" id="popupTitle">Xin chúc mừng</div>
-    <div style="font-size:24px;font-weight:900;color:var(--green);margin-top:6px;" id="popupAmount">+0đ</div>
-  </div>
-</div>
-<div class="toast" id="toast"></div>
+  <div class="toast" id="toast"></div>
 
 <script>
   const tg = window.Telegram && window.Telegram.WebApp;
-  if (tg) { tg.ready(); tg.expand(); if (tg.disableVerticalSwipes) tg.disableVerticalSwipes(); }
+  if (tg) {
+    tg.ready();
+    tg.expand();
+    if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();
+  }
+
   const params = new URLSearchParams(window.location.search);
   const UID = params.get("uid") || "guest_demo";
   const INIT_DATA = tg ? tg.initData : "";
 
   let state = {
-    balance: 0, payoutRate: 1.95, roundId: 0, phase: "BET", timeLeft: 20,
-    currentPrice: 48693.8, candles: [], history: [], openOrders: [], myOrders: [],
+    balance: 0,
+    payoutRate: 1.95,
+    roundId: 0,
+    phase: "BET",
+    timeLeft: 30,
+    currentPrice: 77800,
+    candles: [],
+    history: [],
+    myOrders: [],
+    openOrders: [],
     stats: { wins: 0, loses: 0, draws: 0, volume: 0, netProfit: 0, revenue: 0 }
   };
+  let histTab = "closed";
   let lastSettledRound = 0;
+  let isSyncing = false;
+  let offlineCount = 0;
 
-  function fmt(n) { return Math.round(Number(n) || 0).toLocaleString("vi-VN") + "đ"; }
+  function fmt(n) {
+    return Math.round(Number(n) || 0).toLocaleString("vi-VN") + "đ";
+  }
+
   function showToast(msg) {
     const t = document.getElementById("toast");
-    t.textContent = msg; t.classList.add("show");
-    clearTimeout(t._timer); t._timer = setTimeout(() => t.classList.remove("show"), 2200);
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.classList.remove("show"), 2200);
   }
-  function closeApp() { if (tg && tg.close) tg.close(); else window.history.back(); }
+
+  function closeApp() {
+    if (tg && tg.close) tg.close();
+    else window.history.back();
+  }
+
   function toggleDrawer(show) {
     document.getElementById("drawer").classList.toggle("active", show);
     document.getElementById("drawerOverlay").classList.toggle("active", show);
   }
+
   function switchView(name) {
     document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
     document.getElementById("view-" + name).classList.add("active");
@@ -366,21 +907,36 @@
     const nb = document.getElementById("nav-" + name);
     if (nb) nb.classList.add("active");
     toggleDrawer(false);
-    if (name === "trade") resizeCanvas();
     if (name === "stats") renderStats();
     if (name === "history") renderHistory();
+    if (name === "trade") resizeCanvas();
   }
+
   function switchSubTab(tab) {
-    const isInd = tab === "indicators";
-    document.getElementById("tabBtnIndicators").classList.toggle("active", isInd);
-    document.getElementById("tabBtnResults").classList.toggle("active", !isInd);
-    document.getElementById("panelIndicators").style.display = isInd ? "flex" : "none";
-    document.getElementById("panelResults").style.display = isInd ? "none" : "block";
+    const isRes = tab === "results";
+    document.getElementById("tabBtnResults").classList.toggle("active", isRes);
+    document.getElementById("tabBtnIndicators").classList.toggle("active", !isRes);
+    document.getElementById("panelResults").style.display = isRes ? "block" : "none";
+    document.getElementById("panelIndicators").style.display = isRes ? "none" : "block";
   }
-  function getBetVal() { return Math.max(0, parseInt(document.getElementById("betInput").value, 10) || 0); }
-  function changeBet(d) {
-    document.getElementById("betInput").value = Math.max(10000, getBetVal() + d);
+
+  function switchHistTab(tab) {
+    histTab = tab;
+    document.getElementById("hTabOpen").classList.toggle("active", tab === "open");
+    document.getElementById("hTabClosed").classList.toggle("active", tab === "closed");
+    renderHistory();
+  }
+
+  function getBetVal() {
+    return Math.max(0, parseInt(document.getElementById("betInput").value, 10) || 0);
+  }
+  function setBet(v) {
+    document.getElementById("betInput").value = v;
     updateEstPayout();
+  }
+  function changeBet(delta) {
+    const cur = getBetVal();
+    setBet(Math.max(10000, cur + delta));
   }
   function updateEstPayout() {
     const amt = getBetVal();
@@ -388,25 +944,43 @@
     document.getElementById("payoutRateText").textContent = Math.round((rate - 1) * 100) + "%";
     document.getElementById("estPayout").textContent = "+" + fmt(Math.floor(amt * rate));
   }
-  function closePopup() { document.getElementById("resultPopup").classList.remove("show"); }
-  function showResultPopup(isWin, amt) {
-    document.getElementById("popupTitle").textContent = isWin ? "Xin chúc mừng" : "Rất tiếc!";
-    const el = document.getElementById("popupAmount");
-    el.textContent = (isWin ? "+" : "-") + fmt(amt);
-    el.style.color = isWin ? "var(--green)" : "var(--red)";
-    document.getElementById("resultPopup").classList.add("show");
-    clearTimeout(window._popTimer); window._popTimer = setTimeout(closePopup, 3600);
+
+  function closePopup() {
+    document.getElementById("resultPopup").classList.remove("show");
   }
 
+  function showResultPopup(isWin, amount) {
+    document.getElementById("popupTitle").textContent = isWin ? "Xin chúc mừng" : "Rất tiếc!";
+    const amtEl = document.getElementById("popupAmount");
+    amtEl.textContent = (isWin ? "+" : "-") + fmt(amount);
+    amtEl.classList.toggle("lose", !isWin);
+    document.getElementById("resultPopup").classList.add("show");
+    clearTimeout(window._popTimer);
+    window._popTimer = setTimeout(closePopup, 3800);
+  }
+
+  function setOnlineStatus(online) {
+    const dot = document.getElementById("connDot");
+    if (dot) dot.classList.toggle("offline", !online);
+  }
+
+  // API SYNC
   async function syncState() {
+    if (isSyncing) return;
+    isSyncing = true;
     try {
       const res = await fetch("/api/bo/state", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ uid: UID, initData: INIT_DATA })
       });
+      if (!res.ok) throw new Error("HTTP " + res.status);
       const data = await res.json();
       if (!data || !data.ok) return;
+
+      offlineCount = 0;
+      setOnlineStatus(true);
+
       state.balance = data.balance;
       state.payoutRate = data.payoutRate || 1.95;
       state.roundId = data.roundId;
@@ -421,18 +995,39 @@
 
       if (data.settledEvent && data.settledEvent.roundId !== lastSettledRound) {
         lastSettledRound = data.settledEvent.roundId;
-        if (data.settledEvent.totalWin > 0) showResultPopup(true, data.settledEvent.totalWin);
-        else if (data.settledEvent.totalLose > 0) showResultPopup(false, data.settledEvent.totalLose);
+        if (data.settledEvent.totalWin > 0) {
+          showResultPopup(true, data.settledEvent.totalWin);
+        } else if (data.settledEvent.totalLose > 0) {
+          showResultPopup(false, data.settledEvent.totalLose);
+        }
       }
+
       updateUI();
-    } catch (e) {}
+    } catch (e) {
+      offlineCount++;
+      setOnlineStatus(false);
+      if (offlineCount === 2) {
+        showToast("⚠️ Mất kết nối, đang tự động thử lại...");
+      }
+    } finally {
+      isSyncing = false;
+    }
   }
 
   async function placeOrder(side) {
-    if (state.phase !== "BET") { showToast("⏳ Đã hết thời gian đặt lệnh!"); return; }
+    if (state.phase !== "BET") {
+      showToast("⏳ Đã hết thời gian đặt lệnh phiên này!");
+      return;
+    }
     const amount = getBetVal();
-    if (amount < 10000) { showToast("⚠️ Cược tối thiểu 10.000đ!"); return; }
-    if (amount > state.balance) { showToast("⚠️ Số dư không đủ!"); return; }
+    if (amount < 10000) {
+      showToast("⚠️ Cược tối thiểu 10.000đ!");
+      return;
+    }
+    if (amount > state.balance) {
+      showToast("⚠️ Số dư không đủ!");
+      return;
+    }
     document.getElementById("btnBuy").disabled = true;
     document.getElementById("btnSell").disabled = true;
     try {
@@ -446,152 +1041,276 @@
         state.balance = data.balance;
         showToast((side === "UP" ? "🟢 MUA " : "🔴 BÁN ") + fmt(amount) + " thành công!");
         await syncState();
-      } else showToast("⚠️ " + (data.error || "Không thể đặt lệnh"));
-    } catch (e) { showToast("⚠️ Lỗi kết nối máy chủ"); }
-    finally { updateUI(); }
-  }
-
-  function renderStats() {
-    document.getElementById("stWins").textContent = state.stats.wins || 0;
-    document.getElementById("stLoses").textContent = state.stats.loses || 0;
-    document.getElementById("stNet").textContent = (state.stats.netProfit >= 0 ? "+" : "") + fmt(state.stats.netProfit || 0);
-  }
-  function renderHistory() {
-    const el = document.getElementById("histList");
-    const items = [...state.openOrders, ...state.myOrders];
-    if (!items.length) { el.innerHTML = '<div class="card" style="text-align:center;color:var(--text-muted);">Chưa có lệnh nào</div>'; return; }
-    el.innerHTML = items.map(o => {
-      const col = o.status === "WIN" ? "var(--green)" : o.status === "LOSE" ? "var(--red)" : "#f5b942";
-      const txt = o.status === "WIN" ? "+" + fmt(o.payout) : o.status === "LOSE" ? "-" + fmt(o.amount) : "Đang mở...";
-      return '<div class="hist-item"><b>BTC/USD ' + (o.side === "UP" ? "↗ MUA" : "↘ BÁN") + '</b><span>' + fmt(o.amount) + '</span><b style="color:' + col + '">' + txt + '</b></div>';
-    }).join("");
+      } else {
+        showToast("⚠️ " + (data.error || "Không thể đặt lệnh"));
+      }
+    } catch (e) {
+      showToast("⚠️ Lỗi kết nối máy chủ");
+    } finally {
+      updateUI();
+    }
   }
 
   function updateUI() {
     document.getElementById("userBalance").textContent = fmt(state.balance);
+
     const isBet = state.phase === "BET";
-    document.getElementById("centerLabel").textContent = isBet ? "Hãy đặt lệnh" : "Chờ KQ";
+    document.getElementById("centerLabel").textContent = isBet ? "Hãy đặt lệnh" : "Chờ kết quả";
     document.getElementById("centerSec").textContent = state.timeLeft + "s";
+
     document.getElementById("btnBuy").disabled = !isBet;
     document.getElementById("btnSell").disabled = !isBet;
+
     updateEstPayout();
 
-    const hist = state.history.slice(-60);
+    // Results grid
+    const grid = document.getElementById("resultsGrid");
+    const last60 = state.history.slice(-60);
     let ups = 0, downs = 0;
-    hist.forEach(h => { if (h === "UP") ups++; else downs++; });
-    const total = Math.max(1, ups + downs);
-    const upPct = ((ups / total) * 100).toFixed(1);
-    const dnPct = (100 - Number(upPct)).toFixed(1);
-    document.getElementById("pctTop").textContent = upPct + "%";
-    document.getElementById("pctBot").textContent = dnPct + "%";
-    document.getElementById("resultsGrid").innerHTML = hist.map(h => '<div class="dot ' + h + '"></div>').join("");
+    grid.innerHTML = last60.map(h => {
+      if (h === "UP") ups++; else downs++;
+      return '<div class="dot ' + h + '"></div>';
+    }).join("");
+    document.getElementById("countUp").textContent = ups;
+    document.getElementById("countDown").textContent = downs;
 
-    const delta = Number(upPct) - 50;
-    document.getElementById("needleOsc").style.transform = "translateX(-50%) rotate(" + (delta * -0.5) + "deg)";
-    document.getElementById("needleSum").style.transform = "translateX(-50%) rotate(" + (delta * -1.5) + "deg)";
-    document.getElementById("needleMa").style.transform = "translateX(-50%) rotate(" + (delta * 0.4) + "deg)";
+    const total = Math.max(1, ups + downs);
+    const upPct = Number(((ups / total) * 100).toFixed(1));
+    const downPct = Number((100 - upPct).toFixed(1));
+    document.getElementById("pctBuy").textContent = upPct.toFixed(1) + "%";
+    document.getElementById("pctSell").textContent = downPct.toFixed(1) + "%";
+    document.getElementById("sentFillUp").style.height = upPct + "%";
+
+    // Indicator needles
+    const angle = (upPct - 50) * 1.9;
+    document.getElementById("needleOsc").style.transform = "translateX(-50%) rotate(" + (angle * 0.45) + "deg)";
+    document.getElementById("needleSum").style.transform = "translateX(-50%) rotate(" + Math.max(-78, Math.min(78, angle * 1.35)) + "deg)";
+    document.getElementById("needleMa").style.transform = "translateX(-50%) rotate(" + (-angle * 0.3) + "deg)";
+
+    const sumTxt = document.getElementById("txtSum");
+    if (upPct >= 58) { sumTxt.textContent = "STRONG BUY"; sumTxt.style.color = "var(--green)"; }
+    else if (upPct >= 52) { sumTxt.textContent = "BUY"; sumTxt.style.color = "var(--green)"; }
+    else if (upPct <= 42) { sumTxt.textContent = "STRONG SELL"; sumTxt.style.color = "#fff"; }
+    else if (upPct <= 48) { sumTxt.textContent = "SELL"; sumTxt.style.color = "var(--red)"; }
+    else { sumTxt.textContent = "NEUTRAL"; sumTxt.style.color = "#fff"; }
+
     drawChart();
+    if (document.getElementById("view-stats").classList.contains("active")) renderStats();
+    if (document.getElementById("view-history").classList.contains("active")) renderHistory();
   }
 
+  function renderStats() {
+    const s = state.stats;
+    const total = s.wins + s.loses + s.draws;
+    document.getElementById("stTotalRounds").textContent = total;
+    document.getElementById("stWins").textContent = s.wins;
+    document.getElementById("stDraws").textContent = s.draws;
+    document.getElementById("stLoses").textContent = s.loses;
+    const wr = total > 0 ? ((s.wins / total) * 100).toFixed(2) : "0.00";
+    document.getElementById("stWinRate").textContent = wr + "%";
+    document.getElementById("stTotalVol").textContent = fmt(s.volume);
+    document.getElementById("stNetProfit").textContent = (s.netProfit >= 0 ? "+" : "") + fmt(s.netProfit);
+    document.getElementById("stTotalRev").textContent = fmt(s.revenue);
+  }
+
+  function renderHistory() {
+    const list = document.getElementById("histList");
+    const items = histTab === "open" ? state.openOrders : state.myOrders;
+    if (!items || items.length === 0) {
+      list.innerHTML = '<div style="text-align:center;color:var(--text-muted);padding:30px 0;">Chưa có lệnh nào</div>';
+      return;
+    }
+    list.innerHTML = items.map(o => {
+      const dirArrow = o.side === "UP" ? "↗" : "↘";
+      const resClass = o.status === "WIN" ? "WIN" : o.status === "LOSE" ? "LOSE" : "PENDING";
+      const resText = o.status === "WIN" ? "+" + fmt(o.payout) : o.status === "LOSE" ? "-" + fmt(o.amount) : "Đang mở...";
+      const tStr = new Date(o.time).toLocaleTimeString("vi-VN", { hour12: false });
+      return '<div class="hist-item">' +
+        '<div class="hi-left">' +
+          '<div class="hi-pair">BTC/USD</div>' +
+          '<div class="hi-dir ' + o.side + '">' + dirArrow + '</div>' +
+          '<div class="hi-time">' + tStr + '</div>' +
+        '</div>' +
+        '<div class="hi-right">' +
+          '<div class="btc-icon">₿</div>' +
+          '<div class="hi-amt">' + fmt(o.amount) + '</div>' +
+          '<div class="hi-res ' + resClass + '">' + resText + '</div>' +
+        '</div>' +
+      '</div>';
+    }).join("");
+  }
+
+  // CANDLESTICK CHART CANVAS WITH MA LINES, VOLUME BARS, & DUAL TEAL BADGES
   const canvas = document.getElementById("candleChart");
   const ctx = canvas.getContext("2d");
+
   function resizeCanvas() {
     const rect = canvas.parentElement.getBoundingClientRect();
-    const dpr = window.devicePixelRatio || 1;
-    canvas.width = Math.max(280, rect.width * dpr);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.max(300, rect.width * dpr);
     canvas.height = Math.max(180, rect.height * dpr);
     drawChart();
   }
   window.addEventListener("resize", resizeCanvas);
 
   function drawChart() {
-    const w = canvas.width, h = canvas.height, dpr = window.devicePixelRatio || 1;
+    const w = canvas.width;
+    const h = canvas.height;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     ctx.clearRect(0, 0, w, h);
     const candles = state.candles;
-    if (!candles || !candles.length) return;
+    if (!candles || candles.length === 0) return;
 
-    const padRight = 68 * dpr, padTop = 26 * dpr, padBottom = 26 * dpr;
-    const cwArea = w - padRight, chArea = h - padTop - padBottom;
+    const padLeft = 24 * dpr;
+    const padRight = 72 * dpr;
+    const padTop = 26 * dpr;
+    const padBottom = 56 * dpr;
+    const chartW = w - padLeft - padRight;
+    const chartH = h - padTop - padBottom;
+
     let minP = Infinity, maxP = -Infinity;
-    candles.forEach(c => { if (c.l < minP) minP = c.l; if (c.h > maxP) maxP = c.h; });
-    const span = Math.max(20, maxP - minP);
-    minP -= span * 0.14; maxP += span * 0.12;
-    const yOf = p => padTop + chArea - ((p - minP) / (maxP - minP)) * chArea;
+    candles.forEach(c => {
+      if (c.l < minP) minP = c.l;
+      if (c.h > maxP) maxP = c.h;
+    });
+    const range = Math.max(10, maxP - minP);
+    minP -= range * 0.14;
+    maxP += range * 0.12;
+    const yOf = p => padTop + chartH - ((p - minP) / (maxP - minP)) * chartH;
 
-    // Grid & price labels
-    ctx.strokeStyle = "rgba(255,255,255,0.08)";
-    ctx.lineWidth = 1;
-    ctx.fillStyle = "#c4bddf";
-    ctx.font = (10.5 * dpr) + "px sans-serif";
+    // Dashed horizontal grid lines & price axis
+    ctx.save();
+    ctx.setLineDash([4 * dpr, 4 * dpr]);
+    ctx.strokeStyle = "rgba(255,255,255,0.1)";
+    ctx.lineWidth = Math.max(1, 0.8 * dpr);
+    ctx.fillStyle = "#b0b8d1";
+    ctx.font = (11 * dpr) + "px -apple-system, sans-serif";
+    ctx.textAlign = "right";
     for (let i = 0; i <= 6; i++) {
       const p = minP + (i / 6) * (maxP - minP);
       const y = yOf(p);
-      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cwArea, y); ctx.stroke();
-      ctx.fillText(p.toFixed(0), cwArea + 7 * dpr, y + 3.5 * dpr);
+      ctx.beginPath();
+      ctx.moveTo(padLeft, y);
+      ctx.lineTo(w - padRight, y);
+      ctx.stroke();
+      const formattedAxis = Math.round(p).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+      ctx.fillText(formattedAxis, w - 10 * dpr, y + 4 * dpr);
     }
+    ctx.restore();
 
-    const step = cwArea / Math.max(12, candles.length);
-    const bw = Math.max(7, step * 0.54);
-    const pinkPts = [], tealPts = [];
+    const visibleCandles = candles.slice(-18);
+    const step = chartW / Math.max(18, visibleCandles.length);
+    const cw = Math.max(4 * dpr, step * 0.56);
 
-    candles.forEach((c, i) => {
-      const x = i * step + step / 2;
+    // Volume bars at bottom
+    const volTop = h - 46 * dpr;
+    const volMaxH = 26 * dpr;
+    let maxBody = 1;
+    visibleCandles.forEach(c => { maxBody = Math.max(maxBody, Math.abs(c.c - c.o) + 2); });
+    visibleCandles.forEach((c, idx) => {
+      const x = padLeft + idx * step + step / 2;
       const isUp = c.c >= c.o;
-      const col = isUp ? "#00d285" : "#ff4757";
-      ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = Math.max(1.5, dpr);
+      const vh = Math.max(3 * dpr, ((Math.abs(c.c - c.o) + 2) / maxBody) * volMaxH);
+      ctx.fillStyle = isUp ? "rgba(0, 204, 143, 0.85)" : "rgba(255, 71, 94, 0.85)";
+      ctx.fillRect(x - cw / 2, volTop + (volMaxH - vh), cw, vh);
+    });
+
+    // Candles
+    visibleCandles.forEach((c, idx) => {
+      const x = padLeft + idx * step + step / 2;
+      const isUp = c.c >= c.o;
+      ctx.strokeStyle = isUp ? "#00cc8f" : "#ff475e";
+      ctx.fillStyle = isUp ? "#00cc8f" : "#ff475e";
+      ctx.lineWidth = Math.max(1, 1.2 * dpr);
 
       // Wick
-      ctx.beginPath(); ctx.moveTo(x, yOf(c.h)); ctx.lineTo(x, yOf(c.l)); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x, yOf(c.h));
+      ctx.lineTo(x, yOf(c.l));
+      ctx.stroke();
+
       // Body
       const top = yOf(Math.max(c.o, c.c));
       const bot = yOf(Math.min(c.o, c.c));
-      ctx.fillRect(x - bw / 2, top, bw, Math.max(3, bot - top));
-
-      // Volume bars at bottom
-      const vh = Math.min(22 * dpr, Math.max(3 * dpr, Math.abs(c.c - c.o) * 0.35 * dpr));
-      ctx.fillRect(x - bw / 2, h - padBottom - vh, bw, vh);
-
-      // X-axis time labels
-      if (i % 3 === 0) {
-        const minLabel = (44 + Math.floor(i * 0.5)) + ":00";
-        ctx.fillStyle = "#9892bc";
-        ctx.fillText(minLabel, x - 14 * dpr, h - 6 * dpr);
-      }
-
-      // MA lines (hồng & xanh ngọc)
-      const prevP = pinkPts.length ? pinkPts[pinkPts.length - 1].y : yOf(c.c);
-      const prevT = tealPts.length ? tealPts[tealPts.length - 1].y : yOf((c.o + c.c) / 2);
-      pinkPts.push({ x, y: prevP * 0.45 + yOf(c.c) * 0.55 });
-      tealPts.push({ x, y: prevT * 0.78 + yOf((c.o + c.c) / 2) * 0.22 });
+      const bh = Math.max(2 * dpr, bot - top);
+      ctx.fillRect(x - cw / 2, top, cw, bh);
     });
 
-    const strokeLine = (pts, color) => {
-      ctx.strokeStyle = color; ctx.lineWidth = 2 * dpr; ctx.beginPath();
-      pts.forEach((pt, i) => i === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y));
+    // Moving Average (MA) smooth lines (Cyan & Magenta)
+    const drawMA = (period, color) => {
+      ctx.beginPath();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2 * dpr;
+      ctx.lineJoin = "round";
+      visibleCandles.forEach((c, idx) => {
+        const start = Math.max(0, idx - period + 1);
+        let sum = 0;
+        for (let k = start; k <= idx; k++) sum += visibleCandles[k].c;
+        const avg = sum / (idx - start + 1);
+        const x = padLeft + idx * step + step / 2;
+        const y = yOf(avg);
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
       ctx.stroke();
     };
-    strokeLine(tealPts, "#14b8a6");
-    strokeLine(pinkPts, "#e84393");
+    drawMA(4, "#d63c77");
+    drawMA(9, "#2ab4a1");
 
-    // Dashed vertical & horizontal crosshair near last candle
-    const lastX = (candles.length - 1) * step + step / 2;
+    // Time axis labels
+    const nowMin = new Date().getMinutes();
+    ctx.fillStyle = "#8b93ab";
+    ctx.font = (10 * dpr) + "px -apple-system, sans-serif";
+    ctx.textAlign = "center";
+    for (let i = 0; i < visibleCandles.length; i += 4) {
+      const x = padLeft + i * step + step / 2;
+      const m = (nowMin - (visibleCandles.length - 1 - i) + 60) % 60;
+      const lbl = (m < 10 ? "0" + m : m) + ":00";
+      ctx.fillText(lbl, x, h - 6 * dpr);
+    }
+
+    // Current price dashed line
     const curY = yOf(state.currentPrice);
-    ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = "rgba(255,255,255,0.45)";
-    ctx.beginPath(); ctx.moveTo(0, curY); ctx.lineTo(cwArea, curY); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(lastX, padTop); ctx.lineTo(lastX, h - padBottom); ctx.stroke();
+    ctx.save();
+    ctx.setLineDash([4 * dpr, 4 * dpr]);
+    ctx.strokeStyle = "rgba(42, 180, 161, 0.7)";
+    ctx.beginPath();
+    ctx.moveTo(padLeft, curY);
+    ctx.lineTo(w - padRight, curY);
+    ctx.stroke();
     ctx.restore();
 
-    // Price badge + countdown badge on right
-    ctx.fillStyle = "#12948a";
-    ctx.fillRect(cwArea + 2, curY - 19 * dpr, padRight - 4, 18 * dpr);
-    ctx.fillStyle = "#fff"; ctx.font = "bold " + (10 * dpr) + "px sans-serif";
-    ctx.fillText(Number(state.currentPrice).toFixed(1), cwArea + 5 * dpr, curY - 6 * dpr);
+    // Right dual teal pills: live price & countdown timer
+    const pillX = w - padRight + 4 * dpr;
+    const pillW = padRight - 8 * dpr;
+    const pillH = 22 * dpr;
+    const roundRect = (x, y, rw, rh, r) => {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + rw, y, x + rw, y + rh, r);
+      ctx.arcTo(x + rw, y + rh, x, y + rh, r);
+      ctx.arcTo(x, y + rh, x, y, r);
+      ctx.arcTo(x, y, x + rw, y, r);
+      ctx.closePath();
+    };
 
-    ctx.fillStyle = "#1e7e9c";
-    ctx.fillRect(cwArea + 2, curY + 1 * dpr, padRight - 4, 18 * dpr);
-    ctx.fillStyle = "#fff"; ctx.font = "bold " + (10 * dpr) + "px sans-serif";
-    const secStr = String(state.timeLeft || 0).padStart(2, "0");
-    ctx.fillText("00:" + secStr, cwArea + 12 * dpr, curY + 14 * dpr);
+    ctx.fillStyle = "#2ab4a1";
+    roundRect(pillX, curY - pillH / 2, pillW, pillH, 5 * dpr);
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold " + (10.5 * dpr) + "px -apple-system, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(Number(state.currentPrice).toFixed(2), pillX + pillW / 2, curY + 4 * dpr);
+
+    // Timer pill below price pill
+    const tPillY = curY + pillH / 2 + 5 * dpr;
+    const secStr = state.timeLeft < 10 ? "0" + state.timeLeft : "" + state.timeLeft;
+    ctx.fillStyle = "#2ab4a1";
+    roundRect(pillX, tPillY, pillW, pillH, 5 * dpr);
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold " + (11 * dpr) + "px -apple-system, sans-serif";
+    ctx.fillText("00:" + secStr, pillX + pillW / 2, tPillY + 15 * dpr);
   }
 
   resizeCanvas();
@@ -611,11 +1330,11 @@ let BO_LAST_SETTLED_ROUND = 0;
 
 function generateSeedCandles(roundId) {
   const candles = [];
-  let price = 48790 + Math.sin(roundId * 0.3) * 35;
-  for (let i = 0; i < 20; i++) {
-    const seed = Math.sin((roundId - 20 + i) * 12.9898) * 43758.5453;
+  let price = 77750 + Math.sin(roundId * 0.3) * 80;
+  for (let i = 0; i < 28; i++) {
+    const seed = Math.sin((roundId - 28 + i) * 12.9898) * 43758.5453;
     const rnd = seed - Math.floor(seed);
-    const delta = (rnd - 0.51) * 34;
+    const delta = (rnd - 0.49) * 28;
     const o = price;
     const c = o + delta;
     const h = Math.max(o, c) + rnd * 14;
@@ -634,7 +1353,7 @@ function getRoundResult(roundId) {
 
 function ensureHistory(currentRoundId) {
   if (BO_MEM_HISTORY.length === 0) {
-    for (let r = currentRoundId - 30; r < currentRoundId; r++) {
+    for (let r = currentRoundId - 50; r < currentRoundId; r++) {
       BO_MEM_HISTORY.push(getRoundResult(r));
     }
   }
@@ -689,9 +1408,9 @@ export async function handleSharedBoState(request, env, helpers) {
   ensureHistory(roundId);
 
   const candles = generateSeedCandles(roundId);
-  const liveDelta = Math.sin(nowSec * 0.9) * 14 + (getRoundResult(roundId) === "UP" ? 7 : -7);
+  const liveDelta = Math.sin(nowSec * 0.9) * 18 + (getRoundResult(roundId) === "UP" ? 10 : -10);
   const lastC = candles[candles.length - 1];
-  const currentPrice = Number((lastC.c + (phase === "WAIT" ? liveDelta : Math.sin(nowSec) * 5)).toFixed(2));
+  const currentPrice = Number((lastC.c + (phase === "WAIT" ? liveDelta : Math.sin(nowSec) * 6)).toFixed(2));
   candles.push({
     o: lastC.c,
     c: currentPrice,
@@ -703,6 +1422,7 @@ export async function handleSharedBoState(request, env, helpers) {
   let balance = await getUserBalance(uid, config, env);
   let settledEvent = null;
 
+  // Chốt lệnh cho các phiên đã qua
   let totalWin = 0;
   let totalLose = 0;
   let changed = false;
