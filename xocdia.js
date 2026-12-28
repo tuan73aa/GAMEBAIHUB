@@ -2082,6 +2082,7 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       updateUI();
 
       pendingBetsCount += 1;
+      lastBetSubmitTs = Date.now();
       isSubmitting = true;
       try {
         const res = await fetch("/api/xocdia/bet", {
@@ -2309,7 +2310,16 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       const phase = isBetting ? "BETTING" : "RESULT";
       let timeLeft = isBetting ? (30 - elapsed) : (40 - elapsed);
 
-      // Chống nhảy ngược số giây trong cùng 1 phiên & 1 pha
+      // Khóa chặt đơn điệu: không bao giờ cho phép lùi phiên hoặc tăng ngược số giây
+      if (lastMonotonicRound !== -1 && roundId < lastMonotonicRound) {
+        return {
+          roundId: lastMonotonicRound,
+          elapsed: lastMonotonicPhase === "BETTING" ? (30 - lastMonotonicTimeLeft) : (40 - lastMonotonicTimeLeft),
+          phase: lastMonotonicPhase,
+          timeLeft: lastMonotonicTimeLeft,
+          canBet: lastMonotonicPhase === "BETTING" && lastMonotonicTimeLeft > 5
+        };
+      }
       if (roundId === lastMonotonicRound && phase === lastMonotonicPhase) {
         if (timeLeft > lastMonotonicTimeLeft) {
           timeLeft = lastMonotonicTimeLeft;
@@ -2324,8 +2334,9 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
       return { roundId, elapsed, phase, timeLeft, canBet };
     }
 
+    let lastBetSubmitTs = 0;
     async function syncServerState(force = false) {
-      if (isSubmitting && !force) return;
+      if ((isSubmitting || pendingBetsCount > 0 || (Date.now() - lastBetSubmitTs < 1800)) && !force) return;
       if (isSyncingNow && !force) return;
       isSyncingNow = true;
       const mySeq = ++syncSeq;
@@ -2349,7 +2360,7 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
             } else {
               const drift = measuredOffset - serverTimeOffsetMs;
               // Chỉ hiệu chỉnh nhẹ nếu lệch lớn hơn 900ms để số giây đếm đều 1s/nhịp, không nhảy giật
-              if (Math.abs(drift) > 900) {
+              if (Math.abs(drift) > 2000) {
                 serverTimeOffsetMs += Math.round(drift * 0.35);
               }
             }
@@ -2875,22 +2886,8 @@ export const XOCDIA_WEBAPP_HTML = `<!DOCTYPE html>
           : pickOne(chipPool);
         activeRoundBotBets.bets.push({ name: bot.name, side, amount: betAmt });
 
-        if (side === "TAI" || side === "W4" || side === "R4" || side === "R2W2") {
-          serverState.poolTAI = Number(serverState.poolTAI || 0) + betAmt;
-          if (side === "TAI") serverState.cntTAI = Number(serverState.cntTAI || 0) + 1;
-        } else {
-          serverState.poolXIU = Number(serverState.poolXIU || 0) + betAmt;
-          if (side === "XIU") serverState.cntXIU = Number(serverState.cntXIU || 0) + 1;
-        }
+        // Không cộng dồn trực tiếp vào serverState.poolTAI/poolXIU ở client để tránh bị nhảy tiền khi sync server
       }
-      const pTaiEl = document.getElementById("poolTAI");
-      const pXiuEl = document.getElementById("poolXIU");
-      const cTaiEl = document.getElementById("cntTAI");
-      const cXiuEl = document.getElementById("cntXIU");
-      if (pTaiEl) pTaiEl.textContent = fmtNum(serverState.poolTAI);
-      if (pXiuEl) pXiuEl.textContent = fmtNum(serverState.poolXIU);
-      if (cTaiEl) cTaiEl.textContent = serverState.cntTAI;
-      if (cXiuEl) cXiuEl.textContent = serverState.cntXIU;
     }
 
     function fmtCompactWin(n) {
@@ -3700,6 +3697,12 @@ export async function handleSharedXocDiaBet(request, env, deps) {
   }
 
   const clock = getSharedRoundClock();
+  if (body.roundId && Number(body.roundId) !== clock.roundId) {
+    return new Response(
+      JSON.stringify({ ok: false, error: "⚠️ Phiên đã chuyển, vui lòng đặt lại ở phiên mới!" }),
+      { status: 200, headers: { "Content-Type": "application/json" } }
+    );
+  }
   if (!clock.canBet) {
     return new Response(
       JSON.stringify({ ok: false, error: "⛔ Đã hết thời gian đặt cược cho phiên này!" }),
