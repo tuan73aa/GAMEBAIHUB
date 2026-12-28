@@ -899,6 +899,7 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     balance: 0,
     payoutRate: 1.95,
     roundId: 0,
+    slotId: 0,
     phase: "BET",
     timeLeft: 30,
     currentPrice: 77800,
@@ -1036,7 +1037,9 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
       }
 
       state.payoutRate = data.payoutRate || 1.95;
+      const prevSlot = state.slotId;
       state.roundId = data.roundId;
+      state.slotId = data.slotId || 0;
       state.phase = data.phase;
       state.timeLeft = data.timeLeft;
       state.candles = data.candles || [];
@@ -1045,17 +1048,22 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
       state.myOrders = data.myOrders || [];
       if (data.stats) state.stats = data.stats;
 
-      // Cập nhật giá mục tiêu để nội suy mượt trên canvas
+      // Cập nhật giá mục tiêu để nội suy mượt trên canvas; khi sang chu kỳ 30s mới thì neo lại sát giá mở nến mới
       const incomingPrice = Number(data.currentPrice) || state.currentPrice;
+      const isNewSlot = prevSlot !== 0 && state.slotId !== 0 && prevSlot !== state.slotId;
       targetPrice = incomingPrice;
       state.currentPrice = incomingPrice;
       if (!hasInitPrice) {
         displayPrice = incomingPrice;
         hasInitPrice = true;
+      } else if (isNewSlot) {
+        const lastSeed = (data.candles && data.candles.length > 0) ? Number(data.candles[data.candles.length - 1].o) : incomingPrice;
+        displayPrice = lastSeed;
       }
 
-      if (data.settledEvent && data.settledEvent.roundId !== lastSettledRound) {
-        lastSettledRound = data.settledEvent.roundId;
+      const settledKey = data.settledEvent ? (data.settledEvent.slotId || data.settledEvent.roundId) : 0;
+      if (data.settledEvent && settledKey !== lastSettledRound) {
+        lastSettledRound = settledKey;
         // Khi có kết quả phiên mới, mở khoá và nhận số dư chuẩn từ server
         balanceLockUntil = 0;
         state.balance = data.balance;
@@ -1250,16 +1258,22 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     const chartW = w - padLeft - padRight;
     const chartH = h - padTop - padBottom;
 
-    // Sao chép nến cuối để nội suy mượt mà không làm hỏng dữ liệu gốc
+    // Sao chép nến cuối (chu kỳ 30s hiện tại) để nội suy mượt và luôn khớp màu kết quả của chu kỳ đó
     const renderCandles = candles.slice();
     if (renderCandles.length > 0 && hasInitPrice) {
       const last = renderCandles[renderCandles.length - 1];
-      const liveC = displayPrice;
+      let liveC = displayPrice;
+      if (last.targetSide === "UP" && liveC < last.o + 0.35) {
+        liveC = last.o + 0.35;
+      } else if (last.targetSide === "DOWN" && liveC > last.o - 0.35) {
+        liveC = last.o - 0.35;
+      }
       renderCandles[renderCandles.length - 1] = {
         o: last.o,
         c: liveC,
         h: Math.max(last.h, last.o, liveC),
-        l: Math.min(last.l, last.o, liveC)
+        l: Math.min(last.l, last.o, liveC),
+        targetSide: last.targetSide
       };
     }
 
@@ -1441,33 +1455,47 @@ const BO_MEM_BALANCE = new Map(); // uid -> { balance, ts } (tránh KV trả l�
 const BO_MEM_HISTORY = [];        // array of "UP" | "DOWN"
 let BO_LAST_SETTLED_ROUND = 0;
 
-function generateSeedCandles(roundId) {
+// Mỗi chu kỳ 30s (1 slot = 30s) là 1 cây nến riêng biệt.
+// Khi hết 30s, nến của chu kỳ đó chốt cứng (close) và kết quả (UP = xanh, DOWN = đỏ)
+// luôn khớp tuyệt đối với hướng nến (c > o => UP xanh, c < o => DOWN đỏ).
+function seededRand(num) {
+  const x = Math.sin(num * 91.3458 + 17.13) * 47453.5453;
+  return x - Math.floor(x);
+}
+
+function getSlotSide(slotId) {
+  const r = seededRand(slotId * 3.17);
+  return r >= 0.5 ? "UP" : "DOWN";
+}
+
+function buildClosedSlotCandle(slotId, openPrice) {
+  const side = getSlotSide(slotId);
+  const mag = 6 + seededRand(slotId * 7.91) * 18;
+  const o = Number(openPrice.toFixed(2));
+  const c = Number((side === "UP" ? o + mag : o - mag).toFixed(2));
+  const topWick = 2 + seededRand(slotId * 13.37) * 9;
+  const botWick = 2 + seededRand(slotId * 19.73) * 9;
+  const h = Number((Math.max(o, c) + topWick).toFixed(2));
+  const l = Number((Math.min(o, c) - botWick).toFixed(2));
+  return { o, c, h, l, side };
+}
+
+function generateCandlesUpToSlot(currentSlotId) {
   const candles = [];
-  let price = 77750 + Math.sin(roundId * 0.3) * 80;
-  for (let i = 0; i < 28; i++) {
-    const seed = Math.sin((roundId - 28 + i) * 12.9898) * 43758.5453;
-    const rnd = seed - Math.floor(seed);
-    const delta = (rnd - 0.49) * 28;
-    const o = price;
-    const c = o + delta;
-    const h = Math.max(o, c) + rnd * 14;
-    const l = Math.min(o, c) - (1 - rnd) * 14;
-    candles.push({ o, h, l, c });
-    price = c;
+  let price = 77750 + Math.sin(currentSlotId * 0.19) * 75;
+  const startSlot = currentSlotId - 28;
+  for (let s = startSlot; s < currentSlotId; s++) {
+    const candle = buildClosedSlotCandle(s, price);
+    candles.push(candle);
+    price = candle.c;
   }
-  return candles;
+  return { candles, currentOpenPrice: price };
 }
 
-function getRoundResult(roundId) {
-  const seed = Math.sin(roundId * 78.233) * 43758.5453;
-  const rnd = seed - Math.floor(seed);
-  return rnd >= 0.5 ? "UP" : "DOWN";
-}
-
-function ensureHistory(currentRoundId) {
+function ensureHistory(currentSlotId) {
   if (BO_MEM_HISTORY.length === 0) {
-    for (let r = currentRoundId - 50; r < currentRoundId; r++) {
-      BO_MEM_HISTORY.push(getRoundResult(r));
+    for (let s = currentSlotId - 50; s < currentSlotId; s++) {
+      BO_MEM_HISTORY.push(getSlotSide(s));
     }
   }
 }
@@ -1513,26 +1541,37 @@ export async function handleSharedBoState(request, env, helpers) {
   const payoutRate = config.bo_payout_rate || 1.95;
 
   const nowSec = Math.floor(Date.now() / 1000);
+  // Mỗi 30 giây là 1 chu kỳ nến & kết quả riêng biệt:
+  // slotId chẵn (0..29s): pha BET (30s) -> nến chu kỳ này chạy và chốt ở giây 29
+  // slotId lẻ (30..59s): pha WAIT (30s) -> sang nến chu kỳ mới hoàn toàn và chốt ở giây 59
+  const slotId = Math.floor(nowSec / 30);
+  const secInSlot = nowSec % 30;
   const roundId = Math.floor(nowSec / 60);
-  const secInRound = nowSec % 60;
-  const phase = secInRound < 30 ? "BET" : "WAIT";
-  const timeLeft = phase === "BET" ? 30 - secInRound : 60 - secInRound;
+  const phase = slotId % 2 === 0 ? "BET" : "WAIT";
+  const timeLeft = 30 - secInSlot;
 
-  ensureHistory(roundId);
+  ensureHistory(slotId);
 
-  const candles = generateSeedCandles(roundId);
-  // Chuyển động nến tự nhiên: tiến dần theo xu hướng phiên kết hợp sóng mượt đa tần số
-  const roundSide = getRoundResult(roundId) === "UP" ? 1 : -1;
-  const progress = secInRound / 60;
-  const trendDrift = roundSide * (progress * 18);
-  const wave = Math.sin(nowSec * 0.55) * 4.5 + Math.cos(nowSec * 1.1) * 2.2;
-  const lastC = candles[candles.length - 1];
-  const currentPrice = Number((lastC.c + trendDrift + wave).toFixed(2));
+  const { candles, currentOpenPrice } = generateCandlesUpToSlot(slotId);
+  const slotSide = getSlotSide(slotId);
+  const dirSign = slotSide === "UP" ? 1 : -1;
+  const slotProgress = (secInSlot + 1) / 30;
+  const targetMove = (7 + seededRand(slotId * 5.23) * 14) * dirSign * slotProgress;
+  const smoothRipple = Math.sin(nowSec * 0.7) * 1.4;
+  let currentPrice = Number((currentOpenPrice + targetMove + smoothRipple).toFixed(2));
+  // Đảm bảo nến đang chạy luôn đi đúng hướng kết quả (xanh nếu UP, đỏ nếu DOWN)
+  if (dirSign > 0 && currentPrice <= currentOpenPrice + 0.4) {
+    currentPrice = Number((currentOpenPrice + 0.4 + Math.abs(smoothRipple) * 0.4).toFixed(2));
+  } else if (dirSign < 0 && currentPrice >= currentOpenPrice - 0.4) {
+    currentPrice = Number((currentOpenPrice - 0.4 - Math.abs(smoothRipple) * 0.4).toFixed(2));
+  }
+
   candles.push({
-    o: lastC.c,
+    o: Number(currentOpenPrice.toFixed(2)),
     c: currentPrice,
-    h: Math.max(lastC.c, currentPrice) + 5,
-    l: Math.min(lastC.c, currentPrice) - 5,
+    h: Number((Math.max(currentOpenPrice, currentPrice) + 2.5).toFixed(2)),
+    l: Number((Math.min(currentOpenPrice, currentPrice) - 2.5).toFixed(2)),
+    targetSide: slotSide,
   });
 
   const { orders, stats } = await getBoUserData(uid, env);
@@ -1543,13 +1582,15 @@ export async function handleSharedBoState(request, env, helpers) {
   }
   let settledEvent = null;
 
-  // Chốt lệnh cho các phiên đã qua
+  // Chốt lệnh ngay khi hết 30s của chu kỳ đặt lệnh (o.slotId < slotId),
+  // đối chiếu trực tiếp với màu/hướng nến thực tế của chu kỳ đó (resSide)
   let totalWin = 0;
   let totalLose = 0;
   let changed = false;
   for (const o of orders) {
-    if (o.status === "PENDING" && o.roundId < roundId) {
-      const resSide = getRoundResult(o.roundId);
+    const orderSlot = typeof o.slotId === "number" ? o.slotId : o.roundId * 2;
+    if (o.status === "PENDING" && orderSlot < slotId) {
+      const resSide = getSlotSide(orderSlot);
       if (o.side === resSide) {
         const winAmt = Math.floor(o.amount * payoutRate);
         o.status = "WIN";
@@ -1567,13 +1608,13 @@ export async function handleSharedBoState(request, env, helpers) {
         totalLose += o.amount;
       }
       changed = true;
-      settledEvent = { roundId: o.roundId, totalWin, totalLose };
+      settledEvent = { roundId: o.roundId, slotId: orderSlot, totalWin, totalLose };
     }
   }
 
-  if (BO_LAST_SETTLED_ROUND !== roundId) {
-    BO_LAST_SETTLED_ROUND = roundId;
-    BO_MEM_HISTORY.push(getRoundResult(roundId - 1));
+  if (BO_LAST_SETTLED_ROUND !== slotId) {
+    BO_LAST_SETTLED_ROUND = slotId;
+    BO_MEM_HISTORY.push(getSlotSide(slotId - 1));
     if (BO_MEM_HISTORY.length > 60) BO_MEM_HISTORY.shift();
   }
 
@@ -1592,6 +1633,7 @@ export async function handleSharedBoState(request, env, helpers) {
       balance,
       payoutRate,
       roundId,
+      slotId,
       phase,
       timeLeft,
       currentPrice,
@@ -1622,9 +1664,9 @@ export async function handleSharedBoBet(request, env, helpers) {
   }
 
   const nowSec = Math.floor(Date.now() / 1000);
+  const slotId = Math.floor(nowSec / 30);
   const roundId = Math.floor(nowSec / 60);
-  const secInRound = nowSec % 60;
-  if (secInRound >= 30) {
+  if (slotId % 2 !== 0) {
     return new Response(JSON.stringify({ ok: false, error: "Đã hết thời gian đặt lệnh phiên này!" }), {
       status: 200,
       headers: { "Content-Type": "application/json" },
@@ -1652,6 +1694,7 @@ export async function handleSharedBoBet(request, env, helpers) {
   orders.unshift({
     id: "BO" + Date.now().toString().slice(-6),
     roundId,
+    slotId,
     side,
     amount,
     payout: 0,
