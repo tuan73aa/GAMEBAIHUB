@@ -2079,14 +2079,19 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
           setToast(data.error || "Không thể đặt cược!", "lose");
         } else if (pendingBetsCount <= 1 && data.state) {
           const clk = computeMonotonicClock();
-          data.state.roundId = clk.roundId;
-          data.state.elapsedInRound = clk.elapsed;
-          data.state.phase = clk.phase;
-          data.state.timeLeft = clk.timeLeft;
-          data.state.canBet = clk.canBet;
-          serverState = data.state;
-          if (typeof data.newBalance === "number") {
-            serverState.balance = data.newBalance;
+          const serverRoundMatches = Number(data.state.roundId) === Number(clk.roundId);
+          if (serverRoundMatches) {
+            data.state.roundId = clk.roundId;
+            data.state.elapsedInRound = clk.elapsed;
+            data.state.phase = clk.phase;
+            data.state.timeLeft = clk.timeLeft;
+            data.state.canBet = clk.canBet;
+            serverState = data.state;
+            if (typeof data.newBalance === "number") {
+              serverState.balance = data.newBalance;
+            }
+          } else {
+            syncServerState(true);
           }
         }
       } catch (e) {
@@ -2142,8 +2147,8 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       document.getElementById("cntTAI").textContent = serverState.cntTAI;
       document.getElementById("cntXIU").textContent = serverState.cntXIU;
 
-      const myTAI = serverState.myBetTAI || 0;
-      const myXIU = serverState.myBetXIU || 0;
+      const myTAI = serverState.phase === "BETTING" ? (serverState.myBetTAI || 0) : 0;
+      const myXIU = serverState.phase === "BETTING" ? (serverState.myBetXIU || 0) : 0;
       document.getElementById("myBetTAI").textContent = myTAI > 0 ? \`Cược: \${fmtCompactWin(myTAI)}\` : "";
       document.getElementById("myBetXIU").textContent = myXIU > 0 ? \`Cược: \${fmtCompactWin(myXIU)}\` : "";
 
@@ -2152,10 +2157,12 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       if (stackTAI) {
         stackTAI.classList.toggle("show", myTAI > 0);
         if (myTAI > 0) stackTAI.textContent = \`🪙 \${fmtCompactWin(myTAI)}\`;
+        else stackTAI.textContent = "🪙 0";
       }
       if (stackXIU) {
         stackXIU.classList.toggle("show", myXIU > 0);
         if (myXIU > 0) stackXIU.textContent = \`🪙 \${fmtCompactWin(myXIU)}\`;
+        else stackXIU.textContent = "🪙 0";
       }
 
       document.getElementById("colTAI").classList.toggle("selected", myTAI > 0);
@@ -2174,6 +2181,16 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
           clearTimeout(resultRevealTimer);
           resultRevealTimer = null;
         }
+        serverState.myBetTAI = 0;
+        serverState.myBetXIU = 0;
+        document.getElementById("myBetTAI").textContent = "";
+        document.getElementById("myBetXIU").textContent = "";
+        const sbT = document.getElementById("stackBadgeTAI");
+        const sbX = document.getElementById("stackBadgeXIU");
+        if (sbT) { sbT.classList.remove("show"); sbT.textContent = "🪙 0"; }
+        if (sbX) { sbX.classList.remove("show"); sbX.textContent = "🪙 0"; }
+        document.getElementById("colTAI").classList.remove("selected");
+        document.getElementById("colXIU").classList.remove("selected");
         const arena = document.getElementById("plateArena");
         if (arena) arena.classList.add("bowl-covered");
         bowl.classList.remove("opened", "can-peek");
@@ -2279,7 +2296,6 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       const phase = isBetting ? "BETTING" : "RESULT";
       let timeLeft = isBetting ? (30 - elapsed) : (40 - elapsed);
 
-      // Chống nhảy ngược số giây trong cùng 1 phiên & 1 pha
       if (roundId === lastMonotonicRound && phase === lastMonotonicPhase) {
         if (timeLeft > lastMonotonicTimeLeft) {
           timeLeft = lastMonotonicTimeLeft;
@@ -2318,7 +2334,6 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
               hasCalibratedClock = true;
             } else {
               const drift = measuredOffset - serverTimeOffsetMs;
-              // Khóa đồng hồ ổn định: chỉ hiệu chỉnh nếu lệch thực sự lớn hơn 2000ms để số giây không bao giờ nhảy giật
               if (Math.abs(drift) > 2000) {
                 serverTimeOffsetMs += Math.round(drift * 0.25);
               }
@@ -2331,13 +2346,15 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
           incoming.phase = clk.phase;
           incoming.timeLeft = clk.timeLeft;
           incoming.canBet = clk.canBet;
-          if (serverState && serverState.roundId === incoming.roundId) {
+          if (serverState && serverState.roundId === incoming.roundId && incoming.phase === "BETTING") {
             incoming.poolTAI = Math.max(Number(serverState.poolTAI || 0), Number(incoming.poolTAI || 0));
             incoming.poolXIU = Math.max(Number(serverState.poolXIU || 0), Number(incoming.poolXIU || 0));
             incoming.cntTAI = Math.max(Number(serverState.cntTAI || 0), Number(incoming.cntTAI || 0));
             incoming.cntXIU = Math.max(Number(serverState.cntXIU || 0), Number(incoming.cntXIU || 0));
-            incoming.myBetTAI = Math.max(Number(serverState.myBetTAI || 0), Number(incoming.myBetTAI || 0));
-            incoming.myBetXIU = Math.max(Number(serverState.myBetXIU || 0), Number(incoming.myBetXIU || 0));
+            if (pendingBetsCount > 0) {
+              incoming.myBetTAI = Math.max(Number(serverState.myBetTAI || 0), Number(incoming.myBetTAI || 0));
+              incoming.myBetXIU = Math.max(Number(serverState.myBetXIU || 0), Number(incoming.myBetXIU || 0));
+            }
           }
           serverState = incoming;
           updateUI();
@@ -2357,11 +2374,20 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
         serverState.timeLeft !== clk.timeLeft ||
         serverState.canBet !== clk.canBet
       ) {
+        const isNewRound = serverState.roundId !== clk.roundId;
         serverState.roundId = clk.roundId;
         serverState.elapsedInRound = clk.elapsed;
         serverState.phase = clk.phase;
         serverState.timeLeft = clk.timeLeft;
         serverState.canBet = clk.canBet;
+        if (isNewRound) {
+          serverState.myBetTAI = 0;
+          serverState.myBetXIU = 0;
+          serverState.settlement = null;
+          serverState.dice = null;
+          pendingBetsCount = 0;
+          isSubmitting = false;
+        }
         updateUI();
       }
     }
@@ -2506,7 +2532,6 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       if (!el) return;
       const userName = getBigWinUserLabel(item);
       const amtStr = Number(item.amount || 0).toLocaleString("vi-VN") + "đ";
-      const gTag = item.gameLabel || (item.game === "XOCDIA" ? "XÓC ĐĨA" : (item.game === "LONGHO" ? "LONG HỔ" : "TÀI XỈU"));
       const line = \`\${userName} thắng lớn +\${amtStr}\`;
       if (badgeEl) {
         badgeEl.textContent = item.game === "XOCDIA" ? "🪙 XÓC ĐĨA" : (item.game === "LONGHO" ? "🐉 LONG HỔ" : "🎲 TÀI XỈU");
@@ -2819,21 +2844,18 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       }
     }
 
-    // Khởi tạo bảng xếp hạng đầy đủ 100 con bot ảo (để bot bất kỳ thắng lớn đều có thể leo Top Thắng)
     let topWinners = BOT_PROFILES.map((b) => ({
       name: b.name,
       amount: b.bank
     }));
 
-    // Bot tự động đặt cược mỗi phiên (từ 100 bot ảo) và leo Top Thắng khi trúng cửa
     let activeRoundBotBets = {
       roundId: -1,
       bettedBots: new Set(),
-      bets: [] // { name, side, amount }
+      bets: []
     };
 
     function simulateBotPlayTick() {
-      // Giữ tiền cược cửa Tài / Xỉu đồng bộ 100% từ server để không bị nhảy lung tung
       if (!serverState || serverState.phase !== "BETTING" || !serverState.canBet) return;
       if (activeRoundBotBets.roundId !== serverState.roundId) {
         activeRoundBotBets = { roundId: serverState.roundId, bettedBots: new Set(), bets: [] };
@@ -2893,7 +2915,6 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
       const isBao = (d1 === 1 && d2 === 1 && d3 === 1) || (d1 === 6 && d2 === 6 && d3 === 6);
       const mult = isBao ? 3.0 : 1.95;
 
-      // Đảm bảo mỗi phiên luôn có đủ lượt đặt của các bot ảo
       if (activeRoundBotBets.roundId !== serverState.roundId || activeRoundBotBets.bets.length < 15) {
         const existingBets = activeRoundBotBets.roundId === serverState.roundId ? [...activeRoundBotBets.bets] : [];
         const usedSet = new Set(existingBets.map(b => b.name));
@@ -2960,7 +2981,6 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
 
       renderTopWinners();
 
-      // Chỉ thông báo DUY NHẤT người thắng tiền lớn nhất phiên này
       if (maxWinnerName && maxWinnerAmount > 0) {
         announceSessionTopWinner(serverState.roundId, maxWinnerName, sTag, maxWinnerAmount, extraTag);
       }
@@ -3054,7 +3074,7 @@ export const TAIXIU_WEBAPP_HTML = `<!DOCTYPE html>
 // =========================================================================
 // SERVER CHUNG TÀI XỈU ĐỒNG BỘ REAL-TIME CHO TOÀN BỘ NGƯỜI CHƠI
 // =========================================================================
-const SHARED_ROUND_CYCLE = 40; // 30s đặt cược + 10s mở bát & trả thưởng
+const SHARED_ROUND_CYCLE = 40;
 const SHARED_BET_WINDOW = 30;
 const SHARED_LOCK_LAST = 5;
 
@@ -3076,7 +3096,6 @@ function getSharedRoundClock() {
   };
 }
 
-// Sinh 3 viên xúc xắc nhất quán trên toàn server cho mỗi phiên (deterministic theo roundId + secret)
 async function getDeterministicRoundDice(roundId, env) {
   const seedStr = `${roundId}:${env.ADMIN_SECRET || "GAME_BAI_HUB_2026"}`;
   const data = new TextEncoder().encode(seedStr);
@@ -3088,7 +3107,6 @@ async function getDeterministicRoundDice(roundId, env) {
   return [d1, d2, d3];
 }
 
-// Sinh lịch sử 80 phiên gần nhất nhất quán cho mọi người chơi để lấp đầy toàn bộ bảng cầu
 async function getSharedRecentHistory(currentRoundId, includeCurrent, env) {
   const endRound = includeCurrent ? currentRoundId : currentRoundId - 1;
   const list = [];
@@ -3099,11 +3117,6 @@ async function getSharedRecentHistory(currentRoundId, includeCurrent, env) {
   return list;
 }
 
-// Quỹ bàn chung cơ sở tăng dần tự nhiên theo thời gian phiên + cộng dồn cược thật của người chơi
-
-// =========================================================================
-// HỆ THỐNG BOT CHƠI 24/24 TỰ ĐỘNG THEO THỜI GIAN THỰC & THÔNG BÁO THẮNG LỚN CHUNG 3 GAME
-// =========================================================================
 const SERVER_BOT_PROFILES = [
   { name: "Tay666668", bank: 48500000, style: "high" },
   { name: "tayphu500k", bank: 45600000, style: "high" },
@@ -3432,7 +3445,6 @@ async function syncGlobalBigWinFeed(env, latestEntry = null) {
 async function getUnifiedCrossGameBigWins(env, currentGameEntry = null) {
   const nowSec = Math.floor(Date.now() / 1000);
 
-  // 1. Tài Xỉu (chu kỳ 40s, mở bát ở giây 30..39)
   const txNowRound = 7000000 + Math.floor(nowSec / 40);
   const txElapsed = nowSec % 40;
   const txResultRound = txElapsed >= 30 ? txNowRound : (txNowRound - 1);
@@ -3449,7 +3461,6 @@ async function getUnifiedCrossGameBigWins(env, currentGameEntry = null) {
     txSim.roundTopWinner.ts = (txResultRound - 7000000) * 40000 + 30000;
   }
 
-  // 2. Xóc Đĩa (chu kỳ 40s, mở bát ở giây 30..39)
   const xdResultRound = txResultRound;
   const xdSeed = new TextEncoder().encode(`XOCDIA:${xdResultRound}:${(env && env.ADMIN_SECRET) || "GAME_BAI_HUB_2026"}`);
   const xdHash = new Uint8Array(await crypto.subtle.digest("SHA-256", xdSeed));
@@ -3462,7 +3473,6 @@ async function getUnifiedCrossGameBigWins(env, currentGameEntry = null) {
     xdSim.roundTopWinner.ts = (xdResultRound - 7000000) * 40000 + 30500;
   }
 
-  // 3. Long Hổ (chu kỳ 35s, mở bài ở giây 25..34)
   const lhNowRound = 1950000 + Math.floor(nowSec / 35);
   const lhElapsed = nowSec % 35;
   const lhResultRound = lhElapsed >= 25 ? lhNowRound : (lhNowRound - 1);
@@ -3890,9 +3900,6 @@ export async function handleMiniAppTaiXiu(request, env, deps) {
 
 export async function handleTaiXiuCallback(data, chatId, messageId, userId, config, env, botToken, deps) {
   const { getUserBalance, setUserBalance, resolveBetAmount, buildBetAmountKeyboard, callTelegram, sleep } = deps;
-  // =========================================================================
-  // GAME 1: TÀI XỈU 🎲
-  // =========================================================================
   if (data === "game_taixiu") {
     const rate = config.taixiu_payout_rate || 1.95;
     const baoRate = config.taixiu_bao_rate || 3.0;
@@ -3970,9 +3977,6 @@ export async function handleTaiXiuCallback(data, chatId, messageId, userId, conf
   }
 }
 
-// =========================================================================
-// 1. LOGIC TÀI XỈU 🎲
-// =========================================================================
 async function playTaiXiuRound(chatId, messageId, userId, side, amount, isAllIn, config, env, botToken, deps) {
   const { getUserBalance, setUserBalance, callTelegram, sleep } = deps;
   const sideLabel = side === "TAI" ? "⚫ ĐẶT TÀI" : "⚪ ĐẶT XỈU";
