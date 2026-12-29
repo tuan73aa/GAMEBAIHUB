@@ -1259,6 +1259,14 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
       const prevSlot = state.slotId;
       state.roundId = data.roundId;
       state.slotId = data.slotId || 0;
+      if (state.slotId && state.slotId !== lastSlotAnim) {
+        if (lastSlotAnim !== 0) {
+          slotSlideProgress = 0;
+          slotSlideStartMs = performance.now();
+        }
+        lastSlotAnim = state.slotId;
+        erraticTarget = 0;
+      }
       state.phase = data.phase;
       state.timeLeft = data.timeLeft;
       state.candles = data.candles || [];
@@ -1578,13 +1586,6 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     ctx.fillStyle = "#b0b8d1";
     ctx.font = (11 * dpr) + "px -apple-system, sans-serif";
     ctx.textAlign = "right";
-    const livePriceForAxis = hasInitPrice ? displayPrice : state.currentPrice;
-    const curYForAxis = yOf(livePriceForAxis);
-    const pillHForAxis = 22 * dpr;
-    const maxPillYForAxis = h - pillHForAxis / 2 - 4 * dpr;
-    const clampedCurYForAxis = Math.max(padTop + pillHForAxis / 2, Math.min(maxPillYForAxis - pillHForAxis - 5 * dpr, curYForAxis));
-    const tPillYForAxis = Math.min(maxPillYForAxis, clampedCurYForAxis + pillHForAxis / 2 + 5 * dpr);
-
     for (let i = 0; i <= 6; i++) {
       const p = minP + (i / 6) * (maxP - minP);
       const y = yOf(p);
@@ -1592,21 +1593,15 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
       ctx.moveTo(padLeft, y);
       ctx.lineTo(w - padRight, y);
       ctx.stroke();
-      const overlapsPill =
-        Math.abs(y - clampedCurYForAxis) < pillHForAxis * 0.9 ||
-        Math.abs(y - (tPillYForAxis + pillHForAxis / 2)) < pillHForAxis * 0.85;
-      if (!overlapsPill) {
-        const formattedAxis = Math.round(p).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
-        ctx.fillText(formattedAxis, w - 10 * dpr, y + 4 * dpr);
-      }
+      const formattedAxis = Math.round(p).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+      ctx.fillText(formattedAxis, w - 10 * dpr, y + 4 * dpr);
     }
     ctx.restore();
 
     const visibleCandles = renderCandles.slice(-18);
     const step = chartW / Math.max(18, visibleCandles.length);
     const cw = Math.max(4 * dpr, step * 0.56);
-    const easeInOutCubic = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-    const slideOffsetX = (1 - easeInOutCubic(slotSlideProgress)) * step;
+    const slideOffsetX = (1 - slotSlideProgress) * step;
 
     // Volume bars at bottom
     const volTop = h - 46 * dpr;
@@ -1719,19 +1714,13 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     const clampedCurY = Math.max(padTop + pillH / 2, Math.min(maxPillY - pillH - 5 * dpr, curY));
     const tPillY = Math.min(maxPillY, clampedCurY + pillH / 2 + 5 * dpr);
 
-    if (typeof window._boPillPrice !== "number" || !window._boPillLastUpdate || performance.now() - window._boPillLastUpdate > 320) {
-      window._boPillPrice = typeof window._boPillPrice === "number"
-        ? window._boPillPrice + (Number(livePrice) - window._boPillPrice) * 0.45
-        : Number(livePrice);
-      window._boPillLastUpdate = performance.now();
-    }
     ctx.fillStyle = "#2ab4a1";
     roundRect(pillX, clampedCurY - pillH / 2, pillW, pillH, 5 * dpr);
     ctx.fill();
     ctx.fillStyle = "#ffffff";
     ctx.font = "bold " + (10.5 * dpr) + "px -apple-system, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText(Number(window._boPillPrice).toFixed(2), pillX + pillW / 2, clampedCurY + 4 * dpr);
+    ctx.fillText(Number(livePrice).toFixed(2), pillX + pillW / 2, clampedCurY + 4 * dpr);
     const secStr = state.timeLeft < 10 ? "0" + state.timeLeft : "" + state.timeLeft;
     ctx.fillStyle = state.phase === "BET" ? "#00cc8f" : "#2ab4a1";
     roundRect(pillX, tPillY, pillW, pillH, 5 * dpr);
@@ -1747,7 +1736,7 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
   let lastSlotAnim = 0;
   let slotSlideProgress = 1; // 0 -> 1 khi trượt sang cây nến mới
   let slotSlideStartMs = 0;
-  const SLOT_SLIDE_DURATION_MS = 3800; // Trượt chậm & rõ ràng khi chuyển sang cây nến mới
+  const SLOT_SLIDE_DURATION_MS = 2000; // Trượt chậm & đồng bộ cả bảng nến trong 2.0s
 
   function animateChart() {
     const tradeView = document.getElementById("view-trade");
@@ -1801,9 +1790,9 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
       const micro = isBadMarket
         ? Math.sin(nowMs * 0.0022) * 0.65 + Math.cos(nowMs * 0.0038) * 0.35
         : Math.sin(nowMs * 0.0014) * 0.35 + Math.cos(nowMs * 0.0026) * 0.18;
-      // Giữ tốc độ bám giá chậm & êm, đặc biệt khi vừa trượt sang nến mới
-      const lerpSpeed = slotSlideProgress < 1 ? 0.008 : (isBadMarket ? 0.016 : 0.012);
-      displayPrice += diff * lerpSpeed + micro * (isBadMarket ? 0.06 : 0.03);
+      // Giữ tốc độ bám giá chậm cả khi thị trường xấu để tránh cảm giác giật/lừa đảo
+      const lerpSpeed = slotSlideProgress < 1 ? 0.014 : (isBadMarket ? 0.028 : 0.018);
+      displayPrice += diff * lerpSpeed + micro * (isBadMarket ? 0.12 : 0.04);
 
       drawChart();
     }
