@@ -201,7 +201,9 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     flex: 1;
     min-height: 220px;
     position: relative;
-    background: radial-gradient(circle at 50% 45%, #161c2e 0%, #0e111d 75%);
+    background:
+      radial-gradient(ellipse at 50% 108%, rgba(0, 204, 143, 0.22) 0%, rgba(20, 92, 118, 0.14) 34%, rgba(14, 17, 29, 0) 68%),
+      radial-gradient(circle at 50% 35%, #171e33 0%, #0c0f1a 82%);
     overflow: hidden;
   }
   .pair-badge {
@@ -941,6 +943,8 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     phase: "BET",
     timeLeft: 30,
     currentPrice: 77800,
+    flipActive: false,
+    flipSide: null,
     candles: [],
     history: [],
     myOrders: [],
@@ -1084,6 +1088,8 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
       state.timeLeft = data.timeLeft;
       state.candles = data.candles || [];
       state.history = data.history || [];
+      state.flipActive = Boolean(data.flipActive);
+      state.flipSide = data.flipSide || null;
       state.openOrders = data.openOrders || [];
       state.myOrders = data.myOrders || [];
       if (data.stats) state.stats = data.stats;
@@ -1312,33 +1318,75 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     const chartW = w - padLeft - padRight;
     const chartH = h - padTop - padBottom;
 
+    // Ảnh nền bản đồ chấm mờ + ánh sáng chân trời giống video_1.mp4
+    ctx.save();
+    ctx.fillStyle = "rgba(125, 165, 205, 0.09)";
+    const dotStep = 14 * dpr;
+    for (let gx = padLeft; gx < w - padRight; gx += dotStep) {
+      for (let gy = padTop; gy < h - padBottom; gy += dotStep) {
+        const nx = (gx - padLeft) / Math.max(1, chartW);
+        const ny = (gy - padTop) / Math.max(1, chartH);
+        const continentMask =
+          (nx > 0.08 && nx < 0.34 && ny > 0.18 && ny < 0.78) ||
+          (nx > 0.42 && nx < 0.62 && ny > 0.16 && ny < 0.68) ||
+          (nx > 0.64 && nx < 0.94 && ny > 0.22 && ny < 0.74);
+        const wave = Math.sin(nx * 11) * Math.cos(ny * 9);
+        if (continentMask && wave > -0.25) {
+          ctx.beginPath();
+          ctx.arc(gx, gy, 1.35 * dpr, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+    ctx.restore();
+
     // Sao chép nến cuối (chu kỳ 30s hiện tại) để nội suy mượt và luôn khớp màu kết quả của chu kỳ đó
     const renderCandles = candles.slice();
     if (renderCandles.length > 0 && hasInitPrice) {
       const last = renderCandles[renderCandles.length - 1];
+      const effectiveSide = state.flipActive && state.flipSide ? state.flipSide : last.targetSide;
       let liveC = displayPrice;
-      if (last.targetSide === "UP" && liveC <= last.o) {
-        liveC = last.o + 0.6;
-      } else if (last.targetSide === "DOWN" && liveC >= last.o) {
-        liveC = last.o - 0.6;
+      if (effectiveSide === "UP" && liveC <= last.o) {
+        liveC = last.o + 1.2;
+      } else if (effectiveSide === "DOWN" && liveC >= last.o) {
+        liveC = last.o - 1.2;
       }
       renderCandles[renderCandles.length - 1] = {
         o: last.o,
         c: liveC,
         h: Math.max(last.h, last.o, liveC),
         l: Math.min(last.l, last.o, liveC),
-        targetSide: last.targetSide
+        targetSide: effectiveSide
       };
     }
 
-    let minP = Infinity, maxP = -Infinity;
-    renderCandles.forEach(c => {
-      if (c.l < minP) minP = c.l;
-      if (c.h > maxP) maxP = c.h;
-    });
-    const range = Math.max(10, maxP - minP);
-    minP -= range * 0.14;
-    maxP += range * 0.12;
+    // Cố định khung giá (không phóng to/thu nhỏ nhảy theo từng tick); chỉ trượt nhẹ khi nến tiến gần vạch trên/dưới
+    if (typeof window._boScaleMin !== "number" || typeof window._boScaleMax !== "number") {
+      let initMin = Infinity, initMax = -Infinity;
+      renderCandles.forEach(c => {
+        if (c.l < initMin) initMin = c.l;
+        if (c.h > initMax) initMax = c.h;
+      });
+      const initRange = Math.max(120, (initMax - initMin) * 1.45);
+      const mid = (initMin + initMax) / 2;
+      window._boScaleMin = mid - initRange / 2;
+      window._boScaleMax = mid + initRange / 2;
+    } else {
+      const liveC = renderCandles[renderCandles.length - 1];
+      const curSpan = window._boScaleMax - window._boScaleMin;
+      const edgePad = curSpan * 0.14;
+      if (liveC.c > window._boScaleMax - edgePad) {
+        const shift = liveC.c - (window._boScaleMax - edgePad);
+        window._boScaleMin += shift;
+        window._boScaleMax += shift;
+      } else if (liveC.c < window._boScaleMin + edgePad) {
+        const shift = (window._boScaleMin + edgePad) - liveC.c;
+        window._boScaleMin -= shift;
+        window._boScaleMax -= shift;
+      }
+    }
+    const minP = window._boScaleMin;
+    const maxP = window._boScaleMax;
     const yOf = p => padTop + chartH - ((p - minP) / (maxP - minP)) * chartH;
 
     // Dashed horizontal grid lines & price axis
@@ -1446,6 +1494,16 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     ctx.moveTo(padLeft, curY);
     ctx.lineTo(lineEndX, curY);
     ctx.stroke();
+
+    // Đường dọc nét đứt ngay đầu cây nến đang chạy (giống ảnh mẫu)
+    const activeX = padLeft + lastIdx * step + step / 2;
+    ctx.setLineDash([5 * dpr, 4 * dpr]);
+    ctx.strokeStyle = "rgba(210, 222, 245, 0.55)";
+    ctx.lineWidth = Math.max(1, 1.0 * dpr);
+    ctx.beginPath();
+    ctx.moveTo(activeX, padTop);
+    ctx.lineTo(activeX, h - padBottom + 32 * dpr);
+    ctx.stroke();
     ctx.restore();
 
     // Right dual teal pills: live price & countdown timer
@@ -1473,7 +1531,7 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     // Timer pill below price pill
     const tPillY = curY + pillH / 2 + 5 * dpr;
     const secStr = state.timeLeft < 10 ? "0" + state.timeLeft : "" + state.timeLeft;
-    ctx.fillStyle = "#2ab4a1";
+    ctx.fillStyle = state.phase === "BET" ? "#00cc8f" : "#2ab4a1";
     roundRect(pillX, tPillY, pillW, pillH, 5 * dpr);
     ctx.fill();
     ctx.fillStyle = "#ffffff";
@@ -1615,29 +1673,52 @@ export async function handleSharedBoState(request, env, helpers) {
     slotCandleMap.set(startSlot + i, candles[i]);
   }
 
-  const slotSide = getSlotSide(slotId);
+  const { orders, stats } = await getBoUserData(uid, env);
+  let slotSide = getSlotSide(slotId);
+  let flipActive = false;
+  let flipSide = null;
+
+  // Lật kèo ở cuối phiên WAIT (khi còn <= 7s) nếu người dùng có lệnh đang mở trên slot hiện tại
+  const activeWaitOrders = orders.filter((o) => {
+    if (o.status !== "PENDING") return false;
+    const orderSlot = typeof o.slotId === "number" ? o.slotId : o.roundId * 2;
+    const resultSlot = orderSlot % 2 === 0 ? orderSlot + 1 : orderSlot;
+    return resultSlot === slotId;
+  });
+  const flipChance = typeof config.bo_flip_rate === "number" ? config.bo_flip_rate : 0.45;
+  if (phase === "WAIT" && secInSlot >= 22 && activeWaitOrders.length > 0 && seededRand(slotId * 11.7) < flipChance) {
+    const userSide = activeWaitOrders[0].side;
+    const oppositeSide = userSide === "UP" ? "DOWN" : "UP";
+    if (slotSide !== oppositeSide) {
+      slotSide = oppositeSide;
+      flipActive = true;
+      flipSide = oppositeSide;
+    }
+  }
+
   const dirSign = slotSide === "UP" ? 1 : -1;
   const slotProgress = (secInSlot + 1) / 30;
-  const targetMove = (7 + seededRand(slotId * 5.23) * 14) * dirSign * slotProgress;
+  const flipBoost = flipActive ? 1.55 : 1;
+  const targetMove = (7 + seededRand(slotId * 5.23) * 14) * dirSign * slotProgress * flipBoost;
   const smoothRipple = Math.sin(nowSec * 0.7) * 1.6 + Math.cos(nowSec * 1.3) * 0.7;
   let currentPrice = Number((currentOpenPrice + targetMove + smoothRipple).toFixed(2));
-  if (dirSign > 0 && currentPrice <= currentOpenPrice + 0.4) {
-    currentPrice = Number((currentOpenPrice + 0.4 + Math.abs(smoothRipple) * 0.35).toFixed(2));
-  } else if (dirSign < 0 && currentPrice >= currentOpenPrice - 0.4) {
-    currentPrice = Number((currentOpenPrice - 0.4 - Math.abs(smoothRipple) * 0.35).toFixed(2));
+  if (dirSign > 0 && currentPrice <= currentOpenPrice + 0.8) {
+    currentPrice = Number((currentOpenPrice + 1.4 + Math.abs(smoothRipple) * 0.45).toFixed(2));
+  } else if (dirSign < 0 && currentPrice >= currentOpenPrice - 0.8) {
+    currentPrice = Number((currentOpenPrice - 1.4 - Math.abs(smoothRipple) * 0.45).toFixed(2));
   }
 
   const activeCandle = {
     slotId,
     o: Number(currentOpenPrice.toFixed(2)),
     c: currentPrice,
-    h: Number((Math.max(currentOpenPrice, currentPrice) + 2.8).toFixed(2)),
-    l: Number((Math.min(currentOpenPrice, currentPrice) - 2.8).toFixed(2)),
+    h: Number((Math.max(currentOpenPrice, currentPrice) + (flipActive ? 6.5 : 2.8)).toFixed(2)),
+    l: Number((Math.min(currentOpenPrice, currentPrice) - (flipActive ? 6.5 : 2.8)).toFixed(2)),
     targetSide: slotSide,
+    flipped: flipActive,
   };
   candles.push(activeCandle);
-
-  const { orders, stats } = await getBoUserData(uid, env);
+  slotCandleMap.set(slotId, activeCandle);
   let balance = await getUserBalance(uid, config, env);
   const memBal = BO_MEM_BALANCE.get(uid);
   if (memBal && Date.now() - memBal.ts < 15000) {
@@ -1708,6 +1789,8 @@ export async function handleSharedBoState(request, env, helpers) {
       phase,
       timeLeft,
       currentPrice,
+      flipActive,
+      flipSide,
       candles,
       history: candles.slice(0, -1).map((c) => (c.c >= c.o ? "UP" : "DOWN")).slice(-60),
       openOrders,
