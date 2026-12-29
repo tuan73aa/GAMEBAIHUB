@@ -1434,12 +1434,16 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
         hasInitPrice = true;
       }
 
-      const settledKey = data.settledEvent ? (data.settledEvent.slotId || data.settledEvent.roundId) : 0;
-      if (data.settledEvent && settledKey !== lastSettledRound) {
+      const settledKey = data.settledEvent
+        ? `${data.settledEvent.slotId || data.settledEvent.roundId}_${data.settledEvent.settledCount || 0}`
+        : "";
+      if (data.settledEvent && settledKey && settledKey !== lastSettledRound) {
         lastSettledRound = settledKey;
         // Khi có kết quả phiên mới, mở khoá và nhận số dư chuẩn từ server
         balanceLockUntil = 0;
-        state.balance = data.balance;
+        if (typeof data.balance === "number" && !Number.isNaN(data.balance)) {
+          state.balance = data.balance;
+        }
         if (data.settledEvent.totalWin > 0) {
           showResultPopup(true, data.settledEvent.totalWin);
         } else if (data.settledEvent.totalLose > 0) {
@@ -1725,7 +1729,7 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
       visMin = 77680;
       visMax = 77820;
     }
-    const rawSpan = Math.max(90, (visMax - visMin) * 1.85);
+    const rawSpan = Math.max(80, (visMax - visMin) * 1.6);
     const targetMid = (visMin + visMax) / 2;
     const targetMin = targetMid - rawSpan / 2;
     const targetMax = targetMid + rawSpan / 2;
@@ -1733,8 +1737,8 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
       window._boScaleMin = targetMin;
       window._boScaleMax = targetMax;
     } else {
-      window._boScaleMin += (targetMin - window._boScaleMin) * 0.14;
-      window._boScaleMax += (targetMax - window._boScaleMax) * 0.14;
+      window._boScaleMin += (targetMin - window._boScaleMin) * 0.25;
+      window._boScaleMax += (targetMax - window._boScaleMax) * 0.25;
     }
     const minP = window._boScaleMin;
     const maxP = window._boScaleMax;
@@ -2285,6 +2289,9 @@ export async function handleSharedBoState(request, env, helpers) {
 
   let totalWin = 0;
   let totalLose = 0;
+  let settledCount = 0;
+  let lastResultSlot = 0;
+  let lastResSide = null;
   let changed = false;
   for (const o of orders) {
     const orderSlot = typeof o.slotId === "number" ? o.slotId : o.roundId * 2;
@@ -2316,9 +2323,21 @@ export async function handleSharedBoState(request, env, helpers) {
         stats.netProfit -= o.amount;
         totalLose += o.amount;
       }
+      settledCount += 1;
+      lastResultSlot = Math.max(lastResultSlot, resultSlot);
+      lastResSide = resSide;
       changed = true;
-      settledEvent = { roundId: o.roundId, slotId: resultSlot, resSide, totalWin, totalLose };
     }
+  }
+  if (changed) {
+    settledEvent = {
+      roundId: Math.floor(lastResultSlot / 2),
+      slotId: lastResultSlot,
+      resSide: lastResSide,
+      totalWin,
+      totalLose,
+      settledCount,
+    };
   }
 
   if (BO_LAST_SETTLED_ROUND !== slotId) {
