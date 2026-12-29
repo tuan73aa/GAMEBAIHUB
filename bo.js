@@ -2311,9 +2311,7 @@ export async function handleSharedBoState(request, env, helpers) {
   if (changed) {
     BO_MEM_BALANCE.set(uid, { balance, ts: Date.now() });
     await setUserBalance(uid, balance, env);
-    const resultSlot = slotId % 2 === 0 ? slotId + 1 : slotId;
-  recordSlotPoolOrder(resultSlot, uid, side, amount);
-  await saveBoUserData(uid, orders, stats, env);
+    await saveBoUserData(uid, orders, stats, env);
   }
 
   const openOrders = orders.filter((o) => o.status === "PENDING");
@@ -2391,6 +2389,8 @@ export async function handleSharedBoBet(request, env, helpers) {
     status: "PENDING",
     time: Date.now(),
   });
+  const resultSlot = slotId % 2 === 0 ? slotId + 1 : slotId;
+  recordSlotPoolOrder(resultSlot, uid, side, amount);
   await saveBoUserData(uid, orders, stats, env);
 
   return new Response(JSON.stringify({ ok: true, balance: newBalance }), {
