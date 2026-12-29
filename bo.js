@@ -1407,8 +1407,8 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
       window._boScaleMin = targetMin;
       window._boScaleMax = targetMax;
     } else {
-      window._boScaleMin += (targetMin - window._boScaleMin) * 0.08;
-      window._boScaleMax += (targetMax - window._boScaleMax) * 0.08;
+      window._boScaleMin += (targetMin - window._boScaleMin) * 0.035;
+      window._boScaleMax += (targetMax - window._boScaleMax) * 0.035;
     }
     const minP = window._boScaleMin;
     const maxP = window._boScaleMax;
@@ -1437,6 +1437,8 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     const visibleCandles = renderCandles.slice(-18);
     const step = chartW / Math.max(18, visibleCandles.length);
     const cw = Math.max(4 * dpr, step * 0.56);
+    const easeOutCubic = t => 1 - Math.pow(1 - t, 3);
+    const slideOffsetX = (1 - easeOutCubic(slotSlideProgress)) * step;
 
     // Volume bars at bottom
     const volTop = h - 46 * dpr;
@@ -1444,7 +1446,7 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     let maxBody = 1;
     visibleCandles.forEach(c => { maxBody = Math.max(maxBody, Math.abs(c.c - c.o) + 2); });
     visibleCandles.forEach((c, idx) => {
-      const x = padLeft + idx * step + step / 2;
+      const x = padLeft + idx * step + step / 2 + slideOffsetX;
       const isUp = c.c >= c.o;
       const vh = Math.max(3 * dpr, ((Math.abs(c.c - c.o) + 2) / maxBody) * volMaxH);
       ctx.fillStyle = isUp ? "rgba(0, 204, 143, 0.85)" : "rgba(255, 71, 94, 0.85)";
@@ -1453,7 +1455,7 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
 
     // Candles
     visibleCandles.forEach((c, idx) => {
-      const x = padLeft + idx * step + step / 2;
+      const x = padLeft + idx * step + step / 2 + slideOffsetX;
       const isUp = c.c >= c.o;
       ctx.strokeStyle = isUp ? "#00cc8f" : "#ff475e";
       ctx.fillStyle = isUp ? "#00cc8f" : "#ff475e";
@@ -1483,7 +1485,7 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
         let sum = 0;
         for (let k = start; k <= idx; k++) sum += visibleCandles[k].c;
         const avg = sum / (idx - start + 1);
-        const x = padLeft + idx * step + step / 2;
+        const x = padLeft + idx * step + step / 2 + slideOffsetX;
         const y = yOf(avg);
         if (idx === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
@@ -1509,7 +1511,7 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     const livePrice = hasInitPrice ? displayPrice : state.currentPrice;
     const curY = yOf(livePrice);
     const lastIdx = visibleCandles.length - 1;
-    const lineEndX = padLeft + lastIdx * step + step / 2 + cw / 2;
+    const lineEndX = padLeft + lastIdx * step + step / 2 + slideOffsetX + cw / 2;
     const lastCandle = visibleCandles[lastIdx];
     const settledSide = livePrice >= lastCandle.o ? "UP" : "DOWN";
     ctx.save();
@@ -1521,7 +1523,7 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     ctx.stroke();
 
     // Đường dọc nét đứt ngay đầu cây nến đang chạy (giống ảnh mẫu)
-    const activeX = padLeft + lastIdx * step + step / 2;
+    const activeX = padLeft + lastIdx * step + step / 2 + slideOffsetX;
     ctx.setLineDash([5 * dpr, 4 * dpr]);
     ctx.strokeStyle = "rgba(210, 222, 245, 0.55)";
     ctx.lineWidth = Math.max(1, 1.0 * dpr);
@@ -1566,26 +1568,43 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
   }
 
   let erraticBias = 0;
+  let erraticTarget = 0;
   let erraticTimer = 0;
+  let lastSlotAnim = 0;
+  let slotSlideProgress = 1; // 0 -> 1 khi chuyển sang cây nến mới
+
   function animateChart() {
     const tradeView = document.getElementById("view-trade");
     if (hasInitPrice && (!tradeView || tradeView.classList.contains("active"))) {
       const nowMs = performance.now();
-      if (nowMs - erraticTimer > 650) {
+
+      // Phát hiện chuyển nến (slotId mới) để chạy hiệu ứng trượt ngang chậm & mượt
+      if (state.slotId && state.slotId !== lastSlotAnim) {
+        if (lastSlotAnim !== 0) slotSlideProgress = 0;
+        lastSlotAnim = state.slotId;
+        erraticTarget = 0;
+      }
+      if (slotSlideProgress < 1) {
+        // Ease-out chậm rãi (~0.9s)
+        slotSlideProgress = Math.min(1, slotSlideProgress + 0.018);
+      }
+
+      // Nhịp biến động tự nhiên, giãn cách (~1.8s) và biên độ vừa phải
+      if (nowMs - erraticTimer > 1800) {
         erraticTimer = nowMs;
-        // Tạo nhịp lên xuống bất thường (ví dụ nến đang xanh có thể bị giật tụt xuống đỏ tạm thời)
         const r = Math.random();
-        if (r < 0.22) erraticBias = -14 - Math.random() * 16; // cú tụt đỏ bất thường
-        else if (r < 0.38) erraticBias = +12 + Math.random() * 14; // cú bật xanh bất thường
-        else erraticBias *= 0.45;
+        if (r < 0.14) erraticTarget = -6.5 - Math.random() * 5.5;      // nhịp hồi đỏ nhẹ
+        else if (r < 0.26) erraticTarget = +6.0 + Math.random() * 5.0; // nhịp hồi xanh nhẹ
+        else erraticTarget = (Math.random() - 0.5) * 3.0;
       }
-      const diff = (targetPrice + erraticBias) - displayPrice;
-      const micro = Math.sin(nowMs * 0.009) * 3.2 + Math.cos(nowMs * 0.019) * 2.1;
-      if (Math.abs(diff) > 0.05) {
-        displayPrice += diff * 0.24 + micro * 0.45;
-      } else {
-        displayPrice = targetPrice + micro;
-      }
+      erraticBias += (erraticTarget - erraticBias) * 0.04;
+
+      const desired = targetPrice + erraticBias;
+      const diff = desired - displayPrice;
+      const micro = Math.sin(nowMs * 0.0022) * 0.75 + Math.cos(nowMs * 0.0041) * 0.35;
+      // Nội suy chậm (low-pass) để giá không giật cục
+      displayPrice += diff * 0.055 + micro * 0.06;
+
       drawChart();
     }
     animRafId = requestAnimationFrame(animateChart);
@@ -1765,9 +1784,9 @@ export async function handleSharedBoState(request, env, helpers) {
   const targetMove = (7 + seededRand(slotId * 5.23) * 14) * dirSign * slotProgress * flipBoost;
   // Ví dụ thị trường bất thường: đầu/giữa phiên có nhịp giật ngược chiều (pullback/whipsaw) rồi mới quay về hướng chốt
   const erraticWave =
-    (secInSlot >= 6 && secInSlot <= 15 ? -dirSign * 16 * Math.sin((secInSlot - 6) * 0.35) : 0) +
-    Math.sin(nowSec * 1.15) * 4.5 +
-    Math.cos(nowSec * 2.3) * 2.4;
+    (secInSlot >= 8 && secInSlot <= 16 ? -dirSign * 7.5 * Math.sin((secInSlot - 8) * 0.35) : 0) +
+    Math.sin(nowSec * 0.45) * 1.8 +
+    Math.cos(nowSec * 0.9) * 0.9;
   const smoothRipple = Math.sin(nowSec * 0.7) * 1.6 + Math.cos(nowSec * 1.3) * 0.7;
   let currentPrice = Number((currentOpenPrice + targetMove + erraticWave + smoothRipple).toFixed(2));
   if (dirSign > 0 && currentPrice <= currentOpenPrice + 0.8) {
