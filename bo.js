@@ -302,7 +302,7 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
   }
 
   .tab-panel {
-    height: 118px;
+    height: 132px;
     padding: 8px 8px 4px;
     flex-shrink: 0;
     overflow: hidden;
@@ -383,13 +383,16 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
   .stat-down { color: var(--red); }
   .results-grid {
     display: grid;
-    grid-template-columns: repeat(15, 1fr);
-    gap: 5px;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px 18px;
+    max-width: 240px;
+    margin: 2px auto 0;
     align-content: center;
+    justify-items: center;
   }
   .dot {
-    width: 13px;
-    height: 13px;
+    width: 18px;
+    height: 18px;
     border-radius: 50%;
     margin: 0 auto;
     background: #232b42;
@@ -1140,15 +1143,14 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
 
     updateEstPayout();
 
-    // Results grid (đồng bộ nến chốt mới nhất với ô cầu nến)
+    // Results grid 4x4 (16 ô) — lấy trực tiếp từ 16 cây nến ĐÃ CHỐT gần nhất trên biểu đồ
     const grid = document.getElementById("resultsGrid");
-    const baseHist = state.history.slice(-59);
-    const liveSide = (state.candles && state.candles.length > 0)
-      ? (displayPrice >= state.candles[state.candles.length - 1].o ? "UP" : "DOWN")
-      : "UP";
-    const last60 = baseHist.concat(liveSide);
+    const closedCandles = (state.candles && state.candles.length > 1)
+      ? state.candles.slice(0, -1).slice(-16)
+      : [];
     let ups = 0, downs = 0;
-    grid.innerHTML = last60.map(h => {
+    grid.innerHTML = closedCandles.map(c => {
+      const h = c.c >= c.o ? "UP" : "DOWN";
       if (h === "UP") ups++; else downs++;
       return '<div class="dot ' + h + '"></div>';
     }).join("");
@@ -1659,7 +1661,7 @@ export async function handleSharedBoState(request, env, helpers) {
       timeLeft,
       currentPrice,
       candles,
-      history: BO_MEM_HISTORY.slice(-60),
+      history: candles.slice(0, -1).map((c) => (c.c >= c.o ? "UP" : "DOWN")).slice(-60),
       openOrders,
       myOrders: myOrders.slice(0, 30),
       stats,
