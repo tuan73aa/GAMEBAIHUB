@@ -1367,17 +1367,27 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
       };
     }
 
-    // Giữ yên khung giá cố định hoàn toàn (chỉ tính 1 lần lúc khởi tạo để khung nến không bao giờ nhảy lung tung)
+    // Tính khung giá dựa trên các nến đang hiển thị (có đệm an toàn để pill giá & timer không bị cắt mép)
+    const visibleForScale = renderCandles.slice(-18);
+    let visMin = Infinity, visMax = -Infinity;
+    visibleForScale.forEach(c => {
+      if (c.l < visMin) visMin = c.l;
+      if (c.h > visMax) visMax = c.h;
+    });
+    if (hasInitPrice) {
+      visMin = Math.min(visMin, displayPrice);
+      visMax = Math.max(visMax, displayPrice);
+    }
+    const rawSpan = Math.max(120, (visMax - visMin) * 1.45);
+    const targetMid = (visMin + visMax) / 2;
+    const targetMin = targetMid - rawSpan / 2;
+    const targetMax = targetMid + rawSpan / 2;
     if (typeof window._boScaleMin !== "number" || typeof window._boScaleMax !== "number") {
-      let initMin = Infinity, initMax = -Infinity;
-      renderCandles.forEach(c => {
-        if (c.l < initMin) initMin = c.l;
-        if (c.h > initMax) initMax = c.h;
-      });
-      const initRange = Math.max(160, (initMax - initMin) * 1.85);
-      const mid = (initMin + initMax) / 2;
-      window._boScaleMin = mid - initRange / 2;
-      window._boScaleMax = mid + initRange / 2;
+      window._boScaleMin = targetMin;
+      window._boScaleMax = targetMax;
+    } else {
+      window._boScaleMin += (targetMin - window._boScaleMin) * 0.08;
+      window._boScaleMax += (targetMax - window._boScaleMax) * 0.08;
     }
     const minP = window._boScaleMin;
     const maxP = window._boScaleMax;
@@ -1515,15 +1525,17 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     };
 
     ctx.fillStyle = "#2ab4a1";
-    roundRect(pillX, curY - pillH / 2, pillW, pillH, 5 * dpr);
+    roundRect(pillX, clampedCurY - pillH / 2, pillW, pillH, 5 * dpr);
     ctx.fill();
     ctx.fillStyle = "#ffffff";
     ctx.font = "bold " + (10.5 * dpr) + "px -apple-system, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText(Number(livePrice).toFixed(2), pillX + pillW / 2, curY + 4 * dpr);
+    ctx.fillText(Number(livePrice).toFixed(2), pillX + pillW / 2, clampedCurY + 4 * dpr);
 
-    // Timer pill below price pill
-    const tPillY = curY + pillH / 2 + 5 * dpr;
+    // Timer pill below price pill (giữ trong khung canvas, không bị cắt mép dưới)
+    const maxPillY = h - pillH / 2 - 4 * dpr;
+    const clampedCurY = Math.max(padTop + pillH / 2, Math.min(maxPillY - pillH - 5 * dpr, curY));
+    const tPillY = Math.min(maxPillY, clampedCurY + pillH / 2 + 5 * dpr);
     const secStr = state.timeLeft < 10 ? "0" + state.timeLeft : "" + state.timeLeft;
     ctx.fillStyle = state.phase === "BET" ? "#00cc8f" : "#2ab4a1";
     roundRect(pillX, tPillY, pillW, pillH, 5 * dpr);
@@ -1593,12 +1605,18 @@ function buildClosedSlotCandle(slotId, openPrice) {
 
 function generateCandlesUpToSlot(currentSlotId) {
   const candles = [];
-  let price = 77750 + Math.sin(currentSlotId * 0.19) * 75;
+  const baseAnchor = 77750;
+  let price = baseAnchor + Math.sin(currentSlotId * 0.19) * 35;
   const startSlot = currentSlotId - 28;
   for (let s = startSlot; s < currentSlotId; s++) {
-    const candle = buildClosedSlotCandle(s, price);
-    candles.push(candle);
-    price = candle.c;
+    const raw = buildClosedSlotCandle(s, price);
+    // Kéo nhẹ về vùng cân bằng (mean-reverting) để chuỗi nến không trôi thẳng tuột ra khỏi khung
+    const driftBack = (baseAnchor - raw.c) * 0.28;
+    const c = Number((raw.c + driftBack).toFixed(2));
+    const h = Number(Math.max(raw.h + driftBack * 0.5, raw.o, c).toFixed(2));
+    const l = Number(Math.min(raw.l + driftBack * 0.5, raw.o, c).toFixed(2));
+    candles.push({ o: raw.o, c, h, l, side: c >= raw.o ? "UP" : "DOWN" });
+    price = c;
   }
   return { candles, currentOpenPrice: price };
 }
@@ -1723,13 +1741,16 @@ export async function handleSharedBoState(request, env, helpers) {
     const base = saved ? { ...saved } : { ...candles[idx] };
     if (mergedCandles.length > 0) {
       const prevClose = mergedCandles[mergedCandles.length - 1].c;
-      if (Math.abs(base.o - prevClose) > 0.001) {
-        const diff = prevClose - base.o;
-        base.o = prevClose;
-        base.c = Number((base.c + diff).toFixed(2));
-        base.h = Number(Math.max(base.h + diff, base.o, base.c).toFixed(2));
-        base.l = Number(Math.min(base.l + diff, base.o, base.c).toFixed(2));
-      }
+      const diff = prevClose - base.o;
+      base.o = prevClose;
+      // Giữ hướng nến (UP/DOWN) nhưng kéo nhẹ về vùng 77750 nếu bị trôi xa
+      const anchorPull = (77750 - prevClose) * 0.14;
+      const body = base.c - (base.o - diff);
+      base.c = Number((prevClose + body + anchorPull).toFixed(2));
+      if (base.targetSide === "UP" && base.c <= base.o) base.c = Number((base.o + 4).toFixed(2));
+      if (base.targetSide === "DOWN" && base.c >= base.o) base.c = Number((base.o - 4).toFixed(2));
+      base.h = Number(Math.max(base.h + diff + anchorPull * 0.5, base.o, base.c).toFixed(2));
+      base.l = Number(Math.min(base.l + diff + anchorPull * 0.5, base.o, base.c).toFixed(2));
     }
     mergedCandles.push(base);
   }
