@@ -1086,9 +1086,9 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
       }
 
       const settledKey = data.settledEvent ? (data.settledEvent.slotId || data.settledEvent.roundId) : 0;
-      if (data.settledEvent && settledKey !== lastSettledRound) {
+      if (data.phase === "WAIT" && data.settledEvent && settledKey !== lastSettledRound) {
         lastSettledRound = settledKey;
-        // Khi có kết quả phiên mới, mở khoá và nhận số dư chuẩn từ server
+        // Chỉ mở khoá và cập nhật tiền thưởng / popup khi đang ở pha "Chờ kết quả"
         balanceLockUntil = 0;
         state.balance = data.balance;
         if (data.settledEvent.totalWin > 0) {
@@ -1659,6 +1659,11 @@ export async function handleSharedBoState(request, env, helpers) {
     BO_MEM_BALANCE.set(uid, { balance, ts: Date.now() });
     await setUserBalance(uid, balance, env);
     await saveBoUserData(uid, orders, stats, env);
+  }
+
+  // Đảm bảo tuyệt đối: ở pha "Hãy đặt lệnh" (BET) không bao giờ trả tiền hay gửi sự kiện chốt lệnh
+  if (phase !== "WAIT") {
+    settledEvent = null;
   }
 
   const openOrders = orders.filter((o) => o.status === "PENDING");
