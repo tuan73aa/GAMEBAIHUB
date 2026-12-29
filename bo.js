@@ -1407,8 +1407,8 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
       window._boScaleMin = targetMin;
       window._boScaleMax = targetMax;
     } else {
-      window._boScaleMin += (targetMin - window._boScaleMin) * 0.035;
-      window._boScaleMax += (targetMax - window._boScaleMax) * 0.035;
+      window._boScaleMin += (targetMin - window._boScaleMin) * 0.02;
+      window._boScaleMax += (targetMax - window._boScaleMax) * 0.02;
     }
     const minP = window._boScaleMin;
     const maxP = window._boScaleMax;
@@ -1437,8 +1437,8 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     const visibleCandles = renderCandles.slice(-18);
     const step = chartW / Math.max(18, visibleCandles.length);
     const cw = Math.max(4 * dpr, step * 0.56);
-    const easeOutCubic = t => 1 - Math.pow(1 - t, 3);
-    const slideOffsetX = (1 - easeOutCubic(slotSlideProgress)) * step;
+    const easeInOutCubic = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    const slideOffsetX = (1 - easeInOutCubic(slotSlideProgress)) * step;
 
     // Volume bars at bottom
     const volTop = h - 46 * dpr;
@@ -1577,33 +1577,48 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     const tradeView = document.getElementById("view-trade");
     if (hasInitPrice && (!tradeView || tradeView.classList.contains("active"))) {
       const nowMs = performance.now();
+      const isBadMarket = Boolean(state.flipActive);
 
-      // Phát hiện chuyển nến (slotId mới) để chạy hiệu ứng trượt ngang chậm & mượt
+      // Phát hiện chuyển nến (slotId mới) để chạy hiệu ứng trượt ngang chậm & rất mượt
       if (state.slotId && state.slotId !== lastSlotAnim) {
         if (lastSlotAnim !== 0) slotSlideProgress = 0;
         lastSlotAnim = state.slotId;
         erraticTarget = 0;
       }
       if (slotSlideProgress < 1) {
-        // Ease-out chậm rãi (~0.9s)
-        slotSlideProgress = Math.min(1, slotSlideProgress + 0.018);
+        // Trượt chậm ~1.3s với easeInOutCubic ở hàm vẽ
+        slotSlideProgress = Math.min(1, slotSlideProgress + 0.0125);
       }
 
-      // Nhịp biến động tự nhiên, giãn cách (~1.8s) và biên độ vừa phải
-      if (nowMs - erraticTimer > 1800) {
-        erraticTimer = nowMs;
-        const r = Math.random();
-        if (r < 0.14) erraticTarget = -6.5 - Math.random() * 5.5;      // nhịp hồi đỏ nhẹ
-        else if (r < 0.26) erraticTarget = +6.0 + Math.random() * 5.0; // nhịp hồi xanh nhẹ
-        else erraticTarget = (Math.random() - 0.5) * 3.0;
+      if (isBadMarket) {
+        // Thị trường xấu: biến động lên xuống mạnh và rõ rệt hơn
+        if (nowMs - erraticTimer > 650) {
+          erraticTimer = nowMs;
+          const r = Math.random();
+          if (r < 0.4) erraticTarget = -14 - Math.random() * 14;
+          else if (r < 0.8) erraticTarget = +12 + Math.random() * 12;
+          else erraticTarget = (Math.random() - 0.5) * 8;
+        }
+        erraticBias += (erraticTarget - erraticBias) * 0.14;
+      } else {
+        // Thị trường bình thường: nhảy rất chậm, êm và ổn định
+        if (nowMs - erraticTimer > 2800) {
+          erraticTimer = nowMs;
+          const r = Math.random();
+          if (r < 0.12) erraticTarget = -2.2 - Math.random() * 1.8;
+          else if (r < 0.24) erraticTarget = +2.2 + Math.random() * 1.8;
+          else erraticTarget = (Math.random() - 0.5) * 1.2;
+        }
+        erraticBias += (erraticTarget - erraticBias) * 0.025;
       }
-      erraticBias += (erraticTarget - erraticBias) * 0.04;
 
       const desired = targetPrice + erraticBias;
       const diff = desired - displayPrice;
-      const micro = Math.sin(nowMs * 0.0022) * 0.75 + Math.cos(nowMs * 0.0041) * 0.35;
-      // Nội suy chậm (low-pass) để giá không giật cục
-      displayPrice += diff * 0.055 + micro * 0.06;
+      const micro = isBadMarket
+        ? Math.sin(nowMs * 0.008) * 1.6 + Math.cos(nowMs * 0.015) * 0.9
+        : Math.sin(nowMs * 0.0014) * 0.35 + Math.cos(nowMs * 0.0026) * 0.18;
+      const lerpSpeed = isBadMarket ? 0.16 : 0.03;
+      displayPrice += diff * lerpSpeed + micro * (isBadMarket ? 0.35 : 0.04);
 
       drawChart();
     }
@@ -1783,11 +1798,14 @@ export async function handleSharedBoState(request, env, helpers) {
   const flipBoost = flipActive ? 1.55 : 1;
   const targetMove = (7 + seededRand(slotId * 5.23) * 14) * dirSign * slotProgress * flipBoost;
   // Ví dụ thị trường bất thường: đầu/giữa phiên có nhịp giật ngược chiều (pullback/whipsaw) rồi mới quay về hướng chốt
-  const erraticWave =
-    (secInSlot >= 8 && secInSlot <= 16 ? -dirSign * 7.5 * Math.sin((secInSlot - 8) * 0.35) : 0) +
-    Math.sin(nowSec * 0.45) * 1.8 +
-    Math.cos(nowSec * 0.9) * 0.9;
-  const smoothRipple = Math.sin(nowSec * 0.7) * 1.6 + Math.cos(nowSec * 1.3) * 0.7;
+  const erraticWave = flipActive
+    ? (secInSlot >= 6 && secInSlot <= 24 ? -dirSign * 14 * Math.sin((secInSlot - 6) * 0.45) : 0) +
+      Math.sin(nowSec * 1.2) * 4.5 +
+      Math.cos(nowSec * 2.1) * 2.8
+    : Math.sin(nowSec * 0.25) * 0.9 + Math.cos(nowSec * 0.5) * 0.45;
+  const smoothRipple = flipActive
+    ? Math.sin(nowSec * 1.1) * 2.2 + Math.cos(nowSec * 2.0) * 1.2
+    : Math.sin(nowSec * 0.35) * 0.65 + Math.cos(nowSec * 0.7) * 0.3;
   let currentPrice = Number((currentOpenPrice + targetMove + erraticWave + smoothRipple).toFixed(2));
   if (dirSign > 0 && currentPrice <= currentOpenPrice + 0.8) {
     currentPrice = Number((currentOpenPrice + 1.4 + Math.abs(smoothRipple) * 0.45).toFixed(2));
