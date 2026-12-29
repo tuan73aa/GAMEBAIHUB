@@ -1094,13 +1094,17 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
       state.myOrders = data.myOrders || [];
       if (data.stats) state.stats = data.stats;
 
-      // Cập nhật giá mục tiêu để nội suy mượt trên canvas (không giật về giá mở nến mới)
+      // Cập nhật giá mục tiêu để nội suy mượt trên canvas; khi sang chu kỳ 30s mới thì neo lại sát giá mở nến mới
       const incomingPrice = Number(data.currentPrice) || state.currentPrice;
+      const isNewSlot = prevSlot !== 0 && state.slotId !== 0 && prevSlot !== state.slotId;
       targetPrice = incomingPrice;
       state.currentPrice = incomingPrice;
       if (!hasInitPrice) {
         displayPrice = incomingPrice;
         hasInitPrice = true;
+      } else if (isNewSlot) {
+        const lastSeed = (data.candles && data.candles.length > 0) ? Number(data.candles[data.candles.length - 1].o) : incomingPrice;
+        displayPrice = lastSeed;
       }
 
       const settledKey = data.settledEvent ? (data.settledEvent.slotId || data.settledEvent.roundId) : 0;
@@ -1336,19 +1340,8 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     }
     ctx.restore();
 
-    // Nối liền điểm cuối (c) của nến trước với điểm mở (o) của nến sau để không bao giờ bị lệch
-    const renderCandles = candles.map((c, idx) => ({ ...c }));
-    for (let i = 1; i < renderCandles.length; i++) {
-      const prev = renderCandles[i - 1];
-      const cur = renderCandles[i];
-      if (Math.abs(cur.o - prev.c) > 0.001) {
-        const shift = prev.c - cur.o;
-        cur.o = prev.c;
-        cur.c = Number((cur.c + shift).toFixed(2));
-        cur.h = Math.max(cur.h + shift, cur.o, cur.c);
-        cur.l = Math.min(cur.l + shift, cur.o, cur.c);
-      }
-    }
+    // Sao chép nến cuối (chu kỳ 30s hiện tại) để nội suy mượt và luôn khớp màu kết quả của chu kỳ đó
+    const renderCandles = candles.slice();
     if (renderCandles.length > 0 && hasInitPrice) {
       const last = renderCandles[renderCandles.length - 1];
       const effectiveSide = state.flipActive && state.flipSide ? state.flipSide : last.targetSide;
@@ -1367,27 +1360,30 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
       };
     }
 
-    // Tính khung giá dựa trên các nến đang hiển thị (có đệm an toàn để pill giá & timer không bị cắt mép)
-    const visibleForScale = renderCandles.slice(-18);
-    let visMin = Infinity, visMax = -Infinity;
-    visibleForScale.forEach(c => {
-      if (c.l < visMin) visMin = c.l;
-      if (c.h > visMax) visMax = c.h;
-    });
-    if (hasInitPrice) {
-      visMin = Math.min(visMin, displayPrice);
-      visMax = Math.max(visMax, displayPrice);
-    }
-    const rawSpan = Math.max(120, (visMax - visMin) * 1.45);
-    const targetMid = (visMin + visMax) / 2;
-    const targetMin = targetMid - rawSpan / 2;
-    const targetMax = targetMid + rawSpan / 2;
+    // Cố định khung giá (không phóng to/thu nhỏ nhảy theo từng tick); chỉ trượt nhẹ khi nến tiến gần vạch trên/dưới
     if (typeof window._boScaleMin !== "number" || typeof window._boScaleMax !== "number") {
-      window._boScaleMin = targetMin;
-      window._boScaleMax = targetMax;
+      let initMin = Infinity, initMax = -Infinity;
+      renderCandles.forEach(c => {
+        if (c.l < initMin) initMin = c.l;
+        if (c.h > initMax) initMax = c.h;
+      });
+      const initRange = Math.max(120, (initMax - initMin) * 1.45);
+      const mid = (initMin + initMax) / 2;
+      window._boScaleMin = mid - initRange / 2;
+      window._boScaleMax = mid + initRange / 2;
     } else {
-      window._boScaleMin += (targetMin - window._boScaleMin) * 0.08;
-      window._boScaleMax += (targetMax - window._boScaleMax) * 0.08;
+      const liveC = renderCandles[renderCandles.length - 1];
+      const curSpan = window._boScaleMax - window._boScaleMin;
+      const edgePad = curSpan * 0.14;
+      if (liveC.c > window._boScaleMax - edgePad) {
+        const shift = liveC.c - (window._boScaleMax - edgePad);
+        window._boScaleMin += shift;
+        window._boScaleMax += shift;
+      } else if (liveC.c < window._boScaleMin + edgePad) {
+        const shift = (window._boScaleMin + edgePad) - liveC.c;
+        window._boScaleMin -= shift;
+        window._boScaleMax -= shift;
+      }
     }
     const minP = window._boScaleMin;
     const maxP = window._boScaleMax;
@@ -1525,17 +1521,15 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     };
 
     ctx.fillStyle = "#2ab4a1";
-    roundRect(pillX, clampedCurY - pillH / 2, pillW, pillH, 5 * dpr);
+    roundRect(pillX, curY - pillH / 2, pillW, pillH, 5 * dpr);
     ctx.fill();
     ctx.fillStyle = "#ffffff";
     ctx.font = "bold " + (10.5 * dpr) + "px -apple-system, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText(Number(livePrice).toFixed(2), pillX + pillW / 2, clampedCurY + 4 * dpr);
+    ctx.fillText(Number(livePrice).toFixed(2), pillX + pillW / 2, curY + 4 * dpr);
 
-    // Timer pill below price pill (giữ trong khung canvas, không bị cắt mép dưới)
-    const maxPillY = h - pillH / 2 - 4 * dpr;
-    const clampedCurY = Math.max(padTop + pillH / 2, Math.min(maxPillY - pillH - 5 * dpr, curY));
-    const tPillY = Math.min(maxPillY, clampedCurY + pillH / 2 + 5 * dpr);
+    // Timer pill below price pill
+    const tPillY = curY + pillH / 2 + 5 * dpr;
     const secStr = state.timeLeft < 10 ? "0" + state.timeLeft : "" + state.timeLeft;
     ctx.fillStyle = state.phase === "BET" ? "#00cc8f" : "#2ab4a1";
     roundRect(pillX, tPillY, pillW, pillH, 5 * dpr);
@@ -1577,7 +1571,6 @@ const BO_MEM_HISTORY = [];       // array of "UP" | "DOWN"
 let BO_LAST_SETTLED_ROUND = 0;
 
 const BO_MEM_BALANCE = new Map();
-const BO_SLOT_CANDLES = new Map(); // slotId -> { slotId, o, c, h, l, targetSide, flipped, finalized }
 // Mỗi chu kỳ 30s (1 slot = 30s) là 1 cây nến riêng biệt.
 // Khi hết 30s, nến của chu kỳ đó chốt cứng (close) và kết quả (UP = xanh, DOWN = đỏ)
 // luôn khớp tuyệt đối với hướng nến (c > o => UP xanh, c < o => DOWN đỏ).
@@ -1605,18 +1598,12 @@ function buildClosedSlotCandle(slotId, openPrice) {
 
 function generateCandlesUpToSlot(currentSlotId) {
   const candles = [];
-  const baseAnchor = 77750;
-  let price = baseAnchor + Math.sin(currentSlotId * 0.19) * 35;
+  let price = 77750 + Math.sin(currentSlotId * 0.19) * 75;
   const startSlot = currentSlotId - 28;
   for (let s = startSlot; s < currentSlotId; s++) {
-    const raw = buildClosedSlotCandle(s, price);
-    // Kéo nhẹ về vùng cân bằng (mean-reverting) để chuỗi nến không trôi thẳng tuột ra khỏi khung
-    const driftBack = (baseAnchor - raw.c) * 0.28;
-    const c = Number((raw.c + driftBack).toFixed(2));
-    const h = Number(Math.max(raw.h + driftBack * 0.5, raw.o, c).toFixed(2));
-    const l = Number(Math.min(raw.l + driftBack * 0.5, raw.o, c).toFixed(2));
-    candles.push({ o: raw.o, c, h, l, side: c >= raw.o ? "UP" : "DOWN" });
-    price = c;
+    const candle = buildClosedSlotCandle(s, price);
+    candles.push(candle);
+    price = candle.c;
   }
   return { candles, currentOpenPrice: price };
 }
@@ -1678,26 +1665,12 @@ export async function handleSharedBoState(request, env, helpers) {
 
   ensureHistory(slotId);
 
+  // Lưu map nến đã chốt theo slotId trong bộ nhớ để mọi lệnh đặt ở slotId đều đối chiếu đúng 1 cây nến đó
+  const slotCandleMap = new Map();
   const { candles, currentOpenPrice } = generateCandlesUpToSlot(slotId);
   const startSlot = slotId - 28;
-
-  // Chốt cứng cây nến của slot trước đó nếu chưa có (tránh đổi màu khi sang slot mới)
-  const prevSlotId = slotId - 1;
-  if (!BO_SLOT_CANDLES.has(prevSlotId)) {
-    const prevOpen = generateCandlesUpToSlot(prevSlotId).currentOpenPrice;
-    const built = buildClosedSlotCandle(prevSlotId, prevOpen);
-    BO_SLOT_CANDLES.set(prevSlotId, {
-      slotId: prevSlotId,
-      o: built.o,
-      c: built.c,
-      h: built.h,
-      l: built.l,
-      targetSide: built.side,
-      flipped: false,
-      finalized: true,
-    });
-  } else {
-    BO_SLOT_CANDLES.get(prevSlotId).finalized = true;
+  for (let i = 0; i < candles.length; i++) {
+    slotCandleMap.set(startSlot + i, candles[i]);
   }
 
   const { orders, stats } = await getBoUserData(uid, env);
@@ -1735,48 +1708,17 @@ export async function handleSharedBoState(request, env, helpers) {
     currentPrice = Number((currentOpenPrice - 1.4 - Math.abs(smoothRipple) * 0.45).toFixed(2));
   }
 
-  // Nối chuỗi candles với các cây nến đã chốt trong BO_SLOT_CANDLES và đảm bảo đầu nến sau == cuối nến trước
-  const mergedCandles = [];
-  for (let idx = 0; idx < candles.length; idx++) {
-    const sId = startSlot + idx;
-    const saved = BO_SLOT_CANDLES.get(sId);
-    const base = saved ? { ...saved } : { ...candles[idx] };
-    if (mergedCandles.length > 0) {
-      const prevClose = mergedCandles[mergedCandles.length - 1].c;
-      const diff = prevClose - base.o;
-      base.o = prevClose;
-      // Giữ hướng nến (UP/DOWN) nhưng kéo nhẹ về vùng 77750 nếu bị trôi xa
-      const anchorPull = (77750 - prevClose) * 0.14;
-      const body = base.c - (base.o - diff);
-      base.c = Number((prevClose + body + anchorPull).toFixed(2));
-      if (base.targetSide === "UP" && base.c <= base.o) base.c = Number((base.o + 4).toFixed(2));
-      if (base.targetSide === "DOWN" && base.c >= base.o) base.c = Number((base.o - 4).toFixed(2));
-      base.h = Number(Math.max(base.h + diff + anchorPull * 0.5, base.o, base.c).toFixed(2));
-      base.l = Number(Math.min(base.l + diff + anchorPull * 0.5, base.o, base.c).toFixed(2));
-    }
-    mergedCandles.push(base);
-  }
-
-  const prevClosedForActive = mergedCandles.length > 0 ? mergedCandles[mergedCandles.length - 1].c : Number(currentOpenPrice.toFixed(2));
-  const existingActive = BO_SLOT_CANDLES.get(slotId);
-  const activeOpen = prevClosedForActive;
   const activeCandle = {
     slotId,
-    o: activeOpen,
+    o: Number(currentOpenPrice.toFixed(2)),
     c: currentPrice,
-    h: Number(Math.max(existingActive ? existingActive.h : activeOpen, activeOpen, currentPrice, activeOpen + (flipActive ? 6.5 : 2.8)).toFixed(2)),
-    l: Number(Math.min(existingActive ? existingActive.l : activeOpen, activeOpen, currentPrice, activeOpen - (flipActive ? 6.5 : 2.8)).toFixed(2)),
+    h: Number((Math.max(currentOpenPrice, currentPrice) + (flipActive ? 6.5 : 2.8)).toFixed(2)),
+    l: Number((Math.min(currentOpenPrice, currentPrice) - (flipActive ? 6.5 : 2.8)).toFixed(2)),
     targetSide: slotSide,
-    flipped: flipActive || Boolean(existingActive && existingActive.flipped),
-    finalized: false,
+    flipped: flipActive,
   };
-  BO_SLOT_CANDLES.set(slotId, activeCandle);
-  mergedCandles.push(activeCandle);
-
-  // Dọn map cũ cho nhẹ RAM
-  for (const key of BO_SLOT_CANDLES.keys()) {
-    if (key < slotId - 80) BO_SLOT_CANDLES.delete(key);
-  }
+  candles.push(activeCandle);
+  slotCandleMap.set(slotId, activeCandle);
   let balance = await getUserBalance(uid, config, env);
   const memBal = BO_MEM_BALANCE.get(uid);
   if (memBal && Date.now() - memBal.ts < 15000) {
@@ -1793,11 +1735,10 @@ export async function handleSharedBoState(request, env, helpers) {
     // Chỉ thanh toán khi cây nến "Chờ kết quả" (resultSlot) đã chốt xong.
     // Khi hết thời gian đặt lệnh (slotId === orderSlot + 1) chỉ chốt nến đặt cược, KHÔNG thanh toán tiền.
     if (o.status === "PENDING" && resultSlot < slotId) {
-      let closedCandle = BO_SLOT_CANDLES.get(resultSlot);
+      let closedCandle = slotCandleMap.get(resultSlot);
       if (!closedCandle) {
         const prevOpen = generateCandlesUpToSlot(resultSlot).currentOpenPrice;
-        const built = buildClosedSlotCandle(resultSlot, prevOpen);
-        closedCandle = { o: built.o, c: built.c, targetSide: built.side };
+        closedCandle = buildClosedSlotCandle(resultSlot, prevOpen);
       }
       const resSide = closedCandle.c >= closedCandle.o ? "UP" : "DOWN";
       if (o.side === resSide) {
@@ -1850,8 +1791,8 @@ export async function handleSharedBoState(request, env, helpers) {
       currentPrice,
       flipActive,
       flipSide,
-      candles: mergedCandles,
-      history: mergedCandles.slice(0, -1).map((c) => (c.c >= c.o ? "UP" : "DOWN")).slice(-60),
+      candles,
+      history: candles.slice(0, -1).map((c) => (c.c >= c.o ? "UP" : "DOWN")).slice(-60),
       openOrders,
       myOrders: myOrders.slice(0, 30),
       stats,
