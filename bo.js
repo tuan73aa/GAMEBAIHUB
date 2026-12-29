@@ -1725,7 +1725,7 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
       visMin = 77680;
       visMax = 77820;
     }
-    const rawSpan = Math.max(120, (visMax - visMin) * 1.45);
+    const rawSpan = Math.max(90, (visMax - visMin) * 1.85);
     const targetMid = (visMin + visMax) / 2;
     const targetMin = targetMid - rawSpan / 2;
     const targetMax = targetMid + rawSpan / 2;
@@ -1733,8 +1733,8 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
       window._boScaleMin = targetMin;
       window._boScaleMax = targetMax;
     } else {
-      window._boScaleMin += (targetMin - window._boScaleMin) * 0.008;
-      window._boScaleMax += (targetMax - window._boScaleMax) * 0.008;
+      window._boScaleMin += (targetMin - window._boScaleMin) * 0.14;
+      window._boScaleMax += (targetMax - window._boScaleMax) * 0.14;
     }
     const minP = window._boScaleMin;
     const maxP = window._boScaleMax;
@@ -1947,14 +1947,11 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
         erraticBias += (erraticTarget - erraticBias) * 0.022;
       }
 
-      const desired = targetPrice + erraticBias + lateTurnWave;
+      const desired = targetPrice + erraticBias * 0.35 + lateTurnWave * 0.35;
       const diff = desired - displayPrice;
-      const micro = isBadMarket
-        ? Math.sin(nowMs * 0.0022) * 0.65 + Math.cos(nowMs * 0.0038) * 0.35
-        : Math.sin(nowMs * 0.0014) * 0.35 + Math.cos(nowMs * 0.0026) * 0.18;
-      // Giữ tốc độ bám giá chậm cả khi thị trường xấu để tránh cảm giác giật/lừa đảo
-      const lerpSpeed = slotSlideProgress < 1 ? 0.014 : (isBadMarket ? 0.028 : 0.018);
-      displayPrice += diff * lerpSpeed + micro * (isBadMarket ? 0.12 : 0.04);
+      const micro = Math.sin(nowMs * 0.0018) * 0.22;
+      const lerpSpeed = slotSlideProgress < 1 ? 0.08 : 0.12;
+      displayPrice += diff * lerpSpeed + micro * 0.05;
 
       drawChart();
     }
@@ -2335,9 +2332,7 @@ export async function handleSharedBoState(request, env, helpers) {
   if (changed) {
     BO_MEM_BALANCE.set(uid, { balance, ts: Date.now() });
     await setUserBalance(uid, balance, env);
-    const resultSlot = slotId % 2 === 0 ? slotId + 1 : slotId;
-  recordSlotPoolOrder(resultSlot, uid, side, amount);
-  await saveBoUserData(uid, orders, stats, env);
+    await saveBoUserData(uid, orders, stats, env);
   }
 
   const openOrders = orders.filter((o) => o.status === "PENDING");
