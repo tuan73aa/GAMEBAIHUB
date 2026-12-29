@@ -1393,10 +1393,12 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
       offlineCount = 0;
       setOnlineStatus(true);
 
-      // Chống tiền nhảy lung tung: chỉ bỏ qua data.balance nếu vừa đặt lệnh trong 4s và CHƯA có settledEvent mới
       const now = Date.now();
       const settledKeyNow = data.settledEvent ? (data.settledEvent.slotId || data.settledEvent.roundId) : 0;
       const hasNewSettlement = Boolean(data.settledEvent && settledKeyNow !== lastSettledRound);
+      if (hasNewSettlement) {
+        balanceLockUntil = 0;
+      }
       if (!isPlacingBet && (now >= balanceLockUntil || hasNewSettlement)) {
         if (typeof data.balance === "number" && !Number.isNaN(data.balance)) {
           state.balance = data.balance;
@@ -1486,7 +1488,7 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
       if (data.ok) {
         state.balance = data.balance;
         // Khoá số dư trong 4s để tránh KV trả lại số cũ trong lúc đang đồng bộ
-        balanceLockUntil = Date.now() + 4000;
+        balanceLockUntil = Date.now() + 2000;
         syncSeq++;
         lastAppliedSeq = syncSeq;
         showToast((side === "UP" ? "🟢 MUA " : "🔴 BÁN ") + fmt(amount) + " thành công!");
@@ -1698,7 +1700,11 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
       const last = renderCandles[renderCandles.length - 1];
       const effectiveSide = state.flipActive && state.flipSide ? state.flipSide : last.targetSide;
       let liveC = displayPrice;
-      // Không ép giật cứng ở giây cuối: để nến quay xe tự nhiên theo nhịp mượt
+      if (effectiveSide === "UP" && liveC <= last.o) {
+        liveC = Number((last.o + 0.6).toFixed(2));
+      } else if (effectiveSide === "DOWN" && liveC >= last.o) {
+        liveC = Number((last.o - 0.6).toFixed(2));
+      }
       renderCandles[renderCandles.length - 1] = {
         o: last.o,
         c: liveC,
@@ -2222,10 +2228,10 @@ export async function handleSharedBoState(request, env, helpers) {
     ? Math.sin(nowSec * 0.4) * 0.8 + Math.cos(nowSec * 0.75) * 0.45
     : Math.sin(nowSec * 0.35) * 0.6 + Math.cos(nowSec * 0.7) * 0.28;
   let currentPrice = Number((currentOpenPrice + targetMove + erraticWave + smoothRipple).toFixed(2));
-  if (dirSign > 0 && currentPrice <= currentOpenPrice + 0.8) {
-    currentPrice = Number((currentOpenPrice + 1.4 + Math.abs(smoothRipple) * 0.45).toFixed(2));
-  } else if (dirSign < 0 && currentPrice >= currentOpenPrice - 0.8) {
-    currentPrice = Number((currentOpenPrice - 1.4 - Math.abs(smoothRipple) * 0.45).toFixed(2));
+  if (dirSign > 0 && currentPrice <= currentOpenPrice + 1.2) {
+    currentPrice = Number((currentOpenPrice + 1.8 + Math.abs(smoothRipple) * 0.45).toFixed(2));
+  } else if (dirSign < 0 && currentPrice >= currentOpenPrice - 1.2) {
+    currentPrice = Number((currentOpenPrice - 1.8 - Math.abs(smoothRipple) * 0.45).toFixed(2));
   }
 
   // Nối chuỗi candles với các cây nến đã chốt trong BO_SLOT_CANDLES và đảm bảo đầu nến sau == cuối nến trước
@@ -2253,6 +2259,14 @@ export async function handleSharedBoState(request, env, helpers) {
   const prevClosedForActive = mergedCandles.length > 0 ? mergedCandles[mergedCandles.length - 1].c : Number(currentOpenPrice.toFixed(2));
   const existingActive = BO_SLOT_CANDLES.get(slotId);
   const activeOpen = prevClosedForActive;
+  const priceDelta = currentPrice - currentOpenPrice;
+  let syncedPrice = Number((activeOpen + priceDelta).toFixed(2));
+  if (slotSide === "UP" && syncedPrice <= activeOpen + 1.0) {
+    syncedPrice = Number((activeOpen + 1.6 + Math.abs(smoothRipple) * 0.4).toFixed(2));
+  } else if (slotSide === "DOWN" && syncedPrice >= activeOpen - 1.0) {
+    syncedPrice = Number((activeOpen - 1.6 - Math.abs(smoothRipple) * 0.4).toFixed(2));
+  }
+  currentPrice = syncedPrice;
   const activeCandle = {
     slotId,
     o: activeOpen,
@@ -2323,9 +2337,7 @@ export async function handleSharedBoState(request, env, helpers) {
 
   if (BO_LAST_SETTLED_ROUND !== slotId) {
     BO_LAST_SETTLED_ROUND = slotId;
-    const prevOpen = generateCandlesUpToSlot(slotId - 1).currentOpenPrice;
-    const prevCandle = buildClosedSlotCandle(slotId - 1, prevOpen);
-    BO_MEM_HISTORY.push(prevCandle.c >= prevCandle.o ? "UP" : "DOWN");
+    BO_MEM_HISTORY.push(prevAutoSide);
     if (BO_MEM_HISTORY.length > 60) BO_MEM_HISTORY.shift();
   }
 
