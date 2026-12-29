@@ -6,40 +6,30 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>WINDEFI - BTC/USD Binary Options</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   :root {
-    --bg-main: #0e111d;
-    --bg-header: #161a29;
-    --bg-card: #181c2b;
-    --bg-btn-dark: #252b3d;
-    --green: #00cc8f;
-    --green-dark: #00a875;
-    --teal: #2ab4a1;
-    --red: #ff475e;
-    --red-dark: #e03148;
-    --cyan-line: #00c4c4;
-    --pink-line: #d63c77;
+    --bg-main: #0b0e18;
+    --bg-card: #131826;
+    --bg-panel: #1a2033;
+    --green: #00d285;
+    --green-dark: #009e63;
+    --red: #ff3b5c;
+    --red-dark: #c92440;
+    --blue: #2f55ff;
     --text-main: #ffffff;
-    --text-muted: #8b93ab;
-    --border: #23293d;
+    --text-muted: #8b95b0;
+    --border: #232b42;
     --gold: #f7931a;
   }
-  * {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-    -webkit-tap-highlight-color: transparent;
-    user-select: none;
-  }
-  html, body {
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
+  body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     background: var(--bg-main);
     color: var(--text-main);
-    height: 100%;
-    height: 100dvh;
+    height: 100vh;
     width: 100vw;
     overflow: hidden;
     display: flex;
@@ -48,116 +38,62 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
 
   /* HEADER */
   .header {
-    height: 58px;
-    background: var(--bg-header);
-    border-bottom: 1px solid rgba(255,255,255,0.05);
+    height: 56px;
+    background: #141928;
+    border-bottom: 1px solid var(--border);
     display: flex;
     align-items: center;
     justify-content: space-between;
     padding: 0 12px;
     flex-shrink: 0;
     z-index: 20;
-    gap: 8px;
   }
+  .header-left { display: flex; align-items: center; gap: 10px; }
   .menu-btn {
-    background: none;
-    border: none;
-    color: #fff;
-    cursor: pointer;
-    width: 34px;
-    height: 34px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    background: none; border: none; color: #fff; font-size: 22px; cursor: pointer;
+    width: 34px; height: 34px; display: flex; align-items: center; justify-content: center;
     border-radius: 8px;
-    flex-shrink: 0;
   }
   .menu-btn:active { background: rgba(255,255,255,0.08); }
-
   .prize-pool {
-    background: linear-gradient(90deg, #4b2393 0%, #68289c 100%);
-    border: 1px solid rgba(168, 120, 255, 0.35);
-    border-radius: 8px;
-    padding: 4px 10px 4px 6px;
+    background: linear-gradient(135deg, #2d1b4e, #1a1f36);
+    border: 1px solid #593399;
+    border-radius: 10px;
+    padding: 3px 10px;
     display: flex;
     align-items: center;
     gap: 6px;
-    box-shadow: 0 2px 10px rgba(75, 35, 147, 0.35);
-    flex-shrink: 0;
   }
-  .prize-icon {
-    width: 28px;
-    height: 28px;
-    border-radius: 6px;
-    background: rgba(255,255,255,0.12);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 16px;
-  }
-  .prize-info { display: flex; flex-direction: column; line-height: 1.15; }
-  .prize-label { font-size: 10px; color: #e2d4ff; font-weight: 500; }
-  .prize-val {
-    font-size: 14px;
-    font-weight: 800;
-    color: #ffb84d;
-    letter-spacing: 0.2px;
-  }
+  .prize-icon { font-size: 18px; }
+  .prize-info { display: flex; flex-direction: column; line-height: 1.1; }
+  .prize-label { font-size: 9px; color: #c7b8ea; }
+  .prize-val { font-size: 12px; font-weight: 800; color: #ff5ca8; }
 
   .balance-box {
-    background: #232838;
-    border: 1px solid rgba(255,255,255,0.08);
-    border-radius: 8px;
-    padding: 4px 8px 4px 10px;
+    background: #232a3f;
+    border: 1px solid #353f5e;
+    border-radius: 10px;
+    padding: 4px 10px;
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    min-width: 118px;
-    flex: 1;
-    max-width: 155px;
-    cursor: pointer;
+    flex-direction: column;
+    align-items: flex-end;
+    line-height: 1.15;
+    min-width: 112px;
   }
-  .bal-text { display: flex; flex-direction: column; line-height: 1.15; overflow: hidden; }
-  .bal-label { font-size: 10px; color: #b4bed6; white-space: nowrap; }
-  .bal-val { font-size: 14px; font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .bal-chevron {
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    background: rgba(255,255,255,0.18);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-  }
+  .bal-label { font-size: 9px; color: var(--text-muted); }
+  .bal-val { font-size: 13px; font-weight: 800; color: #fff; }
 
-  .bell-btn {
-    background: none;
-    border: none;
-    color: #d8deef;
-    width: 34px;
-    height: 34px;
+  .close-btn {
+    background: rgba(255,59,92,0.15);
+    border: 1px solid rgba(255,59,92,0.4);
+    color: #ff5c77;
+    width: 32px; height: 32px;
     border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    font-size: 16px; font-weight: bold;
+    display: flex; align-items: center; justify-content: center;
     cursor: pointer;
-    position: relative;
-    flex-shrink: 0;
+    margin-left: 6px;
   }
-  .bell-btn:active { background: rgba(255,255,255,0.08); }
-  .conn-dot {
-    position: absolute;
-    top: 6px;
-    right: 6px;
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--green);
-    border: 1px solid var(--bg-header);
-  }
-  .conn-dot.offline { background: var(--red); }
 
   /* SIDEBAR DRAWER */
   .drawer-overlay {
@@ -166,8 +102,8 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
   }
   .drawer-overlay.active { display: block; }
   .drawer {
-    position: fixed; top: 0; left: 0; bottom: 0; width: 245px;
-    background: #141826; border-right: 1px solid var(--border);
+    position: fixed; top: 0; left: 0; bottom: 0; width: 240px;
+    background: #131826; border-right: 1px solid var(--border);
     z-index: 60; padding: 18px 12px;
     transform: translateX(-100%); transition: transform 0.22s ease;
     display: flex; flex-direction: column; gap: 8px;
@@ -185,7 +121,7 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     cursor: pointer; border: none; background: transparent; text-align: left;
   }
   .nav-item.active, .nav-item:active { background: #1f273d; color: #fff; }
-  .nav-item.active { border-left: 3px solid var(--teal); }
+  .nav-item.active { border-left: 3px solid var(--red); }
 
   /* MAIN VIEWS */
   .views-wrap { flex: 1; position: relative; overflow: hidden; }
@@ -196,335 +132,154 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
   }
   .view.active { display: flex; }
 
-  /* CHART AREA */
-  .chart-wrap {
-    flex: 1;
-    min-height: 220px;
-    position: relative;
-    background: radial-gradient(circle at 50% 45%, #161c2e 0%, #0e111d 75%);
-    overflow: hidden;
+  /* TRADE VIEW */
+  .pair-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 12px 4px;
+    flex-shrink: 0;
   }
   .pair-badge {
-    position: absolute;
-    top: 10px;
-    left: 12px;
-    background: rgba(31, 37, 56, 0.92);
-    border: 1px solid rgba(255,255,255,0.08);
-    border-radius: 6px;
-    padding: 5px 10px;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 13px;
-    font-weight: 800;
-    z-index: 5;
+    background: #1a2135; border: 1px solid var(--border);
+    border-radius: 8px; padding: 5px 10px;
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; font-weight: 700;
   }
   .btc-icon {
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    background: var(--gold);
-    color: #fff;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 11px;
-    font-weight: 900;
+    width: 18px; height: 18px; border-radius: 50%;
+    background: var(--gold); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 900;
   }
+  .phase-pill {
+    font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 20px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .phase-pill.bet { background: rgba(0,210,133,0.16); color: var(--green); border: 1px solid rgba(0,210,133,0.4); }
+  .phase-pill.wait { background: rgba(255,59,92,0.16); color: var(--red); border: 1px solid rgba(255,59,92,0.4); }
 
-  /* VERTICAL SENTIMENT BAR ON LEFT OF CHART */
-  .v-sentiment {
-    position: absolute;
-    left: 12px;
-    top: 66px;
-    bottom: 34px;
-    width: 34px;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: space-between;
-    z-index: 4;
-    pointer-events: none;
+  .chart-wrap {
+    flex: 1; min-height: 210px; position: relative; padding: 0 4px;
   }
-  .vs-pct {
-    font-size: 11px;
-    font-weight: 700;
-    line-height: 1;
-    margin-bottom: 4px;
-  }
-  .vs-pct.up { color: var(--green); }
-  .vs-pct.down { color: var(--red); margin-bottom: 0; margin-top: 4px; }
-  .vs-track {
-    flex: 1;
-    width: 6px;
-    border-radius: 4px;
-    overflow: hidden;
-    background: var(--red);
-    display: flex;
-    flex-direction: column;
-  }
-  .vs-fill-up {
-    width: 100%;
-    background: var(--green);
-    transition: height 0.5s ease;
-  }
+  canvas#candleChart { width: 100%; height: 100%; display: block; }
 
-  canvas#candleChart {
-    width: 100%;
-    height: 100%;
-    display: block;
+  /* SENTIMENT BAR */
+  .sentiment-wrap {
+    display: flex; align-items: center; gap: 6px; padding: 2px 12px 4px;
+    font-size: 10px; font-weight: 700; flex-shrink: 0;
   }
+  .sent-bar { flex: 1; height: 5px; background: var(--red); border-radius: 4px; overflow: hidden; }
+  .sent-fill { height: 100%; background: var(--green); transition: width 0.5s; }
 
   /* TABS: INDICATORS / LAST RESULTS */
   .tabs-bar {
-    display: flex;
-    align-items: center;
-    gap: 20px;
-    padding: 4px 14px 0;
-    border-top: 1px solid rgba(255,255,255,0.04);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 4px 12px; border-top: 1px solid var(--border);
     flex-shrink: 0;
   }
+  .tabs-left { display: flex; gap: 16px; }
   .tab-btn {
-    background: none;
-    border: none;
-    color: var(--text-muted);
-    font-size: 14px;
-    font-weight: 600;
-    padding: 8px 2px 7px;
-    cursor: pointer;
+    background: none; border: none; color: var(--text-muted);
+    font-size: 12px; font-weight: 700; padding: 4px 0; cursor: pointer;
     border-bottom: 2px solid transparent;
-    transition: color 0.15s, border-color 0.15s;
   }
-  .tab-btn.active {
-    color: #fff;
-    font-weight: 700;
-    border-bottom-color: var(--teal);
-  }
+  .tab-btn.active { color: #fff; border-bottom-color: var(--red); }
+  .tabs-stats { display: flex; gap: 10px; font-size: 11px; font-weight: 700; }
+  .stat-up { color: var(--green); }
+  .stat-down { color: var(--red); }
 
-  .tab-panel {
-    height: 118px;
-    padding: 8px 8px 4px;
-    flex-shrink: 0;
-    overflow: hidden;
-  }
-
-  /* GAUGES */
-  .gauges-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-    height: 100%;
-    gap: 2px;
-  }
-  .gauge-box {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 3px;
-  }
-  .gauge-box.center {
-    flex: 1.2;
-  }
-  .gauge-title {
-    font-size: 11px;
-    color: #e6ebf7;
-    font-weight: 500;
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    white-space: nowrap;
-  }
-  .q-help {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 15px;
-    height: 15px;
-    border-radius: 50%;
-    border: 1px solid #9aa3ba;
-    color: #9aa3ba;
-    font-size: 9px;
-    font-weight: 600;
-  }
-  .gauge-svg {
-    width: 100%;
-    max-width: 102px;
-    height: 54px;
-    display: block;
-    overflow: visible;
-  }
-  .gauge-box.center .gauge-svg {
-    max-width: 124px;
-    height: 66px;
-  }
-  .gauge-needle-g {
-    will-change: transform;
-  }
-  .gauge-val {
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 0.3px;
-    color: #ffffff;
-    text-transform: uppercase;
-    margin-top: 1px;
-  }
-
-  /* LAST RESULTS GRID (CLEAN & BALANCED 3 BLOCKS OF 4x5) */
-  .results-stats {
-    display: flex;
-    justify-content: flex-end;
-    align-items: center;
-    gap: 16px;
-    font-size: 12px;
-    font-weight: 800;
-    margin-bottom: 6px;
-    padding-right: 2px;
-  }
-  .stat-up { color: var(--green); display: inline-flex; align-items: center; gap: 4px; }
-  .stat-down { color: var(--red); display: inline-flex; align-items: center; gap: 4px; }
-  .results-groups {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 18px;
-    width: 100%;
-    padding: 2px 0 4px;
-  }
-  .res-block {
+  .tab-panel { height: 82px; padding: 6px 12px; flex-shrink: 0; overflow: hidden; }
+  .results-grid {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    column-gap: 6px;
-    row-gap: 5px;
-    flex: 1;
-    max-width: 112px;
+    grid-template-columns: repeat(15, 1fr);
+    gap: 5px;
+    height: 100%;
+    align-content: center;
   }
   .dot {
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    margin: 0 auto;
-    background: #22283d;
+    width: 14px; height: 14px; border-radius: 50%; margin: 0 auto;
+    background: #232b42;
   }
-  .dot.UP { background: var(--green); box-shadow: 0 0 5px rgba(0,204,143,0.35); }
-  .dot.DOWN { background: var(--red); box-shadow: 0 0 5px rgba(255,71,94,0.35); }
+  .dot.UP { background: var(--green); box-shadow: 0 0 6px rgba(0,210,133,0.4); }
+  .dot.DOWN { background: var(--red); box-shadow: 0 0 6px rgba(255,59,92,0.4); }
+
+  .gauges-row {
+    display: flex; justify-content: space-around; align-items: center; height: 100%;
+  }
+  .gauge-box { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .gauge-title { font-size: 10px; color: var(--text-muted); }
+  .gauge-arc {
+    width: 72px; height: 36px; border-radius: 72px 72px 0 0;
+    border: 6px solid #262e45; border-bottom: none;
+    position: relative; overflow: hidden;
+    background: linear-gradient(90deg, rgba(255,59,92,0.25), rgba(255,200,0,0.15), rgba(0,210,133,0.25));
+  }
+  .gauge-needle {
+    position: absolute; bottom: 0; left: 50%;
+    width: 2px; height: 30px; background: #fff;
+    transform-origin: bottom center;
+    transition: transform 0.6s ease;
+  }
+  .gauge-val { font-size: 10px; font-weight: 800; letter-spacing: 0.4px; }
 
   /* BET CONTROLS */
   .controls {
-    background: var(--bg-main);
-    padding: 6px 12px max(12px, env(safe-area-inset-bottom));
+    background: #141928;
+    border-top: 1px solid var(--border);
+    padding: 8px 12px 12px;
     flex-shrink: 0;
   }
   .profit-line {
-    text-align: center;
-    font-size: 14px;
-    color: #e6ebf7;
-    margin-bottom: 8px;
-    font-weight: 500;
+    text-align: center; font-size: 12px; color: var(--text-muted); margin-bottom: 6px;
   }
-  .profit-line .rate {
-    color: var(--red);
-    font-weight: 800;
-    margin: 0 4px;
-  }
-  .profit-line .payout {
-    color: var(--green);
-    font-weight: 800;
-    font-size: 16px;
-    margin-left: 4px;
-  }
+  .profit-line .rate { color: var(--red); font-weight: 800; margin: 0 4px; }
+  .profit-line .payout { color: var(--green); font-weight: 800; }
 
   .amount-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 10px;
+    display: flex; align-items: center; gap: 8px; margin-bottom: 6px;
   }
   .amt-btn {
-    width: 68px;
-    height: 44px;
-    border-radius: 8px;
-    background: var(--bg-btn-dark);
-    border: 1px solid rgba(255,255,255,0.06);
-    color: #fff;
-    font-size: 22px;
-    font-weight: 500;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    width: 44px; height: 38px; border-radius: 8px;
+    background: #232a3f; border: 1px solid #353f5e;
+    color: #fff; font-size: 20px; font-weight: bold; cursor: pointer;
   }
-  .amt-btn:active { background: #323a52; }
-  .amt-input-wrap {
-    flex: 1;
-    height: 44px;
-    border-radius: 8px;
-    background: #ffffff;
-    display: flex;
-    align-items: center;
-    padding: 0 12px;
-  }
-  .amt-prefix {
-    color: #111827;
-    font-size: 16px;
-    font-weight: 700;
-    margin-right: 4px;
-  }
+  .amt-btn:active { background: #313b57; }
   .amt-input {
-    width: 100%;
-    height: 100%;
-    border: none;
-    background: transparent;
-    color: #111827;
-    font-size: 17px;
-    font-weight: 700;
+    flex: 1; height: 38px; border-radius: 8px;
+    background: #6c7280; border: none; color: #fff;
+    font-size: 16px; font-weight: 800; text-align: center;
     outline: none;
   }
+  .quick-amts {
+    display: flex; gap: 6px; margin-bottom: 8px;
+  }
+  .q-btn {
+    flex: 1; padding: 5px 0; border-radius: 6px;
+    background: #1e2538; border: 1px solid #2e3854;
+    color: #d0d7eb; font-size: 11px; font-weight: 700; cursor: pointer;
+  }
+  .q-btn:active { background: var(--blue); border-color: var(--blue); }
 
   .action-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
+    display: flex; align-items: center; gap: 8px;
   }
   .trade-btn {
-    flex: 1;
-    height: 54px;
-    border: none;
-    border-radius: 10px;
-    color: #fff;
-    font-size: 17px;
-    font-weight: 800;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
+    flex: 1; height: 48px; border: none; border-radius: 10px;
+    color: #fff; font-size: 16px; font-weight: 800;
+    cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;
     transition: transform 0.1s, opacity 0.2s;
   }
   .trade-btn:active { transform: scale(0.97); }
   .trade-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-  .btn-sell {
-    background: var(--red);
-    box-shadow: 0 4px 14px rgba(255, 71, 94, 0.28);
-  }
-  .btn-buy {
-    background: var(--green);
-    box-shadow: 0 4px 14px rgba(0, 204, 143, 0.28);
-  }
+  .btn-sell { background: linear-gradient(180deg, #ff4765, #d42644); }
+  .btn-buy { background: linear-gradient(180deg, #00e08e, #00a86b); }
   .timer-center {
-    width: 112px;
-    height: 54px;
-    border-radius: 10px;
-    background: var(--bg-btn-dark);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    line-height: 1.2;
-    flex-shrink: 0;
+    width: 92px; height: 48px; border-radius: 10px;
+    background: #1c2336; border: 1px solid var(--border);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    line-height: 1.15;
   }
-  .t-label { font-size: 12px; color: #d6dcef; font-weight: 500; }
-  .t-sec { font-size: 17px; font-weight: 800; color: #fff; }
+  .t-label { font-size: 10px; color: var(--text-muted); font-weight: 600; }
+  .t-sec { font-size: 15px; font-weight: 900; color: #fff; }
 
   /* STATS VIEW */
   .stats-page { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
@@ -534,7 +289,7 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
   }
   .donut-wrap {
     width: 150px; height: 150px; border-radius: 50%;
-    border: 14px solid #2f55ff;
+    border: 14px solid var(--blue);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
   }
   .donut-label { font-size: 12px; color: #fff; margin-bottom: 4px; }
@@ -543,7 +298,7 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
   .legend-item { display: flex; align-items: center; justify-content: space-between; font-size: 14px; }
   .l-left { display: flex; align-items: center; gap: 8px; }
   .l-ring { width: 14px; height: 14px; border-radius: 50%; border: 2px solid; }
-  .l-ring.win { border-color: #2f55ff; }
+  .l-ring.win { border-color: var(--blue); }
   .l-ring.draw { border-color: #8b95b0; }
   .l-ring.lose { border-color: var(--red); }
   .big-stat-label { font-size: 12px; color: var(--text-muted); }
@@ -567,7 +322,7 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     flex: 1; padding: 10px; border-radius: 8px; border: none;
     background: #1d2438; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer;
   }
-  .h-tab.active { background: var(--red); }
+  .h-tab.active { background: #e32322; }
   .hist-list { display: flex; flex-direction: column; gap: 10px; }
   .hist-item {
     background: #141a2b; border: 1px solid var(--border); border-radius: 12px;
@@ -634,41 +389,23 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
 
   <!-- HEADER -->
   <div class="header">
-    <button class="menu-btn" onclick="toggleDrawer(true)" aria-label="Menu">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round">
-        <line x1="3" y1="6" x2="21" y2="6"></line>
-        <line x1="3" y1="12" x2="21" y2="12"></line>
-        <line x1="3" y1="18" x2="21" y2="18"></line>
-      </svg>
-    </button>
-
-    <div class="prize-pool">
-      <div class="prize-icon">🎁</div>
-      <div class="prize-info">
-        <span class="prize-label">Prize Pool</span>
-        <span class="prize-val" id="prizePool">$32.95k</span>
+    <div class="header-left">
+      <button class="menu-btn" onclick="toggleDrawer(true)">☰</button>
+      <div class="prize-pool">
+        <span class="prize-icon">🎁</span>
+        <div class="prize-info">
+          <span class="prize-label">Prize Pool</span>
+          <span class="prize-val" id="prizePool">$27.64k</span>
+        </div>
       </div>
     </div>
-
-    <div class="balance-box" onclick="switchView('history')">
-      <div class="bal-text">
+    <div style="display:flex;align-items:center;">
+      <div class="balance-box">
         <span class="bal-label">Tài khoản Thực</span>
         <span class="bal-val" id="userBalance">0đ</span>
       </div>
-      <div class="bal-chevron">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="6 9 12 15 18 9"></polyline>
-        </svg>
-      </div>
+      <button class="close-btn" onclick="closeApp()" title="Đóng">✕</button>
     </div>
-
-    <button class="bell-btn" onclick="switchView('history')" title="Thông báo & Lịch sử">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-        <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-      </svg>
-      <span class="conn-dot" id="connDot"></span>
-    </button>
   </div>
 
   <!-- DRAWER MENU -->
@@ -686,123 +423,63 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
 
     <!-- 1. TRADE VIEW -->
     <div class="view active" id="view-trade">
-      <div class="chart-wrap">
+      <div class="pair-bar">
         <div class="pair-badge">
           <span class="btc-icon">₿</span>
           <span>BTC/USD</span>
+          <span id="livePrice" style="color:var(--green);margin-left:4px;">77,800.00</span>
         </div>
-
-        <div class="v-sentiment">
-          <span class="vs-pct up" id="pctBuy">48.6%</span>
-          <div class="vs-track">
-            <div class="vs-fill-up" id="sentFillUp" style="height:48.6%;"></div>
-          </div>
-          <span class="vs-pct down" id="pctSell">51.4%</span>
+        <div class="phase-pill bet" id="phasePill">
+          <span id="phaseLabel">Hãy đặt lệnh</span>
+          <span id="phaseSec">30s</span>
         </div>
+      </div>
 
+      <div class="chart-wrap">
         <canvas id="candleChart"></canvas>
       </div>
 
-      <div class="tabs-bar">
-        <button class="tab-btn" id="tabBtnIndicators" onclick="switchSubTab('indicators')">Indicators</button>
-        <button class="tab-btn active" id="tabBtnResults" onclick="switchSubTab('results')">Last Results</button>
+      <div class="sentiment-wrap">
+        <span id="pctSell" style="color:var(--red);">48%</span>
+        <div class="sent-bar"><div class="sent-fill" id="sentFill" style="width:52%;"></div></div>
+        <span id="pctBuy" style="color:var(--green);">52%</span>
       </div>
 
-      <!-- INDICATORS PANEL -->
+      <div class="tabs-bar">
+        <div class="tabs-left">
+          <button class="tab-btn active" id="tabBtnResults" onclick="switchSubTab('results')">Last Results</button>
+          <button class="tab-btn" id="tabBtnIndicators" onclick="switchSubTab('indicators')">Indicators</button>
+        </div>
+        <div class="tabs-stats">
+          <span class="stat-up">↗ <span id="countUp">0</span></span>
+          <span class="stat-down">↘ <span id="countDown">0</span></span>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="panelResults">
+        <div class="results-grid" id="resultsGrid"></div>
+      </div>
+
       <div class="tab-panel" id="panelIndicators" style="display:none;">
         <div class="gauges-row">
           <div class="gauge-box">
-            <span class="gauge-title">Oscillators <span class="q-help">?</span></span>
-            <svg class="gauge-svg" viewBox="0 0 120 62">
-              <defs>
-                <linearGradient id="gArcOsc" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stop-color="#ff475e"/>
-                  <stop offset="28%" stop-color="#9e4359"/>
-                  <stop offset="50%" stop-color="#6d768d"/>
-                  <stop offset="72%" stop-color="#2d8f7d"/>
-                  <stop offset="100%" stop-color="#00cc8f"/>
-                </linearGradient>
-                <radialGradient id="gGlowOsc" cx="50%" cy="100%" r="70%">
-                  <stop offset="0%" stop-color="rgba(255,255,255,0.02)"/>
-                  <stop offset="70%" stop-color="rgba(255,255,255,0.10)"/>
-                  <stop offset="100%" stop-color="rgba(255,255,255,0.22)"/>
-                </radialGradient>
-                <linearGradient id="gNeedle" x1="0%" y1="0%" x2="0%" y2="100%">
-                  <stop offset="0%" stop-color="#f0f4ff"/>
-                  <stop offset="100%" stop-color="#5d657a"/>
-                </linearGradient>
-              </defs>
-              <path d="M 10 58 A 50 50 0 0 1 110 58 Z" fill="url(#gGlowOsc)"/>
-              <path d="M 10 58 A 50 50 0 0 1 110 58" fill="none" stroke="url(#gArcOsc)" stroke-width="2.5" stroke-linecap="round"/>
-              <g class="gauge-needle-g" id="needleOsc" transform="rotate(0 60 58)">
-                <polygon points="57.5,58 62.5,58 60.8,14 59.2,14" fill="url(#gNeedle)"/>
-              </g>
-            </svg>
+            <span class="gauge-title">Oscillators</span>
+            <div class="gauge-arc"><div class="gauge-needle" id="needleOsc"></div></div>
             <span class="gauge-val" id="txtOsc">NEUTRAL</span>
           </div>
-
-          <div class="gauge-box center">
-            <span class="gauge-title">Summary <span class="q-help">?</span></span>
-            <svg class="gauge-svg" viewBox="0 0 120 62">
-              <defs>
-                <linearGradient id="gArcSum" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stop-color="#ff475e"/>
-                  <stop offset="28%" stop-color="#d9445e"/>
-                  <stop offset="50%" stop-color="#7c859c"/>
-                  <stop offset="72%" stop-color="#299e82"/>
-                  <stop offset="100%" stop-color="#00e09b"/>
-                </linearGradient>
-                <radialGradient id="gGlowSum" cx="35%" cy="100%" r="75%">
-                  <stop offset="0%" stop-color="rgba(14,17,29,0)"/>
-                  <stop offset="55%" stop-color="rgba(255,71,94,0.18)"/>
-                  <stop offset="100%" stop-color="rgba(255,140,155,0.34)"/>
-                </radialGradient>
-              </defs>
-              <path d="M 8 58 A 52 52 0 0 1 112 58 Z" fill="url(#gGlowSum)"/>
-              <path d="M 8 58 A 52 52 0 0 1 112 58" fill="none" stroke="url(#gArcSum)" stroke-width="3" stroke-linecap="round"/>
-              <g class="gauge-needle-g" id="needleSum" transform="rotate(-72 60 58)">
-                <polygon points="57.5,58 62.5,58 60.8,13 59.2,13" fill="url(#gNeedle)"/>
-              </g>
-            </svg>
-            <span class="gauge-val" id="txtSum">STRONG SELL</span>
-          </div>
-
           <div class="gauge-box">
-            <span class="gauge-title">Moving Averages <span class="q-help">?</span></span>
-            <svg class="gauge-svg" viewBox="0 0 120 62">
-              <path d="M 10 58 A 50 50 0 0 1 110 58 Z" fill="url(#gGlowOsc)"/>
-              <path d="M 10 58 A 50 50 0 0 1 110 58" fill="none" stroke="url(#gArcOsc)" stroke-width="2.5" stroke-linecap="round"/>
-              <g class="gauge-needle-g" id="needleMa" transform="rotate(0 60 58)">
-                <polygon points="57.5,58 62.5,58 60.8,14 59.2,14" fill="url(#gNeedle)"/>
-              </g>
-            </svg>
-            <span class="gauge-val" id="txtMa">NEUTRAL</span>
+            <span class="gauge-title">Summary</span>
+            <div class="gauge-arc"><div class="gauge-needle" id="needleSum"></div></div>
+            <span class="gauge-val" id="txtSum" style="color:var(--red);">SELL</span>
+          </div>
+          <div class="gauge-box">
+            <span class="gauge-title">Moving Averages</span>
+            <div class="gauge-arc"><div class="gauge-needle" id="needleMa"></div></div>
+            <span class="gauge-val" id="txtMa" style="color:var(--green);">BUY</span>
           </div>
         </div>
       </div>
 
-      <!-- LAST RESULTS PANEL (MATCHING SCREENSHOT) -->
-      <div class="tab-panel" id="panelResults" style="display:block;height:auto;min-height:112px;padding:6px 12px 6px;">
-        <div class="results-stats">
-          <span class="stat-up">
-            <svg width="16" height="10" viewBox="0 0 24 14" fill="none" stroke="#00cc8f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="2 12 9 5 13 9 22 2"></polyline>
-              <polyline points="17 2 22 2 22 7"></polyline>
-            </svg>
-            <span id="countUp">26</span>
-          </span>
-          <span class="stat-down">
-            <svg width="16" height="10" viewBox="0 0 24 14" fill="none" stroke="#ff475e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="2 2 9 9 13 5 22 12"></polyline>
-              <polyline points="17 12 22 12 22 7"></polyline>
-            </svg>
-            <span id="countDown">26</span>
-          </span>
-        </div>
-        <div class="results-groups" id="resultsGrid"></div>
-      </div>
-
-      <!-- CONTROLS -->
       <div class="controls">
         <div class="profit-line">
           Lợi nhuận <span class="rate" id="payoutRateText">95%</span>
@@ -810,31 +487,23 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
         </div>
         <div class="amount-row">
           <button class="amt-btn" onclick="changeBet(-10000)">−</button>
-          <div class="amt-input-wrap">
-            <span class="amt-prefix">đ</span>
-            <input class="amt-input" id="betInput" type="number" value="10000" min="10000" step="10000" oninput="updateEstPayout()">
-          </div>
+          <input class="amt-input" id="betInput" type="number" value="10000" min="10000" step="10000" oninput="updateEstPayout()">
           <button class="amt-btn" onclick="changeBet(10000)">+</button>
         </div>
+        <div class="quick-amts">
+          <button class="q-btn" onclick="setBet(10000)">10K</button>
+          <button class="q-btn" onclick="setBet(50000)">50K</button>
+          <button class="q-btn" onclick="setBet(100000)">100K</button>
+          <button class="q-btn" onclick="setBet(500000)">500K</button>
+          <button class="q-btn" onclick="setBetAll()">ALL</button>
+        </div>
         <div class="action-row">
-          <button class="trade-btn btn-sell" id="btnSell" onclick="placeOrder('DOWN')">
-            <span>BÁN</span>
-            <svg width="20" height="14" viewBox="0 0 24 16" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="2 3 9 10 13 6 22 14"></polyline>
-              <polyline points="17 14 22 14 22 9"></polyline>
-            </svg>
-          </button>
+          <button class="trade-btn btn-sell" id="btnSell" onclick="placeOrder('DOWN')">BÁN ↘</button>
           <div class="timer-center">
-            <span class="t-label" id="centerLabel">Hãy đặt lệnh</span>
+            <span class="t-label" id="centerLabel">Đặt lệnh</span>
             <span class="t-sec" id="centerSec">30s</span>
           </div>
-          <button class="trade-btn btn-buy" id="btnBuy" onclick="placeOrder('UP')">
-            <span>MUA</span>
-            <svg width="20" height="14" viewBox="0 0 24 16" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="2 13 9 6 13 10 22 2"></polyline>
-              <polyline points="17 2 22 2 22 7"></polyline>
-            </svg>
-          </button>
+          <button class="trade-btn btn-buy" id="btnBuy" onclick="placeOrder('UP')">MUA ↗</button>
         </div>
       </div>
     </div>
@@ -923,7 +592,6 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     balance: 0,
     payoutRate: 1.95,
     roundId: 0,
-    slotId: 0,
     phase: "BET",
     timeLeft: 30,
     currentPrice: 77800,
@@ -935,16 +603,6 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
   };
   let histTab = "closed";
   let lastSettledRound = 0;
-  let isSyncing = false;
-  let isPlacingBet = false;
-  let syncSeq = 0;
-  let lastAppliedSeq = 0;
-  let balanceLockUntil = 0;
-  let offlineCount = 0;
-  let displayPrice = 77800;
-  let targetPrice = 77800;
-  let hasInitPrice = false;
-  let animRafId = null;
 
   function fmt(n) {
     return Math.round(Number(n) || 0).toLocaleString("vi-VN") + "đ";
@@ -1002,6 +660,10 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     document.getElementById("betInput").value = v;
     updateEstPayout();
   }
+  function setBetAll() {
+    document.getElementById("betInput").value = Math.max(10000, state.balance);
+    updateEstPayout();
+  }
   function changeBet(delta) {
     const cur = getBetVal();
     setBet(Math.max(10000, cur + delta));
@@ -1027,70 +689,31 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     window._popTimer = setTimeout(closePopup, 3800);
   }
 
-  function setOnlineStatus(online) {
-    const dot = document.getElementById("connDot");
-    if (dot) dot.classList.toggle("offline", !online);
-  }
-
-  // API SYNC (chống nhảy tiền do response cũ / KV eventual consistency)
+  // API SYNC
   async function syncState() {
-    if (isSyncing || isPlacingBet) return;
-    isSyncing = true;
-    const reqSeq = ++syncSeq;
     try {
       const res = await fetch("/api/bo/state", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ uid: UID, initData: INIT_DATA })
       });
-      if (!res.ok) throw new Error("HTTP " + res.status);
       const data = await res.json();
       if (!data || !data.ok) return;
 
-      // Bỏ qua response cũ nếu đã có request mới hơn hoàn thành
-      if (reqSeq < lastAppliedSeq) return;
-      lastAppliedSeq = reqSeq;
-
-      offlineCount = 0;
-      setOnlineStatus(true);
-
-      // Không ghi đè số dư nếu vừa đặt lệnh xong (tránh KV trả về số cũ gây nhảy tiền)
-      const now = Date.now();
-      if (!isPlacingBet && now >= balanceLockUntil) {
-        state.balance = data.balance;
-      }
-
+      state.balance = data.balance;
       state.payoutRate = data.payoutRate || 1.95;
-      const prevSlot = state.slotId;
       state.roundId = data.roundId;
-      state.slotId = data.slotId || 0;
       state.phase = data.phase;
       state.timeLeft = data.timeLeft;
+      state.currentPrice = data.currentPrice;
       state.candles = data.candles || [];
       state.history = data.history || [];
       state.openOrders = data.openOrders || [];
       state.myOrders = data.myOrders || [];
       if (data.stats) state.stats = data.stats;
 
-      // Cập nhật giá mục tiêu để nội suy mượt trên canvas; khi sang chu kỳ 30s mới thì neo lại sát giá mở nến mới
-      const incomingPrice = Number(data.currentPrice) || state.currentPrice;
-      const isNewSlot = prevSlot !== 0 && state.slotId !== 0 && prevSlot !== state.slotId;
-      targetPrice = incomingPrice;
-      state.currentPrice = incomingPrice;
-      if (!hasInitPrice) {
-        displayPrice = incomingPrice;
-        hasInitPrice = true;
-      } else if (isNewSlot) {
-        const lastSeed = (data.candles && data.candles.length > 0) ? Number(data.candles[data.candles.length - 1].o) : incomingPrice;
-        displayPrice = lastSeed;
-      }
-
-      const settledKey = data.settledEvent ? (data.settledEvent.slotId || data.settledEvent.roundId) : 0;
-      if (data.phase === "WAIT" && data.settledEvent && settledKey !== lastSettledRound) {
-        lastSettledRound = settledKey;
-        // Chỉ mở khoá và cập nhật tiền thưởng / popup khi đang ở pha "Chờ kết quả"
-        balanceLockUntil = 0;
-        state.balance = data.balance;
+      if (data.settledEvent && data.settledEvent.roundId !== lastSettledRound) {
+        lastSettledRound = data.settledEvent.roundId;
         if (data.settledEvent.totalWin > 0) {
           showResultPopup(true, data.settledEvent.totalWin);
         } else if (data.settledEvent.totalLose > 0) {
@@ -1099,15 +722,7 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
       }
 
       updateUI();
-    } catch (e) {
-      offlineCount++;
-      setOnlineStatus(false);
-      if (offlineCount === 2) {
-        showToast("⚠️ Mất kết nối, đang tự động thử lại...");
-      }
-    } finally {
-      isSyncing = false;
-    }
+    } catch (e) {}
   }
 
   async function placeOrder(side) {
@@ -1124,7 +739,6 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
       showToast("⚠️ Số dư không đủ!");
       return;
     }
-    isPlacingBet = true;
     document.getElementById("btnBuy").disabled = true;
     document.getElementById("btnSell").disabled = true;
     try {
@@ -1136,27 +750,29 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
       const data = await res.json();
       if (data.ok) {
         state.balance = data.balance;
-        // Khoá số dư trong 4s để tránh KV trả lại số cũ trong lúc đang đồng bộ
-        balanceLockUntil = Date.now() + 4000;
-        syncSeq++;
-        lastAppliedSeq = syncSeq;
         showToast((side === "UP" ? "🟢 MUA " : "🔴 BÁN ") + fmt(amount) + " thành công!");
+        await syncState();
       } else {
         showToast("⚠️ " + (data.error || "Không thể đặt lệnh"));
       }
     } catch (e) {
       showToast("⚠️ Lỗi kết nối máy chủ");
     } finally {
-      isPlacingBet = false;
       updateUI();
     }
   }
 
   function updateUI() {
     document.getElementById("userBalance").textContent = fmt(state.balance);
+    const priceEl = document.getElementById("livePrice");
+    priceEl.textContent = Number(state.currentPrice).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
     const isBet = state.phase === "BET";
-    document.getElementById("centerLabel").textContent = isBet ? "Hãy đặt lệnh" : "Chờ kết quả";
+    const pill = document.getElementById("phasePill");
+    pill.className = "phase-pill " + (isBet ? "bet" : "wait");
+    document.getElementById("phaseLabel").textContent = isBet ? "Hãy đặt lệnh" : "Chờ kết quả";
+    document.getElementById("phaseSec").textContent = state.timeLeft + "s";
+    document.getElementById("centerLabel").textContent = isBet ? "Đặt lệnh" : "Chờ KQ";
     document.getElementById("centerSec").textContent = state.timeLeft + "s";
 
     document.getElementById("btnBuy").disabled = !isBet;
@@ -1164,60 +780,30 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
 
     updateEstPayout();
 
-    // Results grid (3 even blocks of 4x5 = 60 dots)
+    // Results grid
     const grid = document.getElementById("resultsGrid");
     const last60 = state.history.slice(-60);
     let ups = 0, downs = 0;
-    last60.forEach(h => {
-      if (h === "UP") ups++; else if (h === "DOWN") downs++;
-    });
-    const blockSizes = [20, 20, 20];
-    let cursor = 0;
-    const htmlBlocks = blockSizes.map((sz) => {
-      let cells = "";
-      for (let i = 0; i < sz; i++) {
-        const val = last60[cursor++] || "";
-        const cls = val === "UP" ? "dot UP" : val === "DOWN" ? "dot DOWN" : "dot";
-        cells += '<div class="' + cls + '"></div>';
-      }
-      return '<div class="res-block">' + cells + '</div>';
-    });
-    grid.innerHTML = htmlBlocks.join("");
+    grid.innerHTML = last60.map(h => {
+      if (h === "UP") ups++; else downs++;
+      return '<div class="dot ' + h + '"></div>';
+    }).join("");
     document.getElementById("countUp").textContent = ups;
     document.getElementById("countDown").textContent = downs;
 
     const total = Math.max(1, ups + downs);
-    const upPct = Number(((ups / total) * 100).toFixed(1));
-    const downPct = Number((100 - upPct).toFixed(1));
-    document.getElementById("pctBuy").textContent = upPct.toFixed(1) + "%";
-    document.getElementById("pctSell").textContent = downPct.toFixed(1) + "%";
-    document.getElementById("sentFillUp").style.height = upPct + "%";
+    const upPct = Math.round((ups / total) * 100);
+    document.getElementById("pctBuy").textContent = upPct + "%";
+    document.getElementById("pctSell").textContent = (100 - upPct) + "%";
+    document.getElementById("sentFill").style.width = upPct + "%";
 
-    // Indicator needles (native SVG rotate around center 60,58 - compatible with iOS/Telegram WebView)
-    const angle = (upPct - 50) * 1.9;
-    const oscAngle = Math.max(-68, Math.min(68, angle * 0.45));
-    const sumAngle = Math.max(-76, Math.min(76, angle * 1.35));
-    const maAngle = Math.max(-68, Math.min(68, -angle * 0.3));
-    const setNeedle = (id, deg) => {
-      const el = document.getElementById(id);
-      if (el) el.setAttribute("transform", "rotate(" + deg.toFixed(1) + " 60 58)");
-    };
-    setNeedle("needleOsc", oscAngle);
-    setNeedle("needleSum", sumAngle);
-    setNeedle("needleMa", maAngle);
-
-    const setGaugeLabel = (id, deg) => {
-      const el = document.getElementById(id);
-      if (!el) return;
-      if (deg >= 42) { el.textContent = "STRONG BUY"; el.style.color = "#ffffff"; }
-      else if (deg >= 18) { el.textContent = "BUY"; el.style.color = "#ffffff"; }
-      else if (deg <= -42) { el.textContent = "STRONG SELL"; el.style.color = "#ffffff"; }
-      else if (deg <= -18) { el.textContent = "SELL"; el.style.color = "#ffffff"; }
-      else { el.textContent = "NEUTRAL"; el.style.color = "#ffffff"; }
-    };
-    setGaugeLabel("txtOsc", oscAngle);
-    setGaugeLabel("txtSum", sumAngle);
-    setGaugeLabel("txtMa", maAngle);
+    // Indicator needles
+    const angle = (upPct - 50) * 1.4;
+    document.getElementById("needleOsc").style.transform = "translateX(-50%) rotate(" + (angle * 0.6) + "deg)";
+    document.getElementById("needleSum").style.transform = "translateX(-50%) rotate(" + angle + "deg)";
+    document.getElementById("needleMa").style.transform = "translateX(-50%) rotate(" + (-angle * 0.5) + "deg)";
+    document.getElementById("txtSum").textContent = upPct >= 55 ? "BUY" : upPct <= 45 ? "SELL" : "NEUTRAL";
+    document.getElementById("txtSum").style.color = upPct >= 55 ? "var(--green)" : upPct <= 45 ? "var(--red)" : "#fff";
 
     drawChart();
     if (document.getElementById("view-stats").classList.contains("active")) renderStats();
@@ -1265,15 +851,14 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     }).join("");
   }
 
-  // CANDLESTICK CHART CANVAS WITH MA LINES, VOLUME BARS, & DUAL TEAL BADGES
+  // CANDLESTICK CHART CANVAS
   const canvas = document.getElementById("candleChart");
   const ctx = canvas.getContext("2d");
 
   function resizeCanvas() {
     const rect = canvas.parentElement.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.max(300, rect.width * dpr);
-    canvas.height = Math.max(180, rect.height * dpr);
+    canvas.width = Math.max(300, rect.width * window.devicePixelRatio);
+    canvas.height = Math.max(180, rect.height * window.devicePixelRatio);
     drawChart();
   }
   window.addEventListener("resize", resizeCanvas);
@@ -1281,92 +866,50 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
   function drawChart() {
     const w = canvas.width;
     const h = canvas.height;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     ctx.clearRect(0, 0, w, h);
     const candles = state.candles;
     if (!candles || candles.length === 0) return;
 
-    const padLeft = 24 * dpr;
-    const padRight = 72 * dpr;
-    const padTop = 26 * dpr;
-    const padBottom = 56 * dpr;
-    const chartW = w - padLeft - padRight;
+    const padRight = 68 * window.devicePixelRatio;
+    const padTop = 16 * window.devicePixelRatio;
+    const padBottom = 20 * window.devicePixelRatio;
+    const chartW = w - padRight;
     const chartH = h - padTop - padBottom;
 
-    // Sao chép nến cuối (chu kỳ 30s hiện tại) để nội suy mượt và luôn khớp màu kết quả của chu kỳ đó
-    const renderCandles = candles.slice();
-    if (renderCandles.length > 0 && hasInitPrice) {
-      const last = renderCandles[renderCandles.length - 1];
-      let liveC = displayPrice;
-      // Khoá chặt đường gạch ngang chốt lệnh nằm đúng trong biên nến, không chạy lố/đảo màu
-      if (last.targetSide === "UP") {
-        liveC = Math.max(last.o + 0.5, Math.min(last.c + 0.8, liveC));
-      } else if (last.targetSide === "DOWN") {
-        liveC = Math.min(last.o - 0.5, Math.max(last.c - 0.8, liveC));
-      }
-      renderCandles[renderCandles.length - 1] = {
-        o: last.o,
-        c: liveC,
-        h: Math.max(last.h, last.o, liveC),
-        l: Math.min(last.l, last.o, liveC),
-        targetSide: last.targetSide
-      };
-    }
-
     let minP = Infinity, maxP = -Infinity;
-    renderCandles.forEach(c => {
+    candles.forEach(c => {
       if (c.l < minP) minP = c.l;
       if (c.h > maxP) maxP = c.h;
     });
     const range = Math.max(10, maxP - minP);
-    minP -= range * 0.14;
-    maxP += range * 0.12;
+    minP -= range * 0.1;
+    maxP += range * 0.1;
     const yOf = p => padTop + chartH - ((p - minP) / (maxP - minP)) * chartH;
 
-    // Dashed horizontal grid lines & price axis
-    ctx.save();
-    ctx.setLineDash([4 * dpr, 4 * dpr]);
-    ctx.strokeStyle = "rgba(255,255,255,0.1)";
-    ctx.lineWidth = Math.max(1, 0.8 * dpr);
-    ctx.fillStyle = "#b0b8d1";
-    ctx.font = (11 * dpr) + "px -apple-system, sans-serif";
-    ctx.textAlign = "right";
-    for (let i = 0; i <= 6; i++) {
-      const p = minP + (i / 6) * (maxP - minP);
+    // Grid lines
+    ctx.strokeStyle = "rgba(255,255,255,0.06)";
+    ctx.lineWidth = 1;
+    ctx.fillStyle = "#6c7693";
+    ctx.font = (10 * window.devicePixelRatio) + "px sans-serif";
+    for (let i = 0; i <= 4; i++) {
+      const p = minP + (i / 4) * (maxP - minP);
       const y = yOf(p);
       ctx.beginPath();
-      ctx.moveTo(padLeft, y);
-      ctx.lineTo(w - padRight, y);
+      ctx.moveTo(0, y);
+      ctx.lineTo(chartW, y);
       ctx.stroke();
-      const formattedAxis = Math.round(p).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
-      ctx.fillText(formattedAxis, w - 10 * dpr, y + 4 * dpr);
+      ctx.fillText(p.toFixed(0), chartW + 6 * window.devicePixelRatio, y + 3 * window.devicePixelRatio);
     }
-    ctx.restore();
-
-    const visibleCandles = renderCandles.slice(-18);
-    const step = chartW / Math.max(18, visibleCandles.length);
-    const cw = Math.max(4 * dpr, step * 0.56);
-
-    // Volume bars at bottom
-    const volTop = h - 46 * dpr;
-    const volMaxH = 26 * dpr;
-    let maxBody = 1;
-    visibleCandles.forEach(c => { maxBody = Math.max(maxBody, Math.abs(c.c - c.o) + 2); });
-    visibleCandles.forEach((c, idx) => {
-      const x = padLeft + idx * step + step / 2;
-      const isUp = c.c >= c.o;
-      const vh = Math.max(3 * dpr, ((Math.abs(c.c - c.o) + 2) / maxBody) * volMaxH);
-      ctx.fillStyle = isUp ? "rgba(0, 204, 143, 0.85)" : "rgba(255, 71, 94, 0.85)";
-      ctx.fillRect(x - cw / 2, volTop + (volMaxH - vh), cw, vh);
-    });
 
     // Candles
-    visibleCandles.forEach((c, idx) => {
-      const x = padLeft + idx * step + step / 2;
+    const step = chartW / Math.max(24, candles.length);
+    const cw = Math.max(3, step * 0.62);
+    candles.forEach((c, idx) => {
+      const x = idx * step + step / 2;
       const isUp = c.c >= c.o;
-      ctx.strokeStyle = isUp ? "#00cc8f" : "#ff475e";
-      ctx.fillStyle = isUp ? "#00cc8f" : "#ff475e";
-      ctx.lineWidth = Math.max(1, 1.2 * dpr);
+      ctx.strokeStyle = isUp ? "#00d285" : "#ff3b5c";
+      ctx.fillStyle = isUp ? "#00d285" : "#ff3b5c";
+      ctx.lineWidth = Math.max(1, window.devicePixelRatio);
 
       // Wick
       ctx.beginPath();
@@ -1377,158 +920,71 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
       // Body
       const top = yOf(Math.max(c.o, c.c));
       const bot = yOf(Math.min(c.o, c.c));
-      const bh = Math.max(2 * dpr, bot - top);
+      const bh = Math.max(2, bot - top);
       ctx.fillRect(x - cw / 2, top, cw, bh);
     });
 
-    // Moving Average (MA) smooth lines (Cyan & Magenta)
-    const drawMA = (period, color) => {
-      ctx.beginPath();
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 2 * dpr;
-      ctx.lineJoin = "round";
-      visibleCandles.forEach((c, idx) => {
-        const start = Math.max(0, idx - period + 1);
-        let sum = 0;
-        for (let k = start; k <= idx; k++) sum += visibleCandles[k].c;
-        const avg = sum / (idx - start + 1);
-        const x = padLeft + idx * step + step / 2;
-        const y = yOf(avg);
-        if (idx === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      });
-      ctx.stroke();
-    };
-    drawMA(4, "#d63c77");
-    drawMA(9, "#2ab4a1");
-
-    // Time axis labels
-    const nowMin = new Date().getMinutes();
-    ctx.fillStyle = "#8b93ab";
-    ctx.font = (10 * dpr) + "px -apple-system, sans-serif";
-    ctx.textAlign = "center";
-    for (let i = 0; i < visibleCandles.length; i += 4) {
-      const x = padLeft + i * step + step / 2;
-      const m = (nowMin - (visibleCandles.length - 1 - i) + 60) % 60;
-      const lbl = (m < 10 ? "0" + m : m) + ":00";
-      ctx.fillText(lbl, x, h - 6 * dpr);
-    }
-
-    // Current price dashed line (smoothly interpolated)
-    const livePrice = hasInitPrice ? displayPrice : state.currentPrice;
-    const curY = yOf(livePrice);
+    // Current price dashed line
+    const curY = yOf(state.currentPrice);
     ctx.save();
-    ctx.setLineDash([4 * dpr, 4 * dpr]);
-    ctx.strokeStyle = "rgba(42, 180, 161, 0.7)";
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = "#ff3b5c";
     ctx.beginPath();
-    ctx.moveTo(padLeft, curY);
-    ctx.lineTo(w - padRight, curY);
+    ctx.moveTo(0, curY);
+    ctx.lineTo(chartW, curY);
     ctx.stroke();
     ctx.restore();
 
-    // Right dual teal pills: live price & countdown timer
-    const pillX = w - padRight + 4 * dpr;
-    const pillW = padRight - 8 * dpr;
-    const pillH = 22 * dpr;
-    const roundRect = (x, y, rw, rh, r) => {
-      ctx.beginPath();
-      ctx.moveTo(x + r, y);
-      ctx.arcTo(x + rw, y, x + rw, y + rh, r);
-      ctx.arcTo(x + rw, y + rh, x, y + rh, r);
-      ctx.arcTo(x, y + rh, x, y, r);
-      ctx.arcTo(x, y, x + rw, y, r);
-      ctx.closePath();
-    };
-
-    ctx.fillStyle = "#2ab4a1";
-    roundRect(pillX, curY - pillH / 2, pillW, pillH, 5 * dpr);
-    ctx.fill();
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "bold " + (10.5 * dpr) + "px -apple-system, sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText(Number(livePrice).toFixed(2), pillX + pillW / 2, curY + 4 * dpr);
-
-    // Timer pill below price pill
-    const tPillY = curY + pillH / 2 + 5 * dpr;
-    const secStr = state.timeLeft < 10 ? "0" + state.timeLeft : "" + state.timeLeft;
-    ctx.fillStyle = "#2ab4a1";
-    roundRect(pillX, tPillY, pillW, pillH, 5 * dpr);
-    ctx.fill();
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "bold " + (11 * dpr) + "px -apple-system, sans-serif";
-    ctx.fillText("00:" + secStr, pillX + pillW / 2, tPillY + 15 * dpr);
-  }
-
-  function animateChart() {
-    if (hasInitPrice && document.getElementById("view-trade").classList.contains("active")) {
-      const diff = targetPrice - displayPrice;
-      // Nội suy mượt (easing) + dao động vi mô nhẹ để nến "thở" tự nhiên
-      const micro = Math.sin(performance.now() * 0.0045) * 0.35 + Math.cos(performance.now() * 0.008) * 0.15;
-      if (Math.abs(diff) > 0.05) {
-        displayPrice += diff * 0.12 + micro * 0.25;
-      } else {
-        displayPrice = targetPrice + micro;
-      }
-      drawChart();
-    }
-    animRafId = requestAnimationFrame(animateChart);
+    // Price tag
+    ctx.fillStyle = "#d92d4a";
+    ctx.fillRect(chartW + 2, curY - 10 * window.devicePixelRatio, padRight - 4, 20 * window.devicePixelRatio);
+    ctx.fillStyle = "#fff";
+    ctx.font = "bold " + (10 * window.devicePixelRatio) + "px sans-serif";
+    ctx.fillText(Number(state.currentPrice).toFixed(1), chartW + 6 * window.devicePixelRatio, curY + 4 * window.devicePixelRatio);
   }
 
   resizeCanvas();
   syncState();
   setInterval(syncState, 1000);
-  animateChart();
 </script>
 </body>
 </html>`;
 
 // =========================================================================
-// BACKEND LOGIC: ĐẶT CƯỢC Ở "HÃY ĐẶT LỆNH" & CHỈ TRẢ TIỀN KHI VÀO "CHỜ KẾT QUẢ"
+// BACKEND LOGIC: ĐỒNG BỘ PHIÊN 60S (30S ĐẶT LỆNH + 30S CHỜ KẾT QUẢ) & SỐ DƯ KV
 // =========================================================================
-const BO_MEM_ORDERS = new Map();  // uid -> array of orders
-const BO_MEM_STATS = new Map();   // uid -> stats
-const BO_MEM_BALANCE = new Map(); // uid -> { balance, ts } (tránh KV trả lại số dư cũ)
-const BO_MEM_HISTORY = [];        // array of "UP" | "DOWN"
+const BO_MEM_ORDERS = new Map(); // uid -> array of orders
+const BO_MEM_STATS = new Map();  // uid -> stats
+const BO_MEM_HISTORY = [];       // array of "UP" | "DOWN"
 let BO_LAST_SETTLED_ROUND = 0;
 
-function seededRand(num) {
-  const x = Math.sin(num * 91.3458 + 17.13) * 47453.5453;
-  return x - Math.floor(x);
-}
-
-function getSlotSide(slotId) {
-  const r = seededRand(slotId * 3.17);
-  return r >= 0.5 ? "UP" : "DOWN";
-}
-
-function buildClosedSlotCandle(slotId, openPrice) {
-  const side = getSlotSide(slotId);
-  const mag = 6 + seededRand(slotId * 7.91) * 18;
-  const o = Number(openPrice.toFixed(2));
-  const c = Number((side === "UP" ? o + mag : o - mag).toFixed(2));
-  const topWick = 2 + seededRand(slotId * 13.37) * 9;
-  const botWick = 2 + seededRand(slotId * 19.73) * 9;
-  const h = Number((Math.max(o, c) + topWick).toFixed(2));
-  const l = Number((Math.min(o, c) - botWick).toFixed(2));
-  return { o, c, h, l, side };
-}
-
-function generateCandlesUpToSlot(currentSlotId) {
+function generateSeedCandles(roundId) {
   const candles = [];
-  let price = 77750 + Math.sin(currentSlotId * 0.19) * 75;
-  const startSlot = currentSlotId - 28;
-  for (let s = startSlot; s < currentSlotId; s++) {
-    const candle = buildClosedSlotCandle(s, price);
-    candles.push(candle);
-    price = candle.c;
+  let price = 77750 + Math.sin(roundId * 0.3) * 80;
+  for (let i = 0; i < 28; i++) {
+    const seed = Math.sin((roundId - 28 + i) * 12.9898) * 43758.5453;
+    const rnd = seed - Math.floor(seed);
+    const delta = (rnd - 0.49) * 28;
+    const o = price;
+    const c = o + delta;
+    const h = Math.max(o, c) + rnd * 14;
+    const l = Math.min(o, c) - (1 - rnd) * 14;
+    candles.push({ o, h, l, c });
+    price = c;
   }
-  return { candles, currentOpenPrice: price };
+  return candles;
 }
 
-function ensureHistory(currentSlotId) {
+function getRoundResult(roundId) {
+  const seed = Math.sin(roundId * 78.233) * 43758.5453;
+  const rnd = seed - Math.floor(seed);
+  return rnd >= 0.5 ? "UP" : "DOWN";
+}
+
+function ensureHistory(currentRoundId) {
   if (BO_MEM_HISTORY.length === 0) {
-    for (let s = currentSlotId - 50; s < currentSlotId; s++) {
-      BO_MEM_HISTORY.push(getSlotSide(s));
+    for (let r = currentRoundId - 50; r < currentRoundId; r++) {
+      BO_MEM_HISTORY.push(getRoundResult(r));
     }
   }
 }
@@ -1574,97 +1030,65 @@ export async function handleSharedBoState(request, env, helpers) {
   const payoutRate = config.bo_payout_rate || 1.95;
 
   const nowSec = Math.floor(Date.now() / 1000);
-  // Mỗi phút chia 2 pha:
-  // - 0..29s: phase = "BET" ("Hãy đặt lệnh" - chỉ chờ đặt cược, KHÔNG trả tiền)
-  // - 30..59s: phase = "WAIT" ("Chờ kết quả" - đối chiếu nến chốt và trả tiền)
-  const slotId = Math.floor(nowSec / 30);
-  const secInSlot = nowSec % 30;
   const roundId = Math.floor(nowSec / 60);
   const secInRound = nowSec % 60;
   const phase = secInRound < 30 ? "BET" : "WAIT";
-  const timeLeft = 30 - secInSlot;
+  const timeLeft = phase === "BET" ? 30 - secInRound : 60 - secInRound;
 
-  ensureHistory(slotId);
+  ensureHistory(roundId);
 
-  const { candles, currentOpenPrice } = generateCandlesUpToSlot(slotId);
-  const slotSide = getSlotSide(slotId);
-  const dirSign = slotSide === "UP" ? 1 : -1;
-  const slotProgress = (secInSlot + 1) / 30;
-  const targetMove = (7 + seededRand(slotId * 5.23) * 14) * dirSign * slotProgress;
-  const smoothRipple = Math.sin(nowSec * 0.7) * 1.4;
-  let currentPrice = Number((currentOpenPrice + targetMove + smoothRipple).toFixed(2));
-  if (dirSign > 0 && currentPrice <= currentOpenPrice + 0.4) {
-    currentPrice = Number((currentOpenPrice + 0.4 + Math.abs(smoothRipple) * 0.4).toFixed(2));
-  } else if (dirSign < 0 && currentPrice >= currentOpenPrice - 0.4) {
-    currentPrice = Number((currentOpenPrice - 0.4 - Math.abs(smoothRipple) * 0.4).toFixed(2));
-  }
-
+  const candles = generateSeedCandles(roundId);
+  const liveDelta = Math.sin(nowSec * 0.9) * 18 + (getRoundResult(roundId) === "UP" ? 10 : -10);
+  const lastC = candles[candles.length - 1];
+  const currentPrice = Number((lastC.c + (phase === "WAIT" ? liveDelta : Math.sin(nowSec) * 6)).toFixed(2));
   candles.push({
-    o: Number(currentOpenPrice.toFixed(2)),
+    o: lastC.c,
     c: currentPrice,
-    h: Number((Math.max(currentOpenPrice, currentPrice) + 2.5).toFixed(2)),
-    l: Number((Math.min(currentOpenPrice, currentPrice) - 2.5).toFixed(2)),
-    targetSide: slotSide,
+    h: Math.max(lastC.c, currentPrice) + 5,
+    l: Math.min(lastC.c, currentPrice) - 5,
   });
 
   const { orders, stats } = await getBoUserData(uid, env);
   let balance = await getUserBalance(uid, config, env);
-  const memBal = BO_MEM_BALANCE.get(uid);
-  if (memBal && Date.now() - memBal.ts < 15000) {
-    balance = memBal.balance;
-  }
   let settledEvent = null;
 
-  // Chỉ trả tiền / chốt lệnh khi đang ở pha "Chờ kết quả" (phase === "WAIT")
-  // và chu kỳ đặt lệnh của lệnh đó đã kết thúc (orderSlot < slotId),
-  // đối chiếu trực tiếp với màu/hướng nến thật của chu kỳ đó (resSide).
+  // Chốt lệnh cho các phiên đã qua
   let totalWin = 0;
   let totalLose = 0;
   let changed = false;
-  if (phase === "WAIT" && secInRound >= 30) {
-    for (const o of orders) {
-      const orderSlot = typeof o.slotId === "number" ? o.slotId : o.roundId * 2;
-      const orderRound = typeof o.roundId === "number" ? o.roundId : Math.floor(orderSlot / 2);
-      // Chỉ tính tiền khi lệnh đã chuyển sang giai đoạn "Chờ kết quả" (orderSlot < slotId và orderRound <= roundId)
-      if (o.status === "PENDING" && orderSlot < slotId && orderRound <= roundId) {
-        const resSide = getSlotSide(orderSlot);
-        if (o.side === resSide) {
-          const winAmt = Math.floor(o.amount * payoutRate);
-          o.status = "WIN";
-          o.payout = winAmt;
-          balance += winAmt;
-          stats.wins += 1;
-          stats.netProfit += winAmt - o.amount;
-          stats.revenue += winAmt;
-          totalWin += winAmt;
-        } else {
-          o.status = "LOSE";
-          o.payout = 0;
-          stats.loses += 1;
-          stats.netProfit -= o.amount;
-          totalLose += o.amount;
-        }
-        changed = true;
-        settledEvent = { roundId: o.roundId, slotId: orderSlot, totalWin, totalLose };
+  for (const o of orders) {
+    if (o.status === "PENDING" && o.roundId < roundId) {
+      const resSide = getRoundResult(o.roundId);
+      if (o.side === resSide) {
+        const winAmt = Math.floor(o.amount * payoutRate);
+        o.status = "WIN";
+        o.payout = winAmt;
+        balance += winAmt;
+        stats.wins += 1;
+        stats.netProfit += winAmt - o.amount;
+        stats.revenue += winAmt;
+        totalWin += winAmt;
+      } else {
+        o.status = "LOSE";
+        o.payout = 0;
+        stats.loses += 1;
+        stats.netProfit -= o.amount;
+        totalLose += o.amount;
       }
+      changed = true;
+      settledEvent = { roundId: o.roundId, totalWin, totalLose };
     }
   }
 
-  if (phase === "WAIT" && BO_LAST_SETTLED_ROUND !== slotId) {
-    BO_LAST_SETTLED_ROUND = slotId;
-    BO_MEM_HISTORY.push(getSlotSide(slotId - 1));
+  if (BO_LAST_SETTLED_ROUND !== roundId) {
+    BO_LAST_SETTLED_ROUND = roundId;
+    BO_MEM_HISTORY.push(getRoundResult(roundId - 1));
     if (BO_MEM_HISTORY.length > 60) BO_MEM_HISTORY.shift();
   }
 
   if (changed) {
-    BO_MEM_BALANCE.set(uid, { balance, ts: Date.now() });
     await setUserBalance(uid, balance, env);
     await saveBoUserData(uid, orders, stats, env);
-  }
-
-  // Đảm bảo tuyệt đối: ở pha "Hãy đặt lệnh" (BET) không bao giờ trả tiền hay gửi sự kiện chốt lệnh
-  if (phase !== "WAIT") {
-    settledEvent = null;
   }
 
   const openOrders = orders.filter((o) => o.status === "PENDING");
@@ -1676,7 +1100,6 @@ export async function handleSharedBoState(request, env, helpers) {
       balance,
       payoutRate,
       roundId,
-      slotId,
       phase,
       timeLeft,
       currentPrice,
@@ -1707,7 +1130,6 @@ export async function handleSharedBoBet(request, env, helpers) {
   }
 
   const nowSec = Math.floor(Date.now() / 1000);
-  const slotId = Math.floor(nowSec / 30);
   const roundId = Math.floor(nowSec / 60);
   const secInRound = nowSec % 60;
   if (secInRound >= 30) {
@@ -1717,11 +1139,7 @@ export async function handleSharedBoBet(request, env, helpers) {
     });
   }
 
-  let balance = await getUserBalance(uid, config, env);
-  const memBal = BO_MEM_BALANCE.get(uid);
-  if (memBal && Date.now() - memBal.ts < 15000) {
-    balance = memBal.balance;
-  }
+  const balance = await getUserBalance(uid, config, env);
   if (balance < amount) {
     return new Response(JSON.stringify({ ok: false, error: "Số dư không đủ!" }), {
       status: 200,
@@ -1730,7 +1148,6 @@ export async function handleSharedBoBet(request, env, helpers) {
   }
 
   const newBalance = balance - amount;
-  BO_MEM_BALANCE.set(uid, { balance: newBalance, ts: Date.now() });
   await setUserBalance(uid, newBalance, env);
 
   const { orders, stats } = await getBoUserData(uid, env);
@@ -1738,7 +1155,6 @@ export async function handleSharedBoBet(request, env, helpers) {
   orders.unshift({
     id: "BO" + Date.now().toString().slice(-6),
     roundId,
-    slotId,
     side,
     amount,
     payout: 0,
