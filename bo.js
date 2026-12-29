@@ -279,33 +279,61 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
   .tabs-bar {
     display: flex;
     align-items: center;
-    gap: 20px;
-    padding: 4px 14px 0;
+    justify-content: space-between;
+    padding: 6px 14px 0;
     border-top: 1px solid rgba(255,255,255,0.04);
     flex-shrink: 0;
+    min-height: 40px;
+  }
+  .tabs-left {
+    display: flex;
+    align-items: center;
+    gap: 20px;
   }
   .tab-btn {
     background: none;
     border: none;
     color: var(--text-muted);
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 600;
-    padding: 8px 2px 7px;
+    padding: 6px 2px 8px;
     cursor: pointer;
-    border-bottom: 2px solid transparent;
+    border-bottom: 3px solid transparent;
     transition: color 0.15s, border-color 0.15s;
   }
   .tab-btn.active {
     color: #fff;
     font-weight: 700;
-    border-bottom-color: var(--teal);
+    border-bottom-color: #2ab4a1;
+  }
+  .results-stats-pills {
+    display: none;
+    align-items: center;
+    gap: 8px;
+  }
+  .results-stats-pills.show {
+    display: flex;
+  }
+  .stat-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #232838;
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
   }
 
   .tab-panel {
     height: 132px;
-    padding: 8px 8px 4px;
+    padding: 10px 10px 4px;
     flex-shrink: 0;
     overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
   }
 
   /* GAUGES */
@@ -370,32 +398,25 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     margin-top: 1px;
   }
 
-  /* LAST RESULTS GRID */
-  .results-stats {
-    display: flex;
-    justify-content: flex-end;
-    gap: 12px;
-    font-size: 11px;
-    font-weight: 700;
-    margin-bottom: 4px;
-  }
-  .stat-up { color: var(--green); }
-  .stat-down { color: var(--red); }
-  .results-grid {
+  /* LAST RESULTS GRID: 3 cụm 5x4 = 60 chấm tròn căn đều giống ảnh mẫu */
+  .results-grid-3 {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 8px 18px;
-    max-width: 240px;
-    margin: 2px auto 0;
-    align-content: center;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    width: 100%;
+    align-items: center;
     justify-items: center;
   }
+  .results-block {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+  }
   .dot {
-    width: 18px;
-    height: 18px;
+    width: 16px;
+    height: 16px;
     border-radius: 50%;
-    margin: 0 auto;
-    background: #232b42;
+    background: #1f2639;
   }
   .dot.UP { background: var(--green); box-shadow: 0 0 6px rgba(0,204,143,0.45); }
   .dot.DOWN { background: var(--red); box-shadow: 0 0 6px rgba(255,71,94,0.45); }
@@ -493,7 +514,7 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     transition: transform 0.1s, opacity 0.2s;
   }
   .trade-btn:active { transform: scale(0.97); }
-  .trade-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .trade-btn:disabled { background: #9da2ab !important; box-shadow: none !important; opacity: 1; cursor: not-allowed; }
   .btn-sell {
     background: var(--red);
     box-shadow: 0 4px 14px rgba(255, 71, 94, 0.28);
@@ -695,8 +716,26 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
       </div>
 
       <div class="tabs-bar">
-        <button class="tab-btn active" id="tabBtnIndicators" onclick="switchSubTab('indicators')">Indicators</button>
-        <button class="tab-btn" id="tabBtnResults" onclick="switchSubTab('results')">Last Results</button>
+        <div class="tabs-left">
+          <button class="tab-btn active" id="tabBtnIndicators" onclick="switchSubTab('indicators')">Indicators</button>
+          <button class="tab-btn" id="tabBtnResults" onclick="switchSubTab('results')">Last Results</button>
+        </div>
+        <div class="results-stats-pills" id="resultsStatsPills">
+          <span class="stat-pill">
+            <svg width="16" height="11" viewBox="0 0 24 16" fill="none" stroke="#00cc8f" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="2 13 9 6 13 10 22 2"></polyline>
+              <polyline points="17 2 22 2 22 7"></polyline>
+            </svg>
+            <span id="countUp">0</span>
+          </span>
+          <span class="stat-pill">
+            <svg width="16" height="11" viewBox="0 0 24 16" fill="none" stroke="#ff475e" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="2 3 9 10 13 6 22 14"></polyline>
+              <polyline points="17 14 22 14 22 9"></polyline>
+            </svg>
+            <span id="countDown">0</span>
+          </span>
+        </div>
       </div>
 
       <!-- INDICATORS PANEL (DEFAULT) -->
@@ -774,11 +813,7 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
 
       <!-- LAST RESULTS PANEL -->
       <div class="tab-panel" id="panelResults" style="display:none;">
-        <div class="results-stats">
-          <span class="stat-up">↗ <span id="countUp">0</span></span>
-          <span class="stat-down">↘ <span id="countDown">0</span></span>
-        </div>
-        <div class="results-grid" id="resultsGrid"></div>
+        <div class="results-grid-3" id="resultsGrid"></div>
       </div>
 
       <!-- CONTROLS -->
@@ -963,8 +998,10 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     const isRes = tab === "results";
     document.getElementById("tabBtnResults").classList.toggle("active", isRes);
     document.getElementById("tabBtnIndicators").classList.toggle("active", !isRes);
-    document.getElementById("panelResults").style.display = isRes ? "block" : "none";
-    document.getElementById("panelIndicators").style.display = isRes ? "none" : "block";
+    document.getElementById("panelResults").style.display = isRes ? "flex" : "none";
+    document.getElementById("panelIndicators").style.display = isRes ? "none" : "flex";
+    const pills = document.getElementById("resultsStatsPills");
+    if (pills) pills.classList.toggle("show", isRes);
   }
 
   function switchHistTab(tab) {
@@ -1143,17 +1180,28 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
 
     updateEstPayout();
 
-    // Results grid 4x4 (16 ô) — lấy trực tiếp từ 16 cây nến ĐÃ CHỐT gần nhất trên biểu đồ
+    // Results grid: 3 cụm 5x4 (60 ô) — lấy trực tiếp từ các cây nến ĐÃ CHỐT gần nhất
     const grid = document.getElementById("resultsGrid");
     const closedCandles = (state.candles && state.candles.length > 1)
-      ? state.candles.slice(0, -1).slice(-16)
+      ? state.candles.slice(0, -1).slice(-60)
       : [];
     let ups = 0, downs = 0;
-    grid.innerHTML = closedCandles.map(c => {
+    const items = closedCandles.map(c => {
       const h = c.c >= c.o ? "UP" : "DOWN";
       if (h === "UP") ups++; else downs++;
-      return '<div class="dot ' + h + '"></div>';
-    }).join("");
+      return h;
+    });
+    while (items.length < 60) items.push("");
+    let htmlBlocks = "";
+    for (let b = 0; b < 3; b++) {
+      htmlBlocks += '<div class="results-block">';
+      for (let i = 0; i < 20; i++) {
+        const cls = items[b * 20 + i];
+        htmlBlocks += '<div class="dot' + (cls ? ' ' + cls : '') + '"></div>';
+      }
+      htmlBlocks += '</div>';
+    }
+    grid.innerHTML = htmlBlocks;
     document.getElementById("countUp").textContent = ups;
     document.getElementById("countDown").textContent = downs;
 
