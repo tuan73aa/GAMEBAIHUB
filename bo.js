@@ -403,23 +403,25 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     margin-top: 1px;
   }
 
-  /* LAST RESULTS GRID: 3 cụm 5x4 = 60 chấm tròn căn đều giống ảnh mẫu */
+  /* LAST RESULTS GRID: 3 cụm 5x4 = 60 chấm tròn lớn hơn, căn đều & cân đối */
   .results-grid-3 {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 12px;
+    gap: 14px;
     width: 100%;
+    max-width: 420px;
+    margin: 0 auto;
     align-items: center;
     justify-items: center;
   }
   .results-block {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
-    gap: 6px;
+    gap: 7px;
   }
   .dot {
-    width: 16px;
-    height: 16px;
+    width: 21px;
+    height: 21px;
     border-radius: 50%;
     background: #1f2639;
   }
@@ -1365,28 +1367,32 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
 
     updateEstPayout();
 
-    // Results grid: 3 cụm 5x4 (60 ô) — lấp đầy toàn bộ 60 ô, không để ô trống màu đen
+    // Results grid: 3 cụm 5x4 (60 ô) — là kết quả của các cây nến; khi lấp đầy 60 ô thì reset lại và chỉ giữ 1 ô ở đầu, lặp đi lặp lại
     const grid = document.getElementById("resultsGrid");
     const closedCandles = (state.candles && state.candles.length > 1)
       ? state.candles.slice(0, -1).slice(-60)
       : [];
-    const rawItems = (state.history && state.history.length >= 60)
+    const fullHistory = (state.history && state.history.length >= 60)
       ? state.history.slice(-60)
       : [
           ...((state.history || []).slice(0, Math.max(0, 60 - closedCandles.length))),
           ...closedCandles.map(c => (c.c >= c.o ? "UP" : "DOWN"))
         ].slice(-60);
     let seedIdx = (state.slotId || 1);
-    while (rawItems.length < 60) {
-      const pseudo = Math.sin((seedIdx - rawItems.length) * 91.3458 + 17.13) * 47453.5453;
-      rawItems.unshift((pseudo - Math.floor(pseudo)) >= 0.5 ? "UP" : "DOWN");
+    while (fullHistory.length < 60) {
+      const pseudo = Math.sin((seedIdx - fullHistory.length) * 91.3458 + 17.13) * 47453.5453;
+      fullHistory.unshift((pseudo - Math.floor(pseudo)) >= 0.5 ? "UP" : "DOWN");
     }
+    // Tính số ô hiển thị trong chu kỳ 60 ô: 1 -> 2 -> ... -> 60 -> reset về 1 (chỉ giữ 1 ô ở đầu)
+    const cycleCount = ((Math.max(0, (state.slotId || 1) - 1)) % 60) + 1;
+    const rawItems = fullHistory.slice(-cycleCount);
     let ups = 0, downs = 0;
     const items = rawItems.map(h => {
       const side = h === "UP" ? "UP" : "DOWN";
       if (side === "UP") ups++; else downs++;
       return side;
     });
+    while (items.length < 60) items.push("");
     let htmlBlocks = "";
     for (let b = 0; b < 3; b++) {
       htmlBlocks += '<div class="results-block">';
