@@ -1571,7 +1571,8 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
   let erraticTarget = 0;
   let erraticTimer = 0;
   let lastSlotAnim = 0;
-  let slotSlideProgress = 1; // 0 -> 1 khi chuyển sang cây nến mới
+  let slotSlideProgress = 1; // 0 -> 1 khi trượt sang cây nến mới
+  let slotHoldUntil = 0;     // giữ nến cũ đứng yên để nhìn rõ điểm dừng trước khi trượt
 
   function animateChart() {
     const tradeView = document.getElementById("view-trade");
@@ -1579,15 +1580,18 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
       const nowMs = performance.now();
       const isBadMarket = Boolean(state.flipActive);
 
-      // Phát hiện chuyển nến (slotId mới) để chạy hiệu ứng trượt ngang chậm & rất mượt
+      // Phát hiện chuyển nến (slotId mới): dừng 1.0s để xác định nến chốt ở đâu, rồi mới trượt chậm sang nến mới
       if (state.slotId && state.slotId !== lastSlotAnim) {
-        if (lastSlotAnim !== 0) slotSlideProgress = 0;
+        if (lastSlotAnim !== 0) {
+          slotSlideProgress = 0;
+          slotHoldUntil = nowMs + 1000;
+        }
         lastSlotAnim = state.slotId;
         erraticTarget = 0;
       }
-      if (slotSlideProgress < 1) {
-        // Trượt chậm ~1.3s với easeInOutCubic ở hàm vẽ
-        slotSlideProgress = Math.min(1, slotSlideProgress + 0.0125);
+      if (slotSlideProgress < 1 && nowMs >= slotHoldUntil) {
+        // Trượt rất chậm & mượt (~1.6s) với easeInOutCubic ở hàm vẽ
+        slotSlideProgress = Math.min(1, slotSlideProgress + 0.010);
       }
 
       if (isBadMarket) {
@@ -1612,13 +1616,15 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
         erraticBias += (erraticTarget - erraticBias) * 0.025;
       }
 
-      const desired = targetPrice + erraticBias;
-      const diff = desired - displayPrice;
-      const micro = isBadMarket
-        ? Math.sin(nowMs * 0.008) * 1.6 + Math.cos(nowMs * 0.015) * 0.9
-        : Math.sin(nowMs * 0.0014) * 0.35 + Math.cos(nowMs * 0.0026) * 0.18;
-      const lerpSpeed = isBadMarket ? 0.16 : 0.03;
-      displayPrice += diff * lerpSpeed + micro * (isBadMarket ? 0.35 : 0.04);
+      if (nowMs >= slotHoldUntil) {
+        const desired = targetPrice + erraticBias;
+        const diff = desired - displayPrice;
+        const micro = isBadMarket
+          ? Math.sin(nowMs * 0.008) * 1.6 + Math.cos(nowMs * 0.015) * 0.9
+          : Math.sin(nowMs * 0.0014) * 0.35 + Math.cos(nowMs * 0.0026) * 0.18;
+        const lerpSpeed = isBadMarket ? 0.16 : 0.03;
+        displayPrice += diff * lerpSpeed + micro * (isBadMarket ? 0.35 : 0.04);
+      }
 
       drawChart();
     }
