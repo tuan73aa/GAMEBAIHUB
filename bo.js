@@ -1545,6 +1545,10 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
       ctx.closePath();
     };
 
+    const maxPillY = h - pillH / 2 - 4 * dpr;
+    const clampedCurY = Math.max(padTop + pillH / 2, Math.min(maxPillY - pillH - 5 * dpr, curY));
+    const tPillY = Math.min(maxPillY, clampedCurY + pillH / 2 + 5 * dpr);
+
     ctx.fillStyle = "#2ab4a1";
     roundRect(pillX, clampedCurY - pillH / 2, pillW, pillH, 5 * dpr);
     ctx.fill();
@@ -1552,11 +1556,6 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     ctx.font = "bold " + (10.5 * dpr) + "px -apple-system, sans-serif";
     ctx.textAlign = "center";
     ctx.fillText(Number(livePrice).toFixed(2), pillX + pillW / 2, clampedCurY + 4 * dpr);
-
-    // Timer pill below price pill (giữ trong khung canvas, không bị cắt mép dưới)
-    const maxPillY = h - pillH / 2 - 4 * dpr;
-    const clampedCurY = Math.max(padTop + pillH / 2, Math.min(maxPillY - pillH - 5 * dpr, curY));
-    const tPillY = Math.min(maxPillY, clampedCurY + pillH / 2 + 5 * dpr);
     const secStr = state.timeLeft < 10 ? "0" + state.timeLeft : "" + state.timeLeft;
     ctx.fillStyle = state.phase === "BET" ? "#00cc8f" : "#2ab4a1";
     roundRect(pillX, tPillY, pillW, pillH, 5 * dpr);
@@ -1569,7 +1568,8 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
   let erraticBias = 0;
   let erraticTimer = 0;
   function animateChart() {
-    if (hasInitPrice && document.getElementById("view-trade").classList.contains("active")) {
+    const tradeView = document.getElementById("view-trade");
+    if (hasInitPrice && (!tradeView || tradeView.classList.contains("active"))) {
       const nowMs = performance.now();
       if (nowMs - erraticTimer > 650) {
         erraticTimer = nowMs;
@@ -1580,9 +1580,9 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
         else erraticBias *= 0.45;
       }
       const diff = (targetPrice + erraticBias) - displayPrice;
-      const micro = Math.sin(nowMs * 0.007) * 1.4 + Math.cos(nowMs * 0.015) * 0.9;
+      const micro = Math.sin(nowMs * 0.009) * 3.2 + Math.cos(nowMs * 0.019) * 2.1;
       if (Math.abs(diff) > 0.05) {
-        displayPrice += diff * 0.18 + micro * 0.35;
+        displayPrice += diff * 0.24 + micro * 0.45;
       } else {
         displayPrice = targetPrice + micro;
       }
