@@ -1336,8 +1336,19 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     }
     ctx.restore();
 
-    // Sao chép nến cuối (chu kỳ 30s hiện tại) để nội suy mượt và luôn khớp màu kết quả của chu kỳ đó
-    const renderCandles = candles.slice();
+    // Nối liền điểm cuối (c) của nến trước với điểm mở (o) của nến sau để không bao giờ bị lệch
+    const renderCandles = candles.map((c, idx) => ({ ...c }));
+    for (let i = 1; i < renderCandles.length; i++) {
+      const prev = renderCandles[i - 1];
+      const cur = renderCandles[i];
+      if (Math.abs(cur.o - prev.c) > 0.001) {
+        const shift = prev.c - cur.o;
+        cur.o = prev.c;
+        cur.c = Number((cur.c + shift).toFixed(2));
+        cur.h = Math.max(cur.h + shift, cur.o, cur.c);
+        cur.l = Math.min(cur.l + shift, cur.o, cur.c);
+      }
+    }
     if (renderCandles.length > 0 && hasInitPrice) {
       const last = renderCandles[renderCandles.length - 1];
       const effectiveSide = state.flipActive && state.flipSide ? state.flipSide : last.targetSide;
@@ -1356,34 +1367,17 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
       };
     }
 
-    // Cố định khung giá (không phóng to/thu nhỏ nhảy theo từng tick); chỉ trượt nhẹ khi nến tiến gần vạch trên/dưới
+    // Giữ yên khung giá cố định hoàn toàn (chỉ tính 1 lần lúc khởi tạo để khung nến không bao giờ nhảy lung tung)
     if (typeof window._boScaleMin !== "number" || typeof window._boScaleMax !== "number") {
       let initMin = Infinity, initMax = -Infinity;
       renderCandles.forEach(c => {
         if (c.l < initMin) initMin = c.l;
         if (c.h > initMax) initMax = c.h;
       });
-      const initRange = Math.max(120, (initMax - initMin) * 1.45);
+      const initRange = Math.max(160, (initMax - initMin) * 1.85);
       const mid = (initMin + initMax) / 2;
       window._boScaleMin = mid - initRange / 2;
       window._boScaleMax = mid + initRange / 2;
-    } else {
-      const liveC = renderCandles[renderCandles.length - 1];
-      const curSpan = window._boScaleMax - window._boScaleMin;
-      const edgePad = curSpan * 0.16;
-      let desiredMin = window._boScaleMin;
-      let desiredMax = window._boScaleMax;
-      if (liveC.c > desiredMax - edgePad) {
-        const shift = liveC.c - (desiredMax - edgePad);
-        desiredMin += shift;
-        desiredMax += shift;
-      } else if (liveC.c < desiredMin + edgePad) {
-        const shift = (desiredMin + edgePad) - liveC.c;
-        desiredMin -= shift;
-        desiredMax -= shift;
-      }
-      window._boScaleMin += (desiredMin - window._boScaleMin) * 0.12;
-      window._boScaleMax += (desiredMax - window._boScaleMax) * 0.12;
     }
     const minP = window._boScaleMin;
     const maxP = window._boScaleMax;
@@ -1721,15 +1715,28 @@ export async function handleSharedBoState(request, env, helpers) {
     currentPrice = Number((currentOpenPrice - 1.4 - Math.abs(smoothRipple) * 0.45).toFixed(2));
   }
 
-  // Nối chuỗi candles với các cây nến đã chốt trong BO_SLOT_CANDLES
-  const mergedCandles = candles.map((c, idx) => {
+  // Nối chuỗi candles với các cây nến đã chốt trong BO_SLOT_CANDLES và đảm bảo đầu nến sau == cuối nến trước
+  const mergedCandles = [];
+  for (let idx = 0; idx < candles.length; idx++) {
     const sId = startSlot + idx;
     const saved = BO_SLOT_CANDLES.get(sId);
-    return saved ? { ...saved } : c;
-  });
+    const base = saved ? { ...saved } : { ...candles[idx] };
+    if (mergedCandles.length > 0) {
+      const prevClose = mergedCandles[mergedCandles.length - 1].c;
+      if (Math.abs(base.o - prevClose) > 0.001) {
+        const diff = prevClose - base.o;
+        base.o = prevClose;
+        base.c = Number((base.c + diff).toFixed(2));
+        base.h = Number(Math.max(base.h + diff, base.o, base.c).toFixed(2));
+        base.l = Number(Math.min(base.l + diff, base.o, base.c).toFixed(2));
+      }
+    }
+    mergedCandles.push(base);
+  }
 
+  const prevClosedForActive = mergedCandles.length > 0 ? mergedCandles[mergedCandles.length - 1].c : Number(currentOpenPrice.toFixed(2));
   const existingActive = BO_SLOT_CANDLES.get(slotId);
-  const activeOpen = existingActive ? existingActive.o : Number(currentOpenPrice.toFixed(2));
+  const activeOpen = prevClosedForActive;
   const activeCandle = {
     slotId,
     o: activeOpen,
