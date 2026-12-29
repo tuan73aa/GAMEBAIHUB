@@ -1091,10 +1091,14 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
       offlineCount = 0;
       setOnlineStatus(true);
 
-      // Không ghi đè số dư nếu vừa đặt lệnh xong (tránh KV trả về số cũ gây nhảy tiền)
+      // Chống tiền nhảy lung tung: chỉ bỏ qua data.balance nếu vừa đặt lệnh trong 4s và CHƯA có settledEvent mới
       const now = Date.now();
-      if (!isPlacingBet && (now >= balanceLockUntil || data.settledEvent)) {
-        state.balance = data.balance;
+      const settledKeyNow = data.settledEvent ? (data.settledEvent.slotId || data.settledEvent.roundId) : 0;
+      const hasNewSettlement = Boolean(data.settledEvent && settledKeyNow !== lastSettledRound);
+      if (!isPlacingBet && (now >= balanceLockUntil || hasNewSettlement)) {
+        if (typeof data.balance === "number" && !Number.isNaN(data.balance)) {
+          state.balance = data.balance;
+        }
       }
 
       state.payoutRate = data.payoutRate || 1.95;
@@ -1370,7 +1374,8 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
       const last = renderCandles[renderCandles.length - 1];
       const effectiveSide = state.flipActive && state.flipSide ? state.flipSide : last.targetSide;
       let liveC = displayPrice;
-      if (state.flipActive && state.flipSide) {
+      // Chỉ ép cứng hướng ở 3 giây cuối khi đã chốt lật kèo để vẫn thấy cảnh nến xanh tụt đỏ rồi hồi/chốt
+      if (state.flipActive && state.flipSide && state.timeLeft <= 3) {
         if (effectiveSide === "UP" && liveC <= last.o) liveC = last.o + 1.2;
         else if (effectiveSide === "DOWN" && liveC >= last.o) liveC = last.o - 1.2;
       }
@@ -1561,13 +1566,23 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     ctx.fillText("00:" + secStr, pillX + pillW / 2, tPillY + 15 * dpr);
   }
 
+  let erraticBias = 0;
+  let erraticTimer = 0;
   function animateChart() {
     if (hasInitPrice && document.getElementById("view-trade").classList.contains("active")) {
-      const diff = targetPrice - displayPrice;
-      // Nội suy mượt (easing) + dao động vi mô nhẹ để nến "thở" tự nhiên
-      const micro = Math.sin(performance.now() * 0.0045) * 0.35 + Math.cos(performance.now() * 0.008) * 0.15;
+      const nowMs = performance.now();
+      if (nowMs - erraticTimer > 650) {
+        erraticTimer = nowMs;
+        // Tạo nhịp lên xuống bất thường (ví dụ nến đang xanh có thể bị giật tụt xuống đỏ tạm thời)
+        const r = Math.random();
+        if (r < 0.22) erraticBias = -14 - Math.random() * 16; // cú tụt đỏ bất thường
+        else if (r < 0.38) erraticBias = +12 + Math.random() * 14; // cú bật xanh bất thường
+        else erraticBias *= 0.45;
+      }
+      const diff = (targetPrice + erraticBias) - displayPrice;
+      const micro = Math.sin(nowMs * 0.007) * 1.4 + Math.cos(nowMs * 0.015) * 0.9;
       if (Math.abs(diff) > 0.05) {
-        displayPrice += diff * 0.12 + micro * 0.25;
+        displayPrice += diff * 0.18 + micro * 0.35;
       } else {
         displayPrice = targetPrice + micro;
       }
@@ -1748,8 +1763,13 @@ export async function handleSharedBoState(request, env, helpers) {
   const slotProgress = (secInSlot + 1) / 30;
   const flipBoost = flipActive ? 1.55 : 1;
   const targetMove = (7 + seededRand(slotId * 5.23) * 14) * dirSign * slotProgress * flipBoost;
+  // Ví dụ thị trường bất thường: đầu/giữa phiên có nhịp giật ngược chiều (pullback/whipsaw) rồi mới quay về hướng chốt
+  const erraticWave =
+    (secInSlot >= 6 && secInSlot <= 15 ? -dirSign * 16 * Math.sin((secInSlot - 6) * 0.35) : 0) +
+    Math.sin(nowSec * 1.15) * 4.5 +
+    Math.cos(nowSec * 2.3) * 2.4;
   const smoothRipple = Math.sin(nowSec * 0.7) * 1.6 + Math.cos(nowSec * 1.3) * 0.7;
-  let currentPrice = Number((currentOpenPrice + targetMove + smoothRipple).toFixed(2));
+  let currentPrice = Number((currentOpenPrice + targetMove + erraticWave + smoothRipple).toFixed(2));
   if (dirSign > 0 && currentPrice <= currentOpenPrice + 0.8) {
     currentPrice = Number((currentOpenPrice + 1.4 + Math.abs(smoothRipple) * 0.45).toFixed(2));
   } else if (dirSign < 0 && currentPrice >= currentOpenPrice - 0.8) {
@@ -1916,6 +1936,7 @@ export async function handleSharedBoBet(request, env, helpers) {
   }
 
   const newBalance = balance - amount;
+  BO_MEM_BALANCE.set(uid, { balance: newBalance, ts: Date.now() });
   await setUserBalance(uid, newBalance, env);
 
   const { orders, stats } = await getBoUserData(uid, env);
