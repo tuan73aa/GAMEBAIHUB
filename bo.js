@@ -652,6 +652,78 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
   .win-amount { font-size: 28px; font-weight: 900; color: var(--green); }
   .win-amount.lose { color: var(--red); }
 
+  /* AMOUNT BOTTOM SHEET / KEYPAD */
+  .amt-sheet-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 80;
+    display: none; align-items: flex-end; justify-content: center;
+  }
+  .amt-sheet-overlay.show { display: flex; }
+  .amt-sheet {
+    width: 100%; max-width: 520px; background: #141828;
+    border-top-left-radius: 16px; border-top-right-radius: 16px;
+    border-top: 1px solid rgba(255,255,255,0.08);
+    overflow: hidden; animation: sheetUp 0.18s ease-out;
+  }
+  @keyframes sheetUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .amt-sheet-title {
+    padding: 13px 16px; font-size: 16px; font-weight: 700; color: #eef2ff;
+    background: #1b2033; border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+  .amt-sheet-top {
+    padding: 14px 12px 10px; display: flex; align-items: center; gap: 10px;
+  }
+  .amt-sheet-step {
+    width: 58px; height: 48px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.08);
+    background: #23293d; color: #fff; font-size: 24px; font-weight: 600; cursor: pointer;
+  }
+  .amt-sheet-field {
+    flex: 1; height: 48px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.14);
+    background: #0d101b; display: flex; align-items: center; padding: 0 10px; gap: 6px;
+  }
+  .amt-sheet-prefix { color: #d6dcef; font-size: 18px; font-weight: 700; }
+  .amt-sheet-val {
+    flex: 1; color: #fff; font-size: 20px; font-weight: 800;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .amt-sheet-clear {
+    width: 28px; height: 28px; border-radius: 50%; border: none;
+    background: #8c95ad; color: #141828; font-size: 14px; font-weight: 900;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .amt-sheet-profit {
+    text-align: center; font-size: 16px; color: #e6ebf7; padding: 4px 12px 14px;
+  }
+  .amt-sheet-profit .rate { color: #ff475e; font-weight: 800; margin: 0 4px; }
+  .amt-sheet-profit .payout { color: #00cc8f; font-weight: 800; margin-left: 4px; }
+  .amt-quick-row {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: #141828;
+  }
+  .amt-quick-btn {
+    height: 46px; border: none; background: #269c90; color: #fff;
+    font-size: 16px; font-weight: 700; cursor: pointer;
+  }
+  .amt-quick-btn:active { background: #1e8278; }
+  .amt-keypad-wrap {
+    display: grid; grid-template-columns: 3fr 1fr; background: #101422;
+  }
+  .amt-digits {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+  }
+  .amt-key {
+    height: 54px; border: none; background: transparent; color: #eef2ff;
+    font-size: 21px; font-weight: 600; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .amt-key:active { background: rgba(255,255,255,0.08); }
+  .amt-side-keys {
+    display: flex; flex-direction: column; border-left: 1px solid rgba(255,255,255,0.05);
+  }
+  .amt-side-btn {
+    flex: 1; min-height: 54px; border: none; background: transparent; color: #eef2ff;
+    font-size: 16px; font-weight: 700; cursor: pointer;
+  }
+  .amt-side-btn:active { background: rgba(255,255,255,0.08); }
+
   .toast {
     position: fixed; top: 68px; left: 50%; transform: translateX(-50%);
     background: rgba(20, 26, 43, 0.96); border: 1px solid var(--border);
@@ -843,9 +915,9 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
         </div>
         <div class="amount-row">
           <button class="amt-btn" onclick="changeBet(-10000)">−</button>
-          <div class="amt-input-wrap">
+          <div class="amt-input-wrap" onclick="openAmountSheet()" style="cursor:pointer;">
             <span class="amt-prefix">đ</span>
-            <input class="amt-input" id="betInput" type="number" value="10000" min="10000" step="10000" oninput="updateEstPayout()">
+            <input class="amt-input" id="betInput" type="text" inputmode="none" readonly value="10000" onclick="openAmountSheet()">
           </div>
           <button class="amt-btn" onclick="changeBet(10000)">+</button>
         </div>
@@ -935,6 +1007,52 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
       <div class="win-logo"><span>🏆</span><span class="win-logo-txt">WINDEFI</span></div>
       <div class="win-title" id="popupTitle">Xin chúc mừng</div>
       <div class="win-amount" id="popupAmount">+0đ</div>
+    </div>
+  </div>
+
+  <!-- AMOUNT KEYPAD SHEET -->
+  <div class="amt-sheet-overlay" id="amtSheetOverlay" onclick="closeAmountSheet()">
+    <div class="amt-sheet" onclick="event.stopPropagation()">
+      <div class="amt-sheet-title">Khối lượng giao dịch</div>
+      <div class="amt-sheet-top">
+        <button class="amt-sheet-step" onclick="changeBet(-10000)">−</button>
+        <div class="amt-sheet-field">
+          <span class="amt-sheet-prefix">đ</span>
+          <span class="amt-sheet-val" id="sheetAmtVal">10.000</span>
+          <button class="amt-sheet-clear" onclick="clearSheetBet()" aria-label="Xóa">✕</button>
+        </div>
+        <button class="amt-sheet-step" onclick="changeBet(10000)">+</button>
+      </div>
+      <div class="amt-sheet-profit">
+        Lợi nhuận <span class="rate" id="sheetRateText">95%</span>
+        <span class="payout" id="sheetPayoutText">+19.500đ</span>
+      </div>
+      <div class="amt-quick-row">
+        <button class="amt-quick-btn" onclick="addSheetBet(10000)">+10k</button>
+        <button class="amt-quick-btn" onclick="addSheetBet(50000)">+50k</button>
+        <button class="amt-quick-btn" onclick="addSheetBet(100000)">+100k</button>
+        <button class="amt-quick-btn" onclick="addSheetBet(500000)">+500k</button>
+      </div>
+      <div class="amt-keypad-wrap">
+        <div class="amt-digits">
+          <button class="amt-key" onclick="appendSheetDigit('1')">1</button>
+          <button class="amt-key" onclick="appendSheetDigit('2')">2</button>
+          <button class="amt-key" onclick="appendSheetDigit('3')">3</button>
+          <button class="amt-key" onclick="appendSheetDigit('4')">4</button>
+          <button class="amt-key" onclick="appendSheetDigit('5')">5</button>
+          <button class="amt-key" onclick="appendSheetDigit('6')">6</button>
+          <button class="amt-key" onclick="appendSheetDigit('7')">7</button>
+          <button class="amt-key" onclick="appendSheetDigit('8')">8</button>
+          <button class="amt-key" onclick="appendSheetDigit('9')">9</button>
+          <button class="amt-key" onclick="appendSheetDigit('000')">000</button>
+          <button class="amt-key" onclick="appendSheetDigit('0')">0</button>
+          <button class="amt-key" onclick="backspaceSheetDigit()">⌫</button>
+        </div>
+        <div class="amt-side-keys">
+          <button class="amt-side-btn" onclick="setAllInBet()">Tất cả</button>
+          <button class="amt-side-btn" onclick="closeAmountSheet()">Hoàn tất</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -1046,8 +1164,44 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
   function updateEstPayout() {
     const amt = getBetVal();
     const rate = state.payoutRate || 1.95;
-    document.getElementById("payoutRateText").textContent = Math.round((rate - 1) * 100) + "%";
-    document.getElementById("estPayout").textContent = "+" + fmt(Math.floor(amt * rate));
+    const pct = Math.round((rate - 1) * 100) + "%";
+    const payoutStr = "+" + fmt(Math.floor(amt * rate));
+    document.getElementById("payoutRateText").textContent = pct;
+    document.getElementById("estPayout").textContent = payoutStr;
+    const sVal = document.getElementById("sheetAmtVal");
+    const sRate = document.getElementById("sheetRateText");
+    const sPay = document.getElementById("sheetPayoutText");
+    if (sVal) sVal.textContent = Math.round(amt).toLocaleString("vi-VN");
+    if (sRate) sRate.textContent = pct;
+    if (sPay) sPay.textContent = payoutStr;
+  }
+
+  function openAmountSheet() {
+    updateEstPayout();
+    document.getElementById("amtSheetOverlay").classList.add("show");
+  }
+  function closeAmountSheet() {
+    const cur = getBetVal();
+    setBet(Math.max(10000, cur));
+    document.getElementById("amtSheetOverlay").classList.remove("show");
+  }
+  function clearSheetBet() {
+    setBet(0);
+  }
+  function addSheetBet(delta) {
+    setBet(Math.min(100000000, getBetVal() + delta));
+  }
+  function appendSheetDigit(d) {
+    const next = Math.min(100000000, parseInt(String(getBetVal()) + d, 10) || 0);
+    setBet(next);
+  }
+  function backspaceSheetDigit() {
+    const s = String(getBetVal());
+    setBet(s.length <= 1 ? 0 : (parseInt(s.slice(0, -1), 10) || 0));
+  }
+  function setAllInBet() {
+    const bal = Math.floor(Number(state.balance) || 0);
+    setBet(Math.max(10000, bal));
   }
 
   function closePopup() {
@@ -1407,8 +1561,8 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
       window._boScaleMin = targetMin;
       window._boScaleMax = targetMax;
     } else {
-      window._boScaleMin += (targetMin - window._boScaleMin) * 0.02;
-      window._boScaleMax += (targetMax - window._boScaleMax) * 0.02;
+      window._boScaleMin += (targetMin - window._boScaleMin) * 0.008;
+      window._boScaleMax += (targetMax - window._boScaleMax) * 0.008;
     }
     const minP = window._boScaleMin;
     const maxP = window._boScaleMax;
@@ -1623,7 +1777,7 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
         ? Math.sin(nowMs * 0.008) * 1.6 + Math.cos(nowMs * 0.015) * 0.9
         : Math.sin(nowMs * 0.0014) * 0.35 + Math.cos(nowMs * 0.0026) * 0.18;
       // Trong lúc đang trượt sang nến mới, giảm tốc độ bám giá để nến mới đi cùng nhịp với bảng nến
-      const lerpSpeed = slotSlideProgress < 1 ? 0.02 : (isBadMarket ? 0.16 : 0.03);
+      const lerpSpeed = slotSlideProgress < 1 ? 0.015 : (isBadMarket ? 0.12 : 0.018);
       displayPrice += diff * lerpSpeed + micro * (isBadMarket ? 0.35 : 0.04);
 
       drawChart();
@@ -1649,12 +1803,90 @@ let BO_LAST_SETTLED_ROUND = 0;
 
 const BO_MEM_BALANCE = new Map();
 const BO_SLOT_CANDLES = new Map(); // slotId -> { slotId, o, c, h, l, targetSide, flipped, finalized }
+const BO_SLOT_OUTCOMES = new Map(); // slotId -> { side: "UP" | "DOWN", reason: string }
+const BO_SLOT_POOL = new Map();     // slotId -> { upTotal: number, downTotal: number, upOrders: [], downOrders: [] }
 // Mỗi chu kỳ 30s (1 slot = 30s) là 1 cây nến riêng biệt.
 // Khi hết 30s, nến của chu kỳ đó chốt cứng (close) và kết quả (UP = xanh, DOWN = đỏ)
 // luôn khớp tuyệt đối với hướng nến (c > o => UP xanh, c < o => DOWN đỏ).
 function seededRand(num) {
   const x = Math.sin(num * 91.3458 + 17.13) * 47453.5453;
   return x - Math.floor(x);
+}
+
+
+function recordSlotPoolOrder(slotId, uid, side, amount) {
+  const pool = BO_SLOT_POOL.get(slotId) || { upTotal: 0, downTotal: 0, orders: [] };
+  if (side === "UP") pool.upTotal += amount;
+  else pool.downTotal += amount;
+  pool.orders.push({ uid, side, amount });
+  BO_SLOT_POOL.set(slotId, pool);
+}
+
+function resolveAutoSlotSide(slotId, payoutRate, config, fallbackSide) {
+  if (BO_SLOT_OUTCOMES.has(slotId)) {
+    return BO_SLOT_OUTCOMES.get(slotId).side;
+  }
+
+  // Gom tất cả lệnh PENDING thuộc slot kết quả này từ BO_MEM_ORDERS (và pool)
+  let upAmount = 0;
+  let downAmount = 0;
+  let orderCount = 0;
+
+  for (const [, userOrders] of BO_MEM_ORDERS.entries()) {
+    for (const o of userOrders) {
+      if (o.status !== "PENDING") continue;
+      const orderSlot = typeof o.slotId === "number" ? o.slotId : o.roundId * 2;
+      const resultSlot = orderSlot % 2 === 0 ? orderSlot + 1 : orderSlot;
+      if (resultSlot === slotId) {
+        orderCount += 1;
+        if (o.side === "UP") upAmount += Number(o.amount) || 0;
+        else if (o.side === "DOWN") downAmount += Number(o.amount) || 0;
+      }
+    }
+  }
+
+  const pool = BO_SLOT_POOL.get(slotId);
+  if (orderCount === 0 && pool) {
+    upAmount = pool.upTotal;
+    downAmount = pool.downTotal;
+    orderCount = pool.orders.length;
+  }
+
+  // Ngưỡng tiền thấp mặc định (có thể chỉnh qua config.bo_low_stake_threshold, mặc định 50.000đ)
+  const lowStakeThreshold = Number(config && config.bo_low_stake_threshold) || 50000;
+  let chosenSide = fallbackSide;
+  let reason = "fallback";
+
+  if (upAmount > 0 && downAmount > 0) {
+    // Người chơi / thị trường đặt cả 2 bên -> tự động chọn bên có tổng tiền thắng ít hơn
+    const upPayout = upAmount * payoutRate;
+    const downPayout = downAmount * payoutRate;
+    if (upPayout < downPayout) {
+      chosenSide = "UP";
+      reason = "two_sides_less_payout_up";
+    } else if (downPayout < upPayout) {
+      chosenSide = "DOWN";
+      reason = "two_sides_less_payout_down";
+    } else {
+      chosenSide = seededRand(slotId * 17.3) >= 0.5 ? "UP" : "DOWN";
+      reason = "two_sides_equal_50_50";
+    }
+  } else if (upAmount > 0 || downAmount > 0) {
+    const singleSide = upAmount > 0 ? "UP" : "DOWN";
+    const singleStake = Math.max(upAmount, downAmount);
+    if (singleStake <= lowStakeThreshold) {
+      // Chỉ có 1 bên và số tiền thấp -> tỷ lệ 50/50
+      chosenSide = seededRand(slotId * 23.9) >= 0.5 ? "UP" : "DOWN";
+      reason = "single_side_low_stake_50_50";
+    } else {
+      // Chỉ có 1 bên và số tiền cao -> nghiêng về bên ngược lại để giảm chi trả
+      chosenSide = singleSide === "UP" ? "DOWN" : "UP";
+      reason = "single_side_high_stake_house";
+    }
+  }
+
+  BO_SLOT_OUTCOMES.set(slotId, { side: chosenSide, reason });
+  return chosenSide;
 }
 
 function getSlotSide(slotId) {
@@ -1752,51 +1984,55 @@ export async function handleSharedBoState(request, env, helpers) {
   const { candles, currentOpenPrice } = generateCandlesUpToSlot(slotId);
   const startSlot = slotId - 28;
 
-  // Chốt cứng cây nến của slot trước đó nếu chưa có (tránh đổi màu khi sang slot mới)
+  const { orders, stats } = await getBoUserData(uid, env);
+
+  // Chốt cứng cây nến của slot trước đó theo kết quả auto (tránh lệch giữa nến chốt và tiền thắng/thua)
   const prevSlotId = slotId - 1;
+  const prevAutoSide = resolveAutoSlotSide(prevSlotId, payoutRate, config, getSlotSide(prevSlotId));
   if (!BO_SLOT_CANDLES.has(prevSlotId)) {
     const prevOpen = generateCandlesUpToSlot(prevSlotId).currentOpenPrice;
     const built = buildClosedSlotCandle(prevSlotId, prevOpen);
+    const mag = Math.max(6, Math.abs(built.c - built.o));
+    const c = Number((prevAutoSide === "UP" ? built.o + mag : built.o - mag).toFixed(2));
+    const h = Number(Math.max(built.h, built.o, c).toFixed(2));
+    const l = Number(Math.min(built.l, built.o, c).toFixed(2));
     BO_SLOT_CANDLES.set(prevSlotId, {
       slotId: prevSlotId,
       o: built.o,
-      c: built.c,
-      h: built.h,
-      l: built.l,
-      targetSide: built.side,
+      c,
+      h,
+      l,
+      targetSide: prevAutoSide,
       flipped: false,
       finalized: true,
     });
   } else {
-    BO_SLOT_CANDLES.get(prevSlotId).finalized = true;
+    const prevCandle = BO_SLOT_CANDLES.get(prevSlotId);
+    const mag = Math.max(6, Math.abs(prevCandle.c - prevCandle.o));
+    prevCandle.c = Number((prevAutoSide === "UP" ? prevCandle.o + mag : prevCandle.o - mag).toFixed(2));
+    prevCandle.h = Number(Math.max(prevCandle.h, prevCandle.o, prevCandle.c).toFixed(2));
+    prevCandle.l = Number(Math.min(prevCandle.l, prevCandle.o, prevCandle.c).toFixed(2));
+    prevCandle.targetSide = prevAutoSide;
+    prevCandle.finalized = true;
   }
 
-  const { orders, stats } = await getBoUserData(uid, env);
   let slotSide = getSlotSide(slotId);
   let flipActive = false;
   let flipSide = null;
 
-  // Lật kèo ở cuối phiên WAIT (khi còn <= 7s) nếu người dùng có lệnh đang mở trên slot hiện tại
-  const activeWaitOrders = orders.filter((o) => {
-    if (o.status !== "PENDING") return false;
-    const orderSlot = typeof o.slotId === "number" ? o.slotId : o.roundId * 2;
-    const resultSlot = orderSlot % 2 === 0 ? orderSlot + 1 : orderSlot;
-    return resultSlot === slotId;
-  });
-  const flipChance = typeof config.bo_flip_rate === "number" ? config.bo_flip_rate : 0.45;
+  // Khi vào phiên WAIT (chờ kết quả), tự động quyết định hướng nến theo luật 2 bên / 1 bên tiền thấp 50-50
   const existingSlotCandle = BO_SLOT_CANDLES.get(slotId);
-  if (existingSlotCandle && existingSlotCandle.flipped && existingSlotCandle.targetSide) {
+  if (phase === "WAIT") {
+    const autoSide = resolveAutoSlotSide(slotId, payoutRate, config, slotSide);
+    if (autoSide !== slotSide) {
+      flipActive = true;
+      flipSide = autoSide;
+    }
+    slotSide = autoSide;
+  } else if (existingSlotCandle && existingSlotCandle.flipped && existingSlotCandle.targetSide) {
     slotSide = existingSlotCandle.targetSide;
     flipActive = true;
     flipSide = existingSlotCandle.targetSide;
-  } else if (phase === "WAIT" && secInSlot >= 22 && activeWaitOrders.length > 0 && seededRand(slotId * 11.7) < flipChance) {
-    const userSide = activeWaitOrders[0].side;
-    const oppositeSide = userSide === "UP" ? "DOWN" : "UP";
-    if (slotSide !== oppositeSide) {
-      slotSide = oppositeSide;
-      flipActive = true;
-      flipSide = oppositeSide;
-    }
   }
 
   const dirSign = slotSide === "UP" ? 1 : -1;
@@ -1861,6 +2097,12 @@ export async function handleSharedBoState(request, env, helpers) {
   for (const key of BO_SLOT_CANDLES.keys()) {
     if (key < slotId - 80) BO_SLOT_CANDLES.delete(key);
   }
+  for (const key of BO_SLOT_OUTCOMES.keys()) {
+    if (key < slotId - 80) BO_SLOT_OUTCOMES.delete(key);
+  }
+  for (const key of BO_SLOT_POOL.keys()) {
+    if (key < slotId - 80) BO_SLOT_POOL.delete(key);
+  }
   let balance = await getUserBalance(uid, config, env);
   const memBal = BO_MEM_BALANCE.get(uid);
   if (memBal && Date.now() - memBal.ts < 15000) {
@@ -1883,7 +2125,8 @@ export async function handleSharedBoState(request, env, helpers) {
         const built = buildClosedSlotCandle(resultSlot, prevOpen);
         closedCandle = { o: built.o, c: built.c, targetSide: built.side };
       }
-      const resSide = closedCandle.c >= closedCandle.o ? "UP" : "DOWN";
+      const outcome = BO_SLOT_OUTCOMES.get(resultSlot);
+      const resSide = outcome ? outcome.side : (closedCandle.c >= closedCandle.o ? "UP" : "DOWN");
       if (o.side === resSide) {
         const winAmt = Math.floor(o.amount * payoutRate);
         o.status = "WIN";
@@ -1916,7 +2159,9 @@ export async function handleSharedBoState(request, env, helpers) {
   if (changed) {
     BO_MEM_BALANCE.set(uid, { balance, ts: Date.now() });
     await setUserBalance(uid, balance, env);
-    await saveBoUserData(uid, orders, stats, env);
+    const resultSlot = slotId % 2 === 0 ? slotId + 1 : slotId;
+  recordSlotPoolOrder(resultSlot, uid, side, amount);
+  await saveBoUserData(uid, orders, stats, env);
   }
 
   const openOrders = orders.filter((o) => o.status === "PENDING");
