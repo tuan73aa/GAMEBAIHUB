@@ -403,25 +403,23 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     margin-top: 1px;
   }
 
-  /* LAST RESULTS GRID: 3 cụm 5x4 = 60 chấm tròn lớn hơn, căn đều & cân đối */
+  /* LAST RESULTS GRID: 3 cụm 5x4 = 60 chấm tròn căn đều giống ảnh mẫu */
   .results-grid-3 {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 14px;
+    gap: 12px;
     width: 100%;
-    max-width: 420px;
-    margin: 0 auto;
     align-items: center;
     justify-items: center;
   }
   .results-block {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
-    gap: 7px;
+    gap: 6px;
   }
   .dot {
-    width: 21px;
-    height: 21px;
+    width: 16px;
+    height: 16px;
     border-radius: 50%;
     background: #1f2639;
   }
