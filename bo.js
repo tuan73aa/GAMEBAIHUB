@@ -1357,17 +1357,19 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
 
     updateEstPayout();
 
-    // Results grid: 3 cụm 5x4 (60 ô) — lấy trực tiếp từ các cây nến ĐÃ CHỐT gần nhất
+    // Results grid: 3 cụm 5x4 (60 ô) — lấp đầy đủ 60 ô (3 cụm) rồi mới reset về trống để bắt đầu nhảy lại từ đầu
     const grid = document.getElementById("resultsGrid");
     const closedCandles = (state.candles && state.candles.length > 1)
-      ? state.candles.slice(0, -1).slice(-60)
+      ? state.candles.slice(0, -1)
       : [];
+    const rawItems = closedCandles.map(c => (c.c >= c.o ? "UP" : "DOWN"));
+    const modCount = rawItems.length % 60;
+    const visibleItems = (rawItems.length > 0 && modCount === 0)
+      ? []
+      : rawItems.slice(-modCount);
     let ups = 0, downs = 0;
-    const items = closedCandles.map(c => {
-      const h = c.c >= c.o ? "UP" : "DOWN";
-      if (h === "UP") ups++; else downs++;
-      return h;
-    });
+    visibleItems.forEach(h => { if (h === "UP") ups++; else downs++; });
+    const items = visibleItems.slice();
     while (items.length < 60) items.push("");
     let htmlBlocks = "";
     for (let b = 0; b < 3; b++) {
@@ -1528,11 +1530,7 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
       const last = renderCandles[renderCandles.length - 1];
       const effectiveSide = state.flipActive && state.flipSide ? state.flipSide : last.targetSide;
       let liveC = displayPrice;
-      // Chỉ ép cứng hướng ở 3 giây cuối khi đã chốt lật kèo để vẫn thấy cảnh nến xanh tụt đỏ rồi hồi/chốt
-      if (state.flipActive && state.flipSide && state.timeLeft <= 3) {
-        if (effectiveSide === "UP" && liveC <= last.o) liveC = last.o + 1.2;
-        else if (effectiveSide === "DOWN" && liveC >= last.o) liveC = last.o - 1.2;
-      }
+      // Không ép giật cứng ở giây cuối: để nến quay xe tự nhiên theo nhịp mượt
       renderCandles[renderCandles.length - 1] = {
         o: last.o,
         c: liveC,
@@ -1542,16 +1540,22 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
       };
     }
 
-    // Tính khung giá dựa trên các nến đang hiển thị (có đệm an toàn để pill giá & timer không bị cắt mép)
+    // Tính khung giá dựa trên các nến đang hiển thị (có guard tránh lỗi khi đổi slot mới)
     const visibleForScale = renderCandles.slice(-18);
     let visMin = Infinity, visMax = -Infinity;
     visibleForScale.forEach(c => {
-      if (c.l < visMin) visMin = c.l;
-      if (c.h > visMax) visMax = c.h;
+      const low = Number(c.l);
+      const high = Number(c.h);
+      if (Number.isFinite(low) && low < visMin) visMin = low;
+      if (Number.isFinite(high) && high > visMax) visMax = high;
     });
-    if (hasInitPrice) {
+    if (hasInitPrice && Number.isFinite(displayPrice)) {
       visMin = Math.min(visMin, displayPrice);
       visMax = Math.max(visMax, displayPrice);
+    }
+    if (!Number.isFinite(visMin) || !Number.isFinite(visMax)) {
+      visMin = 77680;
+      visMax = 77820;
     }
     const rawSpan = Math.max(120, (visMax - visMin) * 1.45);
     const targetMid = (visMin + visMax) / 2;
@@ -1749,16 +1753,21 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
         slotSlideProgress = Math.min(1, (nowMs - slotSlideStartMs) / SLOT_SLIDE_DURATION_MS);
       }
 
+      // Gần hết giờ (<= 8s): tạo nhịp quay xe nhẹ nhàng, tự nhiên để tăng hồi hộp
+      const lateTurnWave = state.timeLeft <= 8
+        ? Math.sin((8 - state.timeLeft) * 0.75 + nowMs * 0.0012) * 3.8
+        : 0;
+
       if (isBadMarket) {
-        // Thị trường xấu: biến động lên xuống mạnh và rõ rệt hơn
-        if (nowMs - erraticTimer > 650) {
+        // Thị trường xấu: vẫn nhảy chậm & mượt, chỉ mở biên độ vừa phải
+        if (nowMs - erraticTimer > 1800) {
           erraticTimer = nowMs;
           const r = Math.random();
-          if (r < 0.4) erraticTarget = -14 - Math.random() * 14;
-          else if (r < 0.8) erraticTarget = +12 + Math.random() * 12;
-          else erraticTarget = (Math.random() - 0.5) * 8;
+          if (r < 0.35) erraticTarget = -5.5 - Math.random() * 4.5;
+          else if (r < 0.75) erraticTarget = +5.0 + Math.random() * 4.5;
+          else erraticTarget = (Math.random() - 0.5) * 3.2;
         }
-        erraticBias += (erraticTarget - erraticBias) * 0.14;
+        erraticBias += (erraticTarget - erraticBias) * 0.032;
       } else {
         // Thị trường bình thường: nhảy rất chậm, êm và ổn định
         if (nowMs - erraticTimer > 2800) {
@@ -1768,17 +1777,17 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
           else if (r < 0.24) erraticTarget = +2.2 + Math.random() * 1.8;
           else erraticTarget = (Math.random() - 0.5) * 1.2;
         }
-        erraticBias += (erraticTarget - erraticBias) * 0.025;
+        erraticBias += (erraticTarget - erraticBias) * 0.022;
       }
 
-      const desired = targetPrice + erraticBias;
+      const desired = targetPrice + erraticBias + lateTurnWave;
       const diff = desired - displayPrice;
       const micro = isBadMarket
-        ? Math.sin(nowMs * 0.008) * 1.6 + Math.cos(nowMs * 0.015) * 0.9
+        ? Math.sin(nowMs * 0.0022) * 0.65 + Math.cos(nowMs * 0.0038) * 0.35
         : Math.sin(nowMs * 0.0014) * 0.35 + Math.cos(nowMs * 0.0026) * 0.18;
-      // Trong lúc đang trượt sang nến mới, giảm tốc độ bám giá để nến mới đi cùng nhịp với bảng nến
-      const lerpSpeed = slotSlideProgress < 1 ? 0.015 : (isBadMarket ? 0.12 : 0.018);
-      displayPrice += diff * lerpSpeed + micro * (isBadMarket ? 0.35 : 0.04);
+      // Giữ tốc độ bám giá chậm cả khi thị trường xấu để tránh cảm giác giật/lừa đảo
+      const lerpSpeed = slotSlideProgress < 1 ? 0.014 : (isBadMarket ? 0.028 : 0.018);
+      displayPrice += diff * lerpSpeed + micro * (isBadMarket ? 0.12 : 0.04);
 
       drawChart();
     }
@@ -2037,17 +2046,16 @@ export async function handleSharedBoState(request, env, helpers) {
 
   const dirSign = slotSide === "UP" ? 1 : -1;
   const slotProgress = (secInSlot + 1) / 30;
-  const flipBoost = flipActive ? 1.55 : 1;
-  const targetMove = (7 + seededRand(slotId * 5.23) * 14) * dirSign * slotProgress * flipBoost;
-  // Ví dụ thị trường bất thường: đầu/giữa phiên có nhịp giật ngược chiều (pullback/whipsaw) rồi mới quay về hướng chốt
+  const flipBoost = flipActive ? 1.15 : 1;
+  const targetMove = (6 + seededRand(slotId * 5.23) * 10) * dirSign * slotProgress * flipBoost;
+  // Quay xe tự nhiên ở cuối phiên: nhịp đảo chiều mềm mại, không giật gắt
   const erraticWave = flipActive
-    ? (secInSlot >= 6 && secInSlot <= 24 ? -dirSign * 14 * Math.sin((secInSlot - 6) * 0.45) : 0) +
-      Math.sin(nowSec * 1.2) * 4.5 +
-      Math.cos(nowSec * 2.1) * 2.8
-    : Math.sin(nowSec * 0.25) * 0.9 + Math.cos(nowSec * 0.5) * 0.45;
+    ? (secInSlot >= 18 && secInSlot <= 28 ? -dirSign * 4.5 * Math.sin((secInSlot - 18) * 0.35) : 0) +
+      Math.sin(nowSec * 0.45) * 1.2
+    : Math.sin(nowSec * 0.25) * 0.8 + Math.cos(nowSec * 0.5) * 0.4;
   const smoothRipple = flipActive
-    ? Math.sin(nowSec * 1.1) * 2.2 + Math.cos(nowSec * 2.0) * 1.2
-    : Math.sin(nowSec * 0.35) * 0.65 + Math.cos(nowSec * 0.7) * 0.3;
+    ? Math.sin(nowSec * 0.4) * 0.8 + Math.cos(nowSec * 0.75) * 0.45
+    : Math.sin(nowSec * 0.35) * 0.6 + Math.cos(nowSec * 0.7) * 0.28;
   let currentPrice = Number((currentOpenPrice + targetMove + erraticWave + smoothRipple).toFixed(2));
   if (dirSign > 0 && currentPrice <= currentOpenPrice + 0.8) {
     currentPrice = Number((currentOpenPrice + 1.4 + Math.abs(smoothRipple) * 0.45).toFixed(2));
