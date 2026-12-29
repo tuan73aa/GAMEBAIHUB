@@ -370,32 +370,45 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     margin-top: 1px;
   }
 
-  /* LAST RESULTS GRID */
+  /* LAST RESULTS GRID (MATCHING SCREENSHOT) */
   .results-stats {
     display: flex;
     justify-content: flex-end;
-    gap: 12px;
-    font-size: 11px;
-    font-weight: 700;
-    margin-bottom: 4px;
+    align-items: center;
+    gap: 14px;
+    font-size: 12px;
+    font-weight: 800;
+    margin-bottom: 6px;
+    padding-right: 4px;
   }
-  .stat-up { color: var(--green); }
-  .stat-down { color: var(--red); }
-  .results-grid {
+  .stat-up { color: var(--green); display: inline-flex; align-items: center; gap: 4px; }
+  .stat-down { color: var(--red); display: inline-flex; align-items: center; gap: 4px; }
+  .results-groups {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+  }
+  .res-block {
     display: grid;
-    grid-template-columns: repeat(15, 1fr);
-    gap: 5px;
-    align-content: center;
+    grid-template-columns: repeat(4, 1fr);
+    column-gap: 4px;
+    row-gap: 4px;
+  }
+  .res-gap {
+    width: 10px;
+    flex-shrink: 0;
   }
   .dot {
     width: 13px;
     height: 13px;
     border-radius: 50%;
     margin: 0 auto;
-    background: #232b42;
+    background: #22283d;
   }
-  .dot.UP { background: var(--green); box-shadow: 0 0 6px rgba(0,204,143,0.45); }
-  .dot.DOWN { background: var(--red); box-shadow: 0 0 6px rgba(255,71,94,0.45); }
+  .dot.UP { background: var(--green); box-shadow: 0 0 4px rgba(0,204,143,0.35); }
+  .dot.DOWN { background: var(--red); box-shadow: 0 0 4px rgba(255,71,94,0.35); }
 
   /* BET CONTROLS */
   .controls {
@@ -692,12 +705,12 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
       </div>
 
       <div class="tabs-bar">
-        <button class="tab-btn active" id="tabBtnIndicators" onclick="switchSubTab('indicators')">Indicators</button>
-        <button class="tab-btn" id="tabBtnResults" onclick="switchSubTab('results')">Last Results</button>
+        <button class="tab-btn" id="tabBtnIndicators" onclick="switchSubTab('indicators')">Indicators</button>
+        <button class="tab-btn active" id="tabBtnResults" onclick="switchSubTab('results')">Last Results</button>
       </div>
 
-      <!-- INDICATORS PANEL (DEFAULT) -->
-      <div class="tab-panel" id="panelIndicators">
+      <!-- INDICATORS PANEL -->
+      <div class="tab-panel" id="panelIndicators" style="display:none;">
         <div class="gauges-row">
           <div class="gauge-box">
             <span class="gauge-title">Oscillators <span class="q-help">?</span></span>
@@ -769,13 +782,25 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
         </div>
       </div>
 
-      <!-- LAST RESULTS PANEL -->
-      <div class="tab-panel" id="panelResults" style="display:none;">
+      <!-- LAST RESULTS PANEL (MATCHING SCREENSHOT) -->
+      <div class="tab-panel" id="panelResults" style="display:block;height:auto;min-height:112px;padding:6px 12px 6px;">
         <div class="results-stats">
-          <span class="stat-up">↗ <span id="countUp">0</span></span>
-          <span class="stat-down">↘ <span id="countDown">0</span></span>
+          <span class="stat-up">
+            <svg width="16" height="10" viewBox="0 0 24 14" fill="none" stroke="#00cc8f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="2 12 9 5 13 9 22 2"></polyline>
+              <polyline points="17 2 22 2 22 7"></polyline>
+            </svg>
+            <span id="countUp">26</span>
+          </span>
+          <span class="stat-down">
+            <svg width="16" height="10" viewBox="0 0 24 14" fill="none" stroke="#ff475e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="2 2 9 9 13 5 22 12"></polyline>
+              <polyline points="17 12 22 12 22 7"></polyline>
+            </svg>
+            <span id="countDown">26</span>
+          </span>
         </div>
-        <div class="results-grid" id="resultsGrid"></div>
+        <div class="results-groups" id="resultsGrid"></div>
       </div>
 
       <!-- CONTROLS -->
@@ -1140,14 +1165,26 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
 
     updateEstPayout();
 
-    // Results grid
+    // Results grid (3 blocks matching screenshot layout)
     const grid = document.getElementById("resultsGrid");
-    const last60 = state.history.slice(-60);
+    const last64 = state.history.slice(-64);
     let ups = 0, downs = 0;
-    grid.innerHTML = last60.map(h => {
-      if (h === "UP") ups++; else downs++;
-      return '<div class="dot ' + h + '"></div>';
-    }).join("");
+    last64.forEach(h => {
+      if (h === "UP") ups++; else if (h === "DOWN") downs++;
+    });
+    const blockSizes = [24, 20, 20];
+    let cursor = 0;
+    const htmlBlocks = blockSizes.map((sz, bIdx) => {
+      let cells = "";
+      for (let i = 0; i < sz; i++) {
+        const val = last64[cursor++] || "";
+        const cls = val === "UP" ? "dot UP" : val === "DOWN" ? "dot DOWN" : "dot";
+        cells += '<div class="' + cls + '"></div>';
+      }
+      const sep = bIdx < blockSizes.length - 1 ? '<div class="res-gap"></div>' : '';
+      return '<div class="res-block">' + cells + '</div>' + sep;
+    });
+    grid.innerHTML = htmlBlocks.join("");
     document.getElementById("countUp").textContent = ups;
     document.getElementById("countDown").textContent = downs;
 
@@ -1447,7 +1484,7 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
 </html>`;
 
 // =========================================================================
-// BACKEND LOGIC: ĐỒNG BỘ PHIÊN 60S (30S ĐẶT LỆNH + 30S CHỜ KẾT QUẢ) & SỐ DƯ KV
+// BACKEND LOGIC: ĐẶT CƯỢC Ở "HÃY ĐẶT LỆNH" & CHỈ TRẢ TIỀN KHI VÀO "CHỜ KẾT QUẢ"
 // =========================================================================
 const BO_MEM_ORDERS = new Map();  // uid -> array of orders
 const BO_MEM_STATS = new Map();   // uid -> stats
@@ -1455,9 +1492,6 @@ const BO_MEM_BALANCE = new Map(); // uid -> { balance, ts } (tránh KV trả l�
 const BO_MEM_HISTORY = [];        // array of "UP" | "DOWN"
 let BO_LAST_SETTLED_ROUND = 0;
 
-// Mỗi chu kỳ 30s (1 slot = 30s) là 1 cây nến riêng biệt.
-// Khi hết 30s, nến của chu kỳ đó chốt cứng (close) và kết quả (UP = xanh, DOWN = đỏ)
-// luôn khớp tuyệt đối với hướng nến (c > o => UP xanh, c < o => DOWN đỏ).
 function seededRand(num) {
   const x = Math.sin(num * 91.3458 + 17.13) * 47453.5453;
   return x - Math.floor(x);
@@ -1541,13 +1575,14 @@ export async function handleSharedBoState(request, env, helpers) {
   const payoutRate = config.bo_payout_rate || 1.95;
 
   const nowSec = Math.floor(Date.now() / 1000);
-  // Mỗi 30 giây là 1 chu kỳ nến & kết quả riêng biệt:
-  // slotId chẵn (0..29s): pha BET (30s) -> nến chu kỳ này chạy và chốt ở giây 29
-  // slotId lẻ (30..59s): pha WAIT (30s) -> sang nến chu kỳ mới hoàn toàn và chốt ở giây 59
+  // Mỗi phút chia 2 pha:
+  // - 0..29s: phase = "BET" ("Hãy đặt lệnh" - chỉ chờ đặt cược, KHÔNG trả tiền)
+  // - 30..59s: phase = "WAIT" ("Chờ kết quả" - đối chiếu nến chốt và trả tiền)
   const slotId = Math.floor(nowSec / 30);
   const secInSlot = nowSec % 30;
   const roundId = Math.floor(nowSec / 60);
-  const phase = slotId % 2 === 0 ? "BET" : "WAIT";
+  const secInRound = nowSec % 60;
+  const phase = secInRound < 30 ? "BET" : "WAIT";
   const timeLeft = 30 - secInSlot;
 
   ensureHistory(slotId);
@@ -1559,7 +1594,6 @@ export async function handleSharedBoState(request, env, helpers) {
   const targetMove = (7 + seededRand(slotId * 5.23) * 14) * dirSign * slotProgress;
   const smoothRipple = Math.sin(nowSec * 0.7) * 1.4;
   let currentPrice = Number((currentOpenPrice + targetMove + smoothRipple).toFixed(2));
-  // Đảm bảo nến đang chạy luôn đi đúng hướng kết quả (xanh nếu UP, đỏ nếu DOWN)
   if (dirSign > 0 && currentPrice <= currentOpenPrice + 0.4) {
     currentPrice = Number((currentOpenPrice + 0.4 + Math.abs(smoothRipple) * 0.4).toFixed(2));
   } else if (dirSign < 0 && currentPrice >= currentOpenPrice - 0.4) {
@@ -1582,40 +1616,43 @@ export async function handleSharedBoState(request, env, helpers) {
   }
   let settledEvent = null;
 
-  // Chốt lệnh ngay khi hết 30s của chu kỳ đặt lệnh (o.slotId < slotId),
-  // đối chiếu trực tiếp với màu/hướng nến thực tế của chu kỳ đó (resSide)
+  // Chỉ trả tiền / chốt lệnh khi đang ở pha "Chờ kết quả" (phase === "WAIT")
+  // và chu kỳ đặt lệnh của lệnh đó đã kết thúc (orderSlot < slotId),
+  // đối chiếu trực tiếp với màu/hướng nến thật của chu kỳ đó (resSide).
   let totalWin = 0;
   let totalLose = 0;
   let changed = false;
-  for (const o of orders) {
-    const orderSlot = typeof o.slotId === "number" ? o.slotId : o.roundId * 2;
-    if (o.status === "PENDING" && orderSlot < slotId) {
-      const resSide = getSlotSide(orderSlot);
-      if (o.side === resSide) {
-        const winAmt = Math.floor(o.amount * payoutRate);
-        o.status = "WIN";
-        o.payout = winAmt;
-        balance += winAmt;
-        stats.wins += 1;
-        stats.netProfit += winAmt - o.amount;
-        stats.revenue += winAmt;
-        totalWin += winAmt;
-      } else {
-        o.status = "LOSE";
-        o.payout = 0;
-        stats.loses += 1;
-        stats.netProfit -= o.amount;
-        totalLose += o.amount;
+  if (phase === "WAIT") {
+    for (const o of orders) {
+      const orderSlot = typeof o.slotId === "number" ? o.slotId : o.roundId * 2;
+      if (o.status === "PENDING" && orderSlot < slotId) {
+        const resSide = getSlotSide(orderSlot);
+        if (o.side === resSide) {
+          const winAmt = Math.floor(o.amount * payoutRate);
+          o.status = "WIN";
+          o.payout = winAmt;
+          balance += winAmt;
+          stats.wins += 1;
+          stats.netProfit += winAmt - o.amount;
+          stats.revenue += winAmt;
+          totalWin += winAmt;
+        } else {
+          o.status = "LOSE";
+          o.payout = 0;
+          stats.loses += 1;
+          stats.netProfit -= o.amount;
+          totalLose += o.amount;
+        }
+        changed = true;
+        settledEvent = { roundId: o.roundId, slotId: orderSlot, totalWin, totalLose };
       }
-      changed = true;
-      settledEvent = { roundId: o.roundId, slotId: orderSlot, totalWin, totalLose };
     }
   }
 
-  if (BO_LAST_SETTLED_ROUND !== slotId) {
+  if (phase === "WAIT" && BO_LAST_SETTLED_ROUND !== slotId) {
     BO_LAST_SETTLED_ROUND = slotId;
     BO_MEM_HISTORY.push(getSlotSide(slotId - 1));
-    if (BO_MEM_HISTORY.length > 60) BO_MEM_HISTORY.shift();
+    if (BO_MEM_HISTORY.length > 64) BO_MEM_HISTORY.shift();
   }
 
   if (changed) {
@@ -1638,7 +1675,7 @@ export async function handleSharedBoState(request, env, helpers) {
       timeLeft,
       currentPrice,
       candles,
-      history: BO_MEM_HISTORY.slice(-60),
+      history: BO_MEM_HISTORY.slice(-64),
       openOrders,
       myOrders: myOrders.slice(0, 30),
       stats,
@@ -1666,7 +1703,8 @@ export async function handleSharedBoBet(request, env, helpers) {
   const nowSec = Math.floor(Date.now() / 1000);
   const slotId = Math.floor(nowSec / 30);
   const roundId = Math.floor(nowSec / 60);
-  if (slotId % 2 !== 0) {
+  const secInRound = nowSec % 60;
+  if (secInRound >= 30) {
     return new Response(JSON.stringify({ ok: false, error: "Đã hết thời gian đặt lệnh phiên này!" }), {
       status: 200,
       headers: { "Content-Type": "application/json" },
