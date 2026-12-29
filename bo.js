@@ -1624,8 +1624,9 @@ export async function handleSharedBoState(request, env, helpers) {
   if (phase === "WAIT" && secInRound >= 30) {
     for (const o of orders) {
       const orderSlot = typeof o.slotId === "number" ? o.slotId : o.roundId * 2;
-      // Chốt đúng nến vừa kết thúc (orderSlot < slotId) và đối chiếu đúng màu nến đó
-      if (o.status === "PENDING" && orderSlot < slotId) {
+      const orderRound = typeof o.roundId === "number" ? o.roundId : Math.floor(orderSlot / 2);
+      // Chỉ tính tiền khi lệnh đã chuyển sang giai đoạn "Chờ kết quả" (orderSlot < slotId và orderRound <= roundId)
+      if (o.status === "PENDING" && orderSlot < slotId && orderRound <= roundId) {
         const resSide = getSlotSide(orderSlot);
         if (o.side === resSide) {
           const winAmt = Math.floor(o.amount * payoutRate);
