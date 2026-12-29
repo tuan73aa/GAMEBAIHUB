@@ -1365,18 +1365,28 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
 
     updateEstPayout();
 
-    // Results grid: 3 cụm 5x4 (60 ô) — lấy trực tiếp từ các cây nến ĐÃ CHỐT gần nhất
+    // Results grid: 3 cụm 5x4 (60 ô) — lấp đầy toàn bộ 60 ô, không để ô trống màu đen
     const grid = document.getElementById("resultsGrid");
     const closedCandles = (state.candles && state.candles.length > 1)
       ? state.candles.slice(0, -1).slice(-60)
       : [];
+    const rawItems = (state.history && state.history.length >= 60)
+      ? state.history.slice(-60)
+      : [
+          ...((state.history || []).slice(0, Math.max(0, 60 - closedCandles.length))),
+          ...closedCandles.map(c => (c.c >= c.o ? "UP" : "DOWN"))
+        ].slice(-60);
+    let seedIdx = (state.slotId || 1);
+    while (rawItems.length < 60) {
+      const pseudo = Math.sin((seedIdx - rawItems.length) * 91.3458 + 17.13) * 47453.5453;
+      rawItems.unshift((pseudo - Math.floor(pseudo)) >= 0.5 ? "UP" : "DOWN");
+    }
     let ups = 0, downs = 0;
-    const items = closedCandles.map(c => {
-      const h = c.c >= c.o ? "UP" : "DOWN";
-      if (h === "UP") ups++; else downs++;
-      return h;
+    const items = rawItems.map(h => {
+      const side = h === "UP" ? "UP" : "DOWN";
+      if (side === "UP") ups++; else downs++;
+      return side;
     });
-    while (items.length < 60) items.push("");
     let htmlBlocks = "";
     for (let b = 0; b < 3; b++) {
       htmlBlocks += '<div class="results-block">';
@@ -1939,8 +1949,9 @@ function generateCandlesUpToSlot(currentSlotId) {
 }
 
 function ensureHistory(currentSlotId) {
-  if (BO_MEM_HISTORY.length === 0) {
-    for (let s = currentSlotId - 50; s < currentSlotId; s++) {
+  if (BO_MEM_HISTORY.length < 60) {
+    BO_MEM_HISTORY.length = 0;
+    for (let s = currentSlotId - 60; s < currentSlotId; s++) {
       BO_MEM_HISTORY.push(getSlotSide(s));
     }
   }
@@ -2193,7 +2204,7 @@ export async function handleSharedBoState(request, env, helpers) {
       flipActive,
       flipSide,
       candles: mergedCandles,
-      history: mergedCandles.slice(0, -1).map((c) => (c.c >= c.o ? "UP" : "DOWN")).slice(-60),
+      history: [...BO_MEM_HISTORY.slice(0, Math.max(0, 60 - Math.max(0, mergedCandles.length - 1))), ...mergedCandles.slice(0, -1).map((c) => (c.c >= c.o ? "UP" : "DOWN"))].slice(-60),
       openOrders,
       myOrders: myOrders.slice(0, 30),
       stats,
