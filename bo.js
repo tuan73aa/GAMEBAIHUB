@@ -1501,7 +1501,7 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     ctx.font = (10 * dpr) + "px -apple-system, sans-serif";
     ctx.textAlign = "center";
     for (let i = 0; i < visibleCandles.length; i += 4) {
-      const x = padLeft + i * step + step / 2;
+      const x = padLeft + i * step + step / 2 + slideOffsetX;
       const m = (nowMin - (visibleCandles.length - 1 - i) + 60) % 60;
       const lbl = (m < 10 ? "0" + m : m) + ":00";
       ctx.fillText(lbl, x, h - 6 * dpr);
@@ -1572,7 +1572,8 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
   let erraticTimer = 0;
   let lastSlotAnim = 0;
   let slotSlideProgress = 1; // 0 -> 1 khi trượt sang cây nến mới
-  let slotHoldUntil = 0;     // giữ nến cũ đứng yên để nhìn rõ điểm dừng trước khi trượt
+  let slotSlideStartMs = 0;
+  const SLOT_SLIDE_DURATION_MS = 2000; // Trượt chậm & đồng bộ cả bảng nến trong 2.0s
 
   function animateChart() {
     const tradeView = document.getElementById("view-trade");
@@ -1580,18 +1581,18 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
       const nowMs = performance.now();
       const isBadMarket = Boolean(state.flipActive);
 
-      // Phát hiện chuyển nến (slotId mới): dừng 1.0s để xác định nến chốt ở đâu, rồi mới trượt chậm sang nến mới
+      // Phát hiện chuyển nến (slotId mới): bắt đầu trượt NGAY từ vị trí cũ -> mới cùng lúc với cả bảng nến
       if (state.slotId && state.slotId !== lastSlotAnim) {
         if (lastSlotAnim !== 0) {
           slotSlideProgress = 0;
-          slotHoldUntil = nowMs + 1000;
+          slotSlideStartMs = nowMs;
         }
         lastSlotAnim = state.slotId;
         erraticTarget = 0;
       }
-      if (slotSlideProgress < 1 && nowMs >= slotHoldUntil) {
-        // Trượt rất chậm & mượt (~1.6s) với easeInOutCubic ở hàm vẽ
-        slotSlideProgress = Math.min(1, slotSlideProgress + 0.010);
+      if (slotSlideProgress < 1) {
+        // Dùng thời gian thực (ms) để tốc độ trượt chậm đồng nhất trên cả màn hình 60Hz và 120Hz (iPhone)
+        slotSlideProgress = Math.min(1, (nowMs - slotSlideStartMs) / SLOT_SLIDE_DURATION_MS);
       }
 
       if (isBadMarket) {
@@ -1616,15 +1617,14 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
         erraticBias += (erraticTarget - erraticBias) * 0.025;
       }
 
-      if (nowMs >= slotHoldUntil) {
-        const desired = targetPrice + erraticBias;
-        const diff = desired - displayPrice;
-        const micro = isBadMarket
-          ? Math.sin(nowMs * 0.008) * 1.6 + Math.cos(nowMs * 0.015) * 0.9
-          : Math.sin(nowMs * 0.0014) * 0.35 + Math.cos(nowMs * 0.0026) * 0.18;
-        const lerpSpeed = isBadMarket ? 0.16 : 0.03;
-        displayPrice += diff * lerpSpeed + micro * (isBadMarket ? 0.35 : 0.04);
-      }
+      const desired = targetPrice + erraticBias;
+      const diff = desired - displayPrice;
+      const micro = isBadMarket
+        ? Math.sin(nowMs * 0.008) * 1.6 + Math.cos(nowMs * 0.015) * 0.9
+        : Math.sin(nowMs * 0.0014) * 0.35 + Math.cos(nowMs * 0.0026) * 0.18;
+      // Trong lúc đang trượt sang nến mới, giảm tốc độ bám giá để nến mới đi cùng nhịp với bảng nến
+      const lerpSpeed = slotSlideProgress < 1 ? 0.02 : (isBadMarket ? 0.16 : 0.03);
+      displayPrice += diff * lerpSpeed + micro * (isBadMarket ? 0.35 : 0.04);
 
       drawChart();
     }
