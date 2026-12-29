@@ -1357,19 +1357,17 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
 
     updateEstPayout();
 
-    // Results grid: 3 cụm 5x4 (60 ô) — lấp đầy đủ 60 ô (3 cụm) rồi mới reset về trống để bắt đầu nhảy lại từ đầu
+    // Results grid: 3 cụm 5x4 (60 ô) — lấy trực tiếp từ các cây nến ĐÃ CHỐT gần nhất
     const grid = document.getElementById("resultsGrid");
     const closedCandles = (state.candles && state.candles.length > 1)
-      ? state.candles.slice(0, -1)
+      ? state.candles.slice(0, -1).slice(-60)
       : [];
-    const rawItems = closedCandles.map(c => (c.c >= c.o ? "UP" : "DOWN"));
-    const modCount = rawItems.length % 60;
-    const visibleItems = (rawItems.length > 0 && modCount === 0)
-      ? []
-      : rawItems.slice(-modCount);
     let ups = 0, downs = 0;
-    visibleItems.forEach(h => { if (h === "UP") ups++; else downs++; });
-    const items = visibleItems.slice();
+    const items = closedCandles.map(c => {
+      const h = c.c >= c.o ? "UP" : "DOWN";
+      if (h === "UP") ups++; else downs++;
+      return h;
+    });
     while (items.length < 60) items.push("");
     let htmlBlocks = "";
     for (let b = 0; b < 3; b++) {
