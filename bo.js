@@ -403,23 +403,25 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     margin-top: 1px;
   }
 
-  /* LAST RESULTS GRID: 3 cụm 5x4 = 60 chấm tròn căn đều giống ảnh mẫu */
+  /* LAST RESULTS GRID: 3 cụm 5x4 = 60 chấm tròn lớn hơn, căn đều & cân đối */
   .results-grid-3 {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 12px;
+    gap: 14px;
     width: 100%;
+    max-width: 420px;
+    margin: 0 auto;
     align-items: center;
     justify-items: center;
   }
   .results-block {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
-    gap: 6px;
+    gap: 7px;
   }
   .dot {
-    width: 16px;
-    height: 16px;
+    width: 21px;
+    height: 21px;
     border-radius: 50%;
     background: #1f2639;
   }
@@ -607,50 +609,103 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
   .hi-res.LOSE { color: var(--red); }
   .hi-res.PENDING { color: #f5b942; }
 
-  /* WIN / LOSE POPUP */
+  /* WIN / LOSE POPUP - GIỐNG MẪU 100% */
   .popup-overlay {
-    position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+    position: fixed; inset: 0; background: rgba(0, 0, 0, 0.62);
     display: none; align-items: center; justify-content: center; z-index: 100;
   }
   .popup-overlay.show { display: flex; }
-  .win-modal {
-    width: 82%; max-width: 320px;
-    background: #13161f;
-    border: 2px solid #ff5a26;
-    border-radius: 14px;
-    padding: 26px 18px 22px;
-    text-align: center;
+  .win-modal-wrap {
     position: relative;
-    box-shadow: 0 0 30px rgba(255, 90, 38, 0.35);
-    animation: popIn 0.25s ease;
+    width: 88%;
+    max-width: 344px;
+    animation: popIn 0.24s ease-out;
   }
-  @keyframes popIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-  .win-logo {
-    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-    background: linear-gradient(145deg, #2a2030 0%, #16111c 100%);
-    border: 1.5px solid #ff7a3d;
-    border-radius: 12px;
-    padding: 7px 18px;
-    font-size: 18px; font-weight: 900; letter-spacing: 1.8px;
-    margin-bottom: 14px;
-    box-shadow:
-      0 4px 0 #8a2308,
-      0 8px 20px rgba(255, 90, 38, 0.45),
-      inset 0 1px 1px rgba(255, 255, 255, 0.35);
-    transform: perspective(360px) rotateX(10deg);
+  @keyframes popIn { from { transform: scale(0.84); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .win-close {
+    position: absolute;
+    top: -16px;
+    right: 4px;
+    width: 28px;
+    height: 28px;
+    background: none;
+    border: none;
+    color: #ffffff;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    z-index: 6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+  }
+  .win-frame-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    filter: drop-shadow(0 12px 28px rgba(0, 0, 0, 0.78));
+  }
+  .win-logo-badge {
+    position: absolute;
+    top: -16px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 158px;
+    height: 44px;
+    background: #141720;
+    border: 1.5px solid #e85d38;
+    border-radius: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    z-index: 5;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.65), inset 0 0 10px rgba(232, 93, 56, 0.14);
+  }
+  .win-logo-icon {
+    width: 26px;
+    height: 22px;
+    flex-shrink: 0;
   }
   .win-logo-txt {
-    background: linear-gradient(180deg, #fff8e6 0%, #ffc457 42%, #ff5a26 100%);
-    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-    text-shadow: 0 2px 6px rgba(255, 90, 38, 0.25);
+    font-size: 16.5px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    font-style: italic;
+    background: linear-gradient(180deg, #ff7a45 0%, #e64a22 60%, #b82b12 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    padding-right: 2px;
   }
-  .win-close {
-    position: absolute; top: -14px; right: -10px;
-    background: none; border: none; color: #fff; font-size: 24px; font-weight: bold; cursor: pointer;
+  .win-content {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 36px 20px 18px;
+    text-align: center;
+    pointer-events: none;
+    z-index: 4;
   }
-  .win-title { font-size: 20px; font-weight: 800; margin-bottom: 8px; }
-  .win-amount { font-size: 28px; font-weight: 900; color: var(--green); }
-  .win-amount.lose { color: var(--red); }
+  .win-title {
+    font-size: 27px;
+    font-weight: 800;
+    color: #ffffff;
+    margin-bottom: 10px;
+    letter-spacing: 0.2px;
+  }
+  .win-amount {
+    font-size: 32px;
+    font-weight: 900;
+    color: #00cc8f;
+    letter-spacing: 0.3px;
+  }
+  .win-amount.lose { color: #ff475e; }
 
   /* AMOUNT BOTTOM SHEET / KEYPAD */
   .amt-sheet-overlay {
@@ -1000,13 +1055,82 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
 
   </div>
 
-  <!-- RESULT POPUP -->
+  <!-- RESULT POPUP (GIỐNG MẪU 100%) -->
   <div class="popup-overlay" id="resultPopup" onclick="closePopup()">
-    <div class="win-modal" onclick="event.stopPropagation()">
-      <button class="win-close" onclick="closePopup()">✕</button>
-      <div class="win-logo"><span>🏆</span><span class="win-logo-txt">WINDEFI</span></div>
-      <div class="win-title" id="popupTitle">Xin chúc mừng</div>
-      <div class="win-amount" id="popupAmount">+0đ</div>
+    <div class="win-modal-wrap" onclick="event.stopPropagation()">
+      <button class="win-close" onclick="closePopup()" aria-label="Đóng">✕</button>
+
+      <!-- Logo WINDEFI nằm giữa cạnh trên -->
+      <div class="win-logo-badge">
+        <svg class="win-logo-icon" viewBox="0 0 36 28" fill="none">
+          <defs>
+            <linearGradient id="wfWing" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#ff8a4c"/>
+              <stop offset="55%" stop-color="#f04f29"/>
+              <stop offset="100%" stop-color="#b82914"/>
+            </linearGradient>
+          </defs>
+          <path d="M2 5C9 4 19 3 27 8C23 9.5 18 9.5 12 10.5C9 11 5.5 9.5 2 5Z" fill="url(#wfWing)"/>
+          <path d="M5 12.5C12 11.5 20 11 26 15C21.5 16.5 16 16.5 11.5 17C9 17.2 6.8 15.8 5 12.5Z" fill="url(#wfWing)"/>
+          <path d="M9.5 19.5C14 18.8 19.5 19 23.5 21.5C20 23.5 16 25.5 12.5 27C11.5 24 10.5 21.5 9.5 19.5Z" fill="url(#wfWing)"/>
+        </svg>
+        <span class="win-logo-txt">WINDEFI</span>
+      </div>
+
+      <!-- Khung viền cắt góc + các mạch điện cam-đỏ giống ảnh mẫu -->
+      <svg class="win-frame-svg" viewBox="0 0 360 218" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="wfBg" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#171921"/>
+            <stop offset="100%" stop-color="#12141b"/>
+          </linearGradient>
+          <linearGradient id="wfStroke" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#ff6b35"/>
+            <stop offset="50%" stop-color="#d94426"/>
+            <stop offset="100%" stop-color="#f05a28"/>
+          </linearGradient>
+        </defs>
+
+        <!-- Nền chính đa giác cắt góc -->
+        <polygon
+          points="30,14 330,14 346,30 346,184 328,202 32,202 14,184 14,30"
+          fill="url(#wfBg)"
+          stroke="url(#wfStroke)"
+          stroke-width="1.5"
+        />
+
+        <!-- Đường mạch trên bên trái -->
+        <polyline points="20,42 20,24 38,24 52,14" fill="none" stroke="#e85d38" stroke-width="1.2" opacity="0.85"/>
+        <circle cx="72" cy="14" r="2.6" fill="#ff6b35"/>
+        <!-- Đường mạch trên bên phải -->
+        <polyline points="262,14 334,14 346,26 346,66" fill="none" stroke="#e85d38" stroke-width="1.2" opacity="0.9"/>
+        <circle cx="262" cy="14" r="2.6" fill="#ff6b35"/>
+
+        <!-- Mạch trái trên -->
+        <polyline points="14,56 8,62 8,118 14,124" fill="none" stroke="#e85d38" stroke-width="1.1" opacity="0.8"/>
+        <circle cx="14" cy="56" r="2.8" fill="#171921" stroke="#ff6b35" stroke-width="1.8"/>
+        <!-- Mạch trái dưới -->
+        <polyline points="14,138 6,146 6,162 14,170" fill="none" stroke="#e85d38" stroke-width="1.1" opacity="0.8"/>
+        <circle cx="10" cy="138" r="2.6" fill="#171921" stroke="#ff6b35" stroke-width="1.8"/>
+
+        <!-- Mạch phải trên -->
+        <polyline points="346,84 353,91 353,116 346,123" fill="none" stroke="#e85d38" stroke-width="1.1" opacity="0.8"/>
+        <circle cx="350" cy="116" r="2.6" fill="#171921" stroke="#ff6b35" stroke-width="1.8"/>
+        <!-- Mạch phải dưới -->
+        <polyline points="346,142 352,148 352,174 346,180" fill="none" stroke="#e85d38" stroke-width="1.1" opacity="0.8"/>
+        <circle cx="348" cy="148" r="2.6" fill="#171921" stroke="#ff6b35" stroke-width="1.8"/>
+
+        <!-- Đường mạch đáy -->
+        <polyline points="130,202 140,210 218,210 228,202" fill="none" stroke="#e85d38" stroke-width="1.2" opacity="0.9"/>
+        <circle cx="140" cy="202" r="2.8" fill="#171921" stroke="#ff6b35" stroke-width="1.8"/>
+        <circle cx="218" cy="202" r="2.8" fill="#171921" stroke="#ff6b35" stroke-width="1.8"/>
+        <circle cx="332" cy="198" r="2.8" fill="#171921" stroke="#ff6b35" stroke-width="1.8"/>
+      </svg>
+
+      <div class="win-content">
+        <div class="win-title" id="popupTitle">Xin chúc mừng</div>
+        <div class="win-amount" id="popupAmount">+0đ</div>
+      </div>
     </div>
   </div>
 
