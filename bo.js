@@ -1716,9 +1716,11 @@ export async function handleSharedBoState(request, env, helpers) {
   if (phase === "WAIT" && secInSlot >= 22 && activeWaitOrders.length > 0 && seededRand(slotId * 11.7) < flipChance) {
     const userSide = activeWaitOrders[0].side;
     const oppositeSide = userSide === "UP" ? "DOWN" : "UP";
-    slotSide = oppositeSide;
-    flipActive = true;
-    flipSide = oppositeSide;
+    if (slotSide !== oppositeSide) {
+      slotSide = oppositeSide;
+      flipActive = true;
+      flipSide = oppositeSide;
+    }
   }
 
   const dirSign = slotSide === "UP" ? 1 : -1;
