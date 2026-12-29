@@ -370,45 +370,44 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     margin-top: 1px;
   }
 
-  /* LAST RESULTS GRID (MATCHING SCREENSHOT) */
+  /* LAST RESULTS GRID (CLEAN & BALANCED 3 BLOCKS OF 4x5) */
   .results-stats {
     display: flex;
     justify-content: flex-end;
     align-items: center;
-    gap: 14px;
+    gap: 16px;
     font-size: 12px;
     font-weight: 800;
     margin-bottom: 6px;
-    padding-right: 4px;
+    padding-right: 2px;
   }
   .stat-up { color: var(--green); display: inline-flex; align-items: center; gap: 4px; }
   .stat-down { color: var(--red); display: inline-flex; align-items: center; gap: 4px; }
   .results-groups {
     display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 10px;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
     width: 100%;
+    padding: 2px 0 4px;
   }
   .res-block {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    column-gap: 4px;
-    row-gap: 4px;
-  }
-  .res-gap {
-    width: 10px;
-    flex-shrink: 0;
+    column-gap: 6px;
+    row-gap: 5px;
+    flex: 1;
+    max-width: 112px;
   }
   .dot {
-    width: 13px;
-    height: 13px;
+    width: 14px;
+    height: 14px;
     border-radius: 50%;
     margin: 0 auto;
     background: #22283d;
   }
-  .dot.UP { background: var(--green); box-shadow: 0 0 4px rgba(0,204,143,0.35); }
-  .dot.DOWN { background: var(--red); box-shadow: 0 0 4px rgba(255,71,94,0.35); }
+  .dot.UP { background: var(--green); box-shadow: 0 0 5px rgba(0,204,143,0.35); }
+  .dot.DOWN { background: var(--red); box-shadow: 0 0 5px rgba(255,71,94,0.35); }
 
   /* BET CONTROLS */
   .controls {
@@ -1165,24 +1164,23 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
 
     updateEstPayout();
 
-    // Results grid (3 blocks matching screenshot layout)
+    // Results grid (3 even blocks of 4x5 = 60 dots)
     const grid = document.getElementById("resultsGrid");
-    const last64 = state.history.slice(-64);
+    const last60 = state.history.slice(-60);
     let ups = 0, downs = 0;
-    last64.forEach(h => {
+    last60.forEach(h => {
       if (h === "UP") ups++; else if (h === "DOWN") downs++;
     });
-    const blockSizes = [24, 20, 20];
+    const blockSizes = [20, 20, 20];
     let cursor = 0;
-    const htmlBlocks = blockSizes.map((sz, bIdx) => {
+    const htmlBlocks = blockSizes.map((sz) => {
       let cells = "";
       for (let i = 0; i < sz; i++) {
-        const val = last64[cursor++] || "";
+        const val = last60[cursor++] || "";
         const cls = val === "UP" ? "dot UP" : val === "DOWN" ? "dot DOWN" : "dot";
         cells += '<div class="' + cls + '"></div>';
       }
-      const sep = bIdx < blockSizes.length - 1 ? '<div class="res-gap"></div>' : '';
-      return '<div class="res-block">' + cells + '</div>' + sep;
+      return '<div class="res-block">' + cells + '</div>';
     });
     grid.innerHTML = htmlBlocks.join("");
     document.getElementById("countUp").textContent = ups;
@@ -1300,10 +1298,11 @@ export const BO_WEBAPP_HTML = `<!DOCTYPE html>
     if (renderCandles.length > 0 && hasInitPrice) {
       const last = renderCandles[renderCandles.length - 1];
       let liveC = displayPrice;
-      if (last.targetSide === "UP" && liveC < last.o + 0.35) {
-        liveC = last.o + 0.35;
-      } else if (last.targetSide === "DOWN" && liveC > last.o - 0.35) {
-        liveC = last.o - 0.35;
+      // Khoá chặt đường gạch ngang chốt lệnh nằm đúng trong biên nến, không chạy lố/đảo màu
+      if (last.targetSide === "UP") {
+        liveC = Math.max(last.o + 0.5, Math.min(last.c + 0.8, liveC));
+      } else if (last.targetSide === "DOWN") {
+        liveC = Math.min(last.o - 0.5, Math.max(last.c - 0.8, liveC));
       }
       renderCandles[renderCandles.length - 1] = {
         o: last.o,
@@ -1625,6 +1624,7 @@ export async function handleSharedBoState(request, env, helpers) {
   if (phase === "WAIT") {
     for (const o of orders) {
       const orderSlot = typeof o.slotId === "number" ? o.slotId : o.roundId * 2;
+      // Chốt đúng nến vừa kết thúc (orderSlot < slotId) và đối chiếu đúng màu nến đó
       if (o.status === "PENDING" && orderSlot < slotId) {
         const resSide = getSlotSide(orderSlot);
         if (o.side === resSide) {
@@ -1652,7 +1652,7 @@ export async function handleSharedBoState(request, env, helpers) {
   if (phase === "WAIT" && BO_LAST_SETTLED_ROUND !== slotId) {
     BO_LAST_SETTLED_ROUND = slotId;
     BO_MEM_HISTORY.push(getSlotSide(slotId - 1));
-    if (BO_MEM_HISTORY.length > 64) BO_MEM_HISTORY.shift();
+    if (BO_MEM_HISTORY.length > 60) BO_MEM_HISTORY.shift();
   }
 
   if (changed) {
@@ -1675,7 +1675,7 @@ export async function handleSharedBoState(request, env, helpers) {
       timeLeft,
       currentPrice,
       candles,
-      history: BO_MEM_HISTORY.slice(-64),
+      history: BO_MEM_HISTORY.slice(-60),
       openOrders,
       myOrders: myOrders.slice(0, 30),
       stats,
