@@ -1621,7 +1621,7 @@ export async function handleSharedBoState(request, env, helpers) {
   let totalWin = 0;
   let totalLose = 0;
   let changed = false;
-  if (phase === "WAIT") {
+  if (phase === "WAIT" && secInRound >= 30) {
     for (const o of orders) {
       const orderSlot = typeof o.slotId === "number" ? o.slotId : o.roundId * 2;
       // Chốt đúng nến vừa kết thúc (orderSlot < slotId) và đối chiếu đúng màu nến đó
