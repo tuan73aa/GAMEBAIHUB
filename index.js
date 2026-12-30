@@ -5,6 +5,7 @@ import { LONGHO_WEBAPP_HTML, handleSharedLongHoState, handleSharedLongHoBet } fr
 import { VESOCAO_WEBAPP_HTML, handleVeSoCaoBuy } from "./vesocao.js";
 import { PENALTY_WEBAPP_HTML, handlePenaltyShoot } from "./penalty.js";
 import { BO_WEBAPP_HTML, handleSharedBoState, handleSharedBoBet } from "./bo.js";
+import { XIDACH_WEBAPP_HTML, handleXiDachSettle } from "./xidach.js";
 
 // =========================================================================
 // CẤU HÌNH MẶC ĐỊNH (Dùng làm dự phòng khi chưa thiết lập qua Bot Admin / KV)
@@ -46,7 +47,8 @@ const DEFAULT_CONFIG = {
     [{ text: "💰 Lắc Tiền Tỷ", callback_data: "game_lactienty" }],
     [{ text: "🎳 Bowling", callback_data: "game_bowling" }],
     [{ text: "🎰 777 Slot Machine", callback_data: "game_slot777" }],
-    [{ text: "📈 BO Trading", callback_data: "game_bo" }],
+    [{ text: "📈 BO BTC/USD", callback_data: "game_bo" }],
+    [{ text: "🃏 Xì Dách - Xì Bàn", callback_data: "game_xidach" }],
   ],
   // 2. Bàn phím chức năng dưới khung nhập chat (Reply Keyboard - 6 nút)
   reply_keyboard: [
@@ -258,6 +260,9 @@ function buildInlineKeyboard(config, origin, userId) {
       }
       if (btn.callback_data === "game_bo") {
         return { text: btn.text, web_app: { url: `${origin}/bo?uid=${uidParam}&v=${Date.now()}` } };
+      }
+      if (btn.callback_data === "game_xidach") {
+        return { text: btn.text, web_app: { url: `${origin}/xidach?uid=${uidParam}&v=${Date.now()}` } };
       }
       return btn;
     })
@@ -493,6 +498,26 @@ export default {
         getUserBalance,
         setUserBalance,
         extractVerifiedTelegramUserId,
+      });
+    }
+
+    if (url.pathname === "/xidach" && request.method === "GET") {
+      return new Response(XIDACH_WEBAPP_HTML, {
+        status: 200,
+        headers: {
+          "Content-Type": "text/html; charset=utf-8",
+          "Cache-Control": "no-store",
+        },
+      });
+    }
+
+    if (url.pathname === "/api/xidach/settle" && request.method === "POST") {
+      return handleXiDachSettle(request, env, {
+        loadBotConfig,
+        getUserBalance,
+        setUserBalance,
+        extractVerifiedTelegramUserId,
+        isAdmin,
       });
     }
 
