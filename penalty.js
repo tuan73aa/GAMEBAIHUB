@@ -748,7 +748,7 @@ export const PENALTY_WEBAPP_HTML = `<!DOCTYPE html>
         if (el) el.classList.toggle("selected", z === zone);
       });
       const meta = ZONE_META[zone];
-      document.getElementById("selectedZoneText").textContent = `${meta.name} (x${meta.mult})`;
+      document.getElementById("selectedZoneText").textContent = \`\${meta.name} (x\${meta.mult})\`;
     }
 
     function selectBetAmount(amt) {
@@ -759,7 +759,7 @@ export const PENALTY_WEBAPP_HTML = `<!DOCTYPE html>
         btn.classList.toggle("active", String(btn.dataset.amt) === String(amt));
       });
       document.getElementById("selectedBetText").textContent =
-        amt === "ALL" ? `TẤT TAY (${fmtNum(currentBalance)}đ)` : `${fmtNum(amt)}đ`;
+        amt === "ALL" ? \`TẤT TAY (\${fmtNum(currentBalance)}đ)\` : \`\${fmtNum(amt)}đ\`;
     }
 
     function resizePitchCanvas() {
@@ -831,7 +831,7 @@ export const PENALTY_WEBAPP_HTML = `<!DOCTYPE html>
         const cx = ((i * 73) % 100) / 100 * W;
         const cy = H * (0.16 + ((i * 37) % 24) / 100);
         const twinkle = 0.2 + 0.18 * Math.sin(animState.idleTime * 3 + i * 1.7);
-        ctx.fillStyle = i % 4 === 0 ? `rgba(253,224,71,${twinkle})` : i % 3 === 0 ? `rgba(255,255,255,${twinkle})` : `rgba(56,189,248,${twinkle * 0.85})`;
+        ctx.fillStyle = i % 4 === 0 ? \`rgba(253,224,71,\${twinkle})\` : i % 3 === 0 ? \`rgba(255,255,255,\${twinkle})\` : \`rgba(56,189,248,\${twinkle * 0.85})\`;
         ctx.fillRect(cx, cy, 2.5, 2.5);
       }
 
@@ -862,7 +862,7 @@ export const PENALTY_WEBAPP_HTML = `<!DOCTYPE html>
       ctx.rect(0, ledTop, W, ledH);
       ctx.clip();
       const scrollOffset = (animState.idleTime * 55) % (W * 1.15);
-      ctx.font = `900 ${Math.floor(ledH * 0.66)}px "Arial Black", sans-serif`;
+      ctx.font = \`900 \${Math.floor(ledH * 0.66)}px "Arial Black", sans-serif\`;
       ctx.fillStyle = "rgba(224, 242, 254, 0.36)";
       ctx.textBaseline = "middle";
       const bannerText = "PENALTY 3D HUB  •  50/50 PRO  •  ";
@@ -1045,7 +1045,7 @@ export const PENALTY_WEBAPP_HTML = `<!DOCTYPE html>
         const iy = animState.impactY * H;
         const rad = (1.1 - animState.impactFlash) * W * 0.14;
         ctx.save();
-        ctx.strokeStyle = `rgba(253, 224, 71, ${animState.impactFlash})`;
+        ctx.strokeStyle = \`rgba(253, 224, 71, \${animState.impactFlash})\`;
         ctx.lineWidth = 3.2;
         ctx.beginPath();
         ctx.arc(ix, iy, rad, 0, Math.PI * 2);
@@ -1058,7 +1058,7 @@ export const PENALTY_WEBAPP_HTML = `<!DOCTYPE html>
         for (let i = 0; i < animState.trail.length; i++) {
           const pt = animState.trail[i];
           const alpha = ((i + 1) / animState.trail.length) * 0.45;
-          ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+          ctx.fillStyle = \`rgba(255, 255, 255, \${alpha})\`;
           ctx.beginPath();
           ctx.arc(pt.x * W, pt.y * H, pt.r * W * 0.044, 0, Math.PI * 2);
           ctx.fill();
@@ -1106,8 +1106,8 @@ export const PENALTY_WEBAPP_HTML = `<!DOCTYPE html>
       const shadowW = W * (0.10 + (dir !== 0 ? p * 0.11 : 0)) * shadowScale;
       const shadowY = H * 0.562;
       const shGrad = ctx.createRadialGradient(kx + swayX, shadowY, 2, kx + swayX, shadowY, shadowW);
-      shGrad.addColorStop(0, `rgba(0, 0, 0, ${0.55 * shadowScale})`);
-      shGrad.addColorStop(0.6, `rgba(0, 0, 0, ${0.24 * shadowScale})`);
+      shGrad.addColorStop(0, \`rgba(0, 0, 0, \${0.55 * shadowScale})\`);
+      shGrad.addColorStop(0.6, \`rgba(0, 0, 0, \${0.24 * shadowScale})\`);
       shGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
       ctx.fillStyle = shGrad;
       ctx.beginPath();
@@ -1422,7 +1422,7 @@ export const PENALTY_WEBAPP_HTML = `<!DOCTYPE html>
 
       if (!animState.ballAttachedToGloves) {
         const groundBias = Math.min(1, Math.max(0, (animState.ballY - 0.3) / 0.5));
-        ctx.fillStyle = `rgba(0, 0, 0, ${0.44 * groundBias + 0.15})`;
+        ctx.fillStyle = \`rgba(0, 0, 0, \${0.44 * groundBias + 0.15})\`;
         ctx.beginPath();
         ctx.ellipse(bx, by + r * 0.96, r * 0.95, r * 0.33, 0, 0, Math.PI * 2);
         ctx.fill();
@@ -1698,7 +1698,7 @@ export const PENALTY_WEBAPP_HTML = `<!DOCTYPE html>
 
         updateBalanceUI(data.newBalance);
         if (selectedBet === "ALL") {
-          document.getElementById("selectedBetText").textContent = `TẤT TAY (${fmtNum(data.newBalance)}đ)`;
+          document.getElementById("selectedBetText").textContent = \`TẤT TAY (\${fmtNum(data.newBalance)}đ)\`;
         }
 
         const toast = document.getElementById("resultToast");
@@ -1706,7 +1706,7 @@ export const PENALTY_WEBAPP_HTML = `<!DOCTYPE html>
 
         if (data.isGoal) {
           toast.className = "result-toast win";
-          toast.textContent = `⚽ VÀO LƯỚI! BẠN THẮNG +${fmtNum(data.winAmount)}Đ (x${data.multiplier})!`;
+          toast.textContent = \`⚽ VÀO LƯỚI! BẠN THẮNG +\${fmtNum(data.winAmount)}Đ (x\${data.multiplier})!\`;
           playGoalFanfare();
           spawnBurst(stageRect.left + stageRect.width * 0.5, stageRect.top + stageRect.height * 0.42, 42);
           if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
@@ -1714,8 +1714,8 @@ export const PENALTY_WEBAPP_HTML = `<!DOCTYPE html>
           toast.className = "result-toast";
           const isCatchSave = data.keeperZone === "C" || data.keeperZone === "BL" || data.keeperZone === "BR";
           toast.textContent = isCatchSave
-            ? `🧤 THỦ MÔN BẮT DÍNH BÓNG GỌN GÀNG! (-${fmtNum(data.betAmount)}đ)`
-            : `🧤 THỦ MÔN BAY NGƯỜI ĐẨY BÓNG XUẤT THẦN! (-${fmtNum(data.betAmount)}đ)`;
+            ? \`🧤 THỦ MÔN BẮT DÍNH BÓNG GỌN GÀNG! (-\${fmtNum(data.betAmount)}đ)\`
+            : \`🧤 THỦ MÔN BAY NGƯỜI ĐẨY BÓNG XUẤT THẦN! (-\${fmtNum(data.betAmount)}đ)\`;
           playSaveThud();
           if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("error");
         }
@@ -1754,14 +1754,14 @@ export const PENALTY_WEBAPP_HTML = `<!DOCTYPE html>
       }
       body.innerHTML = sessionHistory
         .map(
-          (item) => `
+          (item) => \`
           <div class="hist-item">
-            <span>⚽ Góc <b>${item.zoneName}</b> (Cược ${fmtNum(item.bet)}đ)</span>
-            <span class="${item.isGoal ? "hist-win" : "hist-lose"}">
-              ${item.isGoal ? "+" + fmtNum(item.win) + "đ" : "-" + fmtNum(item.bet) + "đ"}
+            <span>⚽ Góc <b>\${item.zoneName}</b> (Cược \${fmtNum(item.bet)}đ)</span>
+            <span class="\${item.isGoal ? "hist-win" : "hist-lose"}">
+              \${item.isGoal ? "+" + fmtNum(item.win) + "đ" : "-" + fmtNum(item.bet) + "đ"}
             </span>
           </div>
-        `
+        \`
         )
         .join("");
     }
@@ -1794,7 +1794,7 @@ export const PENALTY_WEBAPP_HTML = `<!DOCTYPE html>
         if (data.ok) {
           updateBalanceUI(data.balance);
           if (selectedBet === "ALL") {
-            document.getElementById("selectedBetText").textContent = `TẤT TAY (${fmtNum(data.balance)}đ)`;
+            document.getElementById("selectedBetText").textContent = \`TẤT TAY (\${fmtNum(data.balance)}đ)\`;
           }
         }
       } catch (e) {}
