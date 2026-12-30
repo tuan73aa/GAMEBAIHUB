@@ -1095,19 +1095,19 @@ export const XIDACH_WEBAPP_HTML = `<!DOCTYPE html>
     function renderCardHtml(card, isHero = false, faceDown = false, backCount = 0) {
       const heroCls = isHero ? " hero-card" : "";
       if (faceDown) {
-        return `<div class="playing-card face-down${heroCls}"><span class="card-back-count">${backCount || ""}</span></div>`;
+        return '<div class="playing-card face-down' + heroCls + '"><span class="card-back-count">' + (backCount || "") + '</span></div>';
       }
       const isRed = card.s === "♥" || card.s === "♦";
-      return `<div class="playing-card ${isRed ? "red" : "black"}${heroCls}">
-        <div class="card-corner"><span>${card.r}</span><span>${card.s}</span></div>
-        <div class="card-suit-center">${card.s}</div>
-      </div>`;
+      return '<div class="playing-card ' + (isRed ? "red" : "black") + heroCls + '">' +
+        '<div class="card-corner"><span>' + card.r + '</span><span>' + card.s + '</span></div>' +
+        '<div class="card-suit-center">' + card.s + '</div>' +
+      '</div>';
     }
 
     function renderBetGrid() {
       const grid = document.getElementById("betChipGrid");
       grid.innerHTML = BET_OPTIONS.map((amt) =>
-        `<button class="bet-opt-btn ${state.baseBet === amt ? "active" : ""}" onclick="setBaseBet(${amt})">${fmtShort(amt)}</button>`
+        \`<button class="bet-opt-btn ${state.baseBet === amt ? "active" : ""}" onclick="setBaseBet(${amt})">${fmtShort(amt)}</button>\`
       ).join("");
     }
     function setBaseBet(amt) {
@@ -1149,29 +1149,29 @@ export const XIDACH_WEBAPP_HTML = `<!DOCTYPE html>
         const showScore = (revealed && bot.cards.length > 0);
         const canCheckBtn = state.phase === "playing" && state.heroIsDealer && !bot.checked;
 
-        seatsEl.innerHTML += `
+        seatsEl.innerHTML += \`
           <div class="seat ${bot.seatCls}">
             <div class="avatar-pill ${canCheckBtn ? "" : ""}">
               <div class="avatar-circle">${bot.avatar}</div>
-              ${bot.isDealer ? `<div class="dealer-ribbon">NHÀ CÁI</div>` : ""}
+              ${bot.isDealer ? \`<div class="dealer-ribbon">NHÀ CÁI</div>\` : ""}
               <div class="avatar-info">
                 <span class="avatar-name">${bot.name}</span>
                 <span class="avatar-money">${fmtShort(bot.money)}</span>
               </div>
             </div>
             <div class="cards-row">${cardsHtml}</div>
-            ${showScore ? `<div class="score-label ${evalInfo.type === "QUAC" ? "quac" : evalInfo.type !== "NORMAL" ? "special" : ""}">${evalInfo.label}</div>` : ""}
-            ${canCheckBtn ? `<button class="check-one-btn" onclick="checkOneBot(${idx})">XÉT BÀI</button>` : ""}
+            ${showScore ? \`<div class="score-label ${evalInfo.type === "QUAC" ? "quac" : evalInfo.type !== "NORMAL" ? "special" : ""}">${evalInfo.label}</div>\` : ""}
+            ${canCheckBtn ? \`<button class="check-one-btn" onclick="checkOneBot(${idx})">XÉT BÀI</button>\` : ""}
           </div>
-        `;
+        \`;
 
         if (!bot.isDealer) {
-          potsEl.innerHTML += `
+          potsEl.innerHTML += \`
             <div class="seat-pot-badge ${bot.potCls}">
-              ${state.phase === "playing" && !bot.checked ? `<div class="cash-stack">💵</div>` : ""}
+              ${state.phase === "playing" && !bot.checked ? \`<div class="cash-stack">💵</div>\` : ""}
               <div class="bet-chip-pill">${bot.bet > 0 ? fmtShort(bot.bet) : "0"}</div>
             </div>
-          `;
+          \`;
         }
       });
 
@@ -1280,7 +1280,7 @@ export const XIDACH_WEBAPP_HTML = `<!DOCTYPE html>
       bot.money = Math.max(0, bot.money - delta);
       state.heroBet += delta;
 
-      showToast(delta > 0 ? `${bot.name}: Thắng +${fmtShort(delta)}` : delta < 0 ? `${bot.name}: Thua -${fmtShort(Math.abs(delta))}` : `${bot.name}: Hòa`);
+      showToast(delta > 0 ? \`${bot.name}: Thắng +${fmtShort(delta)}\` : delta < 0 ? \`${bot.name}: Thua -${fmtShort(Math.abs(delta))}\` : \`${bot.name}: Hòa\`);
       if (state.bots.every((b) => b.checked)) {
         state.phase = "finished";
         syncBalanceToServer(state.heroBet);
@@ -1314,7 +1314,7 @@ export const XIDACH_WEBAPP_HTML = `<!DOCTYPE html>
       state.heroBet += net;
       state.phase = "finished";
       renderTable();
-      showToast(state.heroBet > 0 ? `🎉 Thắng ván: +${fmtShort(state.heroBet)}` : state.heroBet < 0 ? `Thua ván: -${fmtShort(Math.abs(state.heroBet))}` : "Ván này Hòa!");
+      showToast(state.heroBet > 0 ? \`🎉 Thắng ván: +${fmtShort(state.heroBet)}\` : state.heroBet < 0 ? \`Thua ván: -${fmtShort(Math.abs(state.heroBet))}\` : "Ván này Hòa!");
       syncBalanceToServer(state.heroBet);
     }
 
