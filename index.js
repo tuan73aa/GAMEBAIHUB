@@ -5,7 +5,6 @@ import { LONGHO_WEBAPP_HTML, handleSharedLongHoState, handleSharedLongHoBet } fr
 import { VESOCAO_WEBAPP_HTML, handleVeSoCaoBuy } from "./vesocao.js";
 import { PENALTY_WEBAPP_HTML, handlePenaltyShoot } from "./penalty.js";
 import { BO_WEBAPP_HTML, handleSharedBoState, handleSharedBoBet } from "./bo.js";
-import { XIDACH_WEBAPP_HTML, handleXiDachSettle } from "./xidach.js";
 
 // =========================================================================
 // CẤU HÌNH MẶC ĐỊNH (Dùng làm dự phòng khi chưa thiết lập qua Bot Admin / KV)
